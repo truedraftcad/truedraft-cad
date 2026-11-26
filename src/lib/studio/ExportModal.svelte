@@ -1,0 +1,1142 @@
+<script lang="ts">
+	import {
+		PRICING_TIERS,
+		type ArchitecturalScale,
+		type SheetSize
+	} from '#lib/cad/types.js';
+	import { formatArea } from '#lib/cad/units.js';
+	import { compilePlanToPdf, downloadBlob } from '#lib/exporters/pdf.js';
+	import { compilePlanToDxf } from '#lib/exporters/dxf.js';
+	import { compilePlanToObj } from '#lib/exporters/obj.js';
+	import { compilePlanToSvg } from '#lib/exporters/svg.js';
+	import { compileTakeoffToCsv } from '#lib/exporters/csv.js';
+	import {
+		captureAttribution,
+		getSessionId,
+		trackBeginCheckout,
+		trackEvent
+	} from '#lib/analytics.js';
+	import type { StudioStore } from './store.svelte.js';
+
+	interface Props {
+		store: StudioStore;
+		open: boolean;
+		onClose: () => void;
+		onExport2dPng: (watermarked: boolean) => void;
+		onExport3dPng: (watermarked: boolean) => void;
+	}
+
+	let { store, open, onClose, onExport2dPng, onExport3dPng }: Props = $props();
+
+	const SHEET_OPTIONS: Array<{ value: SheetSize; label: string }> = [
+		{ value: 'letter', label: 'Letter 8.5×11' },
+		{ value: 'tabloid', label: 'Tabloid 11×17' },
+		{ value: 'arch_d', label: 'Arch D 24×36' }
+	];
+
+	const SCALE_OPTIONS: ArchitecturalScale[] = [
+		'1/4"=1\'',
+		'3/16"=1\'',
+		'1/8"=1\'',
+		'1:50',
+		'1:100'
+	];
+
+	let fitToSheet = $state(false);
+	let includeScheduleSheet = $state(true);
+	let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
+	let checkoutError = $state<string | null>(null);
+	let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
+	let unlockSectionEl = $state<HTMLElement | null>(null);
+
+	let showKeyEntry = $state(false);
+	let keyInput = $state('');
+	let keyLoading = $state(false);
+	let keyError = $state<string | null>(null);
+
+	let pdfUnlocked = $derived(store.isProjectUnlocked('pdf'));
+	let dxfUnlocked = $derived(store.isProjectUnlocked('dxf'));
+	let objUnlocked = $derived(store.isProjectUnlocked('obj'));
+	let pngUnlocked = $derived(store.isProjectUnlocked('png4k'));
+	let svgUnlocked = $derived(store.isProjectUnlocked('svg'));
+	let csvUnlocked = $derived(store.isProjectUnlocked('csv'));
+
+	let showPricingSection = $derived(
+		!store.license.licensed || store.license.tier === 'free' || store.license.tier === 'single'
+	);
+
+	let prevOpen = false;
+	$effect(() => {
+		if (open && !prevOpen) {
+			trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
+			if (!store.license.licensed || store.license.tier === 'free') {
+				trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
+			}
+		}
+		prevOpen = open;
+	});
+
+	let licenseBadgeLabel = $derived.by(() => {
+		if (!store.license.licensed || store.license.tier === 'free') return 'Free Preview';
+		if (store.license.tier === 'single') return 'Single Project License';
+		if (store.license.tier === 'pro') return 'Pro Lifetime License';
+		return 'Studio License';
+	});
+
+	function slugName(): string {
+		const clean = (store.plan.name || 'truedraft-plan')
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '');
+		return clean || 'truedraft-plan';
+	}
+
+	function focusTier(tier: 'single' | 'pro' | 'studio'): void {
+		highlightedTier = tier;
+		unlockSectionEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		setTimeout(() => {
+			if (highlightedTier === tier) highlightedTier = null;
+		}, 2400);
+	}
+
+	function handleExportPdf(): void {
+		const watermarked = !pdfUnlocked;
+		const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
+			watermarked,
+			includeScheduleSheet,
+			fitToSheet,
+			sheetSize: store.plan.sheetSize,
+			scale: store.plan.scale
+		});
+		const suffix = watermarked ? '-preview' : '';
+		pdf.save(`${slugName()}${suffix}.pdf`);
+		store.trackFunnel('export_pdf', { watermarked, sheetSize: store.plan.sheetSize, scale: store.plan.scale });
+		trackEvent('export_pdf', { meta: { watermarked, sheetSize: store.plan.sheetSize } });
+		store.showToast(
+			watermarked
+				? `Downloaded watermarked preview PDF (${actualScaleLabel}). Unlock below for clean permit-ready sheets.`
+				: `Downloaded Blueprint PDF (${actualScaleLabel}${scaleFitted ? ' · fitted' : ''}).`,
+			watermarked ? 'info' : 'success',
+			4200
+		);
+	}
+
+	function handleExportDxf(): void {
+		if (!dxfUnlocked) {
+			focusTier('pro');
+			return;
+		}
+		const dxf = compilePlanToDxf(store.plan, store.computed);
+		downloadBlob(dxf, `${slugName()}.dxf`, 'application/dxf');
+		store.trackFunnel('export_dxf');
+		trackEvent('export_dxf');
+		store.showToast('Downloaded layered AutoCAD .DXF (R12 AIA layers).', 'success');
+	}
+
+	function handleExportObj(): void {
+		if (!objUnlocked) {
+			focusTier('pro');
+			return;
+		}
+		const obj = compilePlanToObj(store.plan, store.computed);
+		downloadBlob(obj, `${slugName()}.obj`, 'text/plain;charset=utf-8');
+		store.trackFunnel('export_obj');
+		trackEvent('export_obj');
+		store.showToast('Downloaded 3D .OBJ architectural mesh.', 'success');
+	}
+
+	function handleExportSvg(): void {
+		const watermarked = !svgUnlocked;
+		const svg = compilePlanToSvg(store.plan, store.computed, {
+			watermarked,
+			includeTitleBlock: true,
+			sheetSize: store.plan.sheetSize,
+			scale: store.plan.scale
+		});
+		downloadBlob(svg, `${slugName()}${watermarked ? '-preview' : ''}.svg`, 'image/svg+xml;charset=utf-8');
+		store.trackFunnel('export_svg', { watermarked });
+		store.showToast(
+			watermarked ? 'Downloaded preview vector .SVG.' : 'Downloaded clean vector .SVG blueprint.',
+			watermarked ? 'info' : 'success'
+		);
+	}
+
+	function handleExportCsv(): void {
+		if (!csvUnlocked) {
+			focusTier('single');
+			return;
+		}
+		const csv = compileTakeoffToCsv(store.plan, store.computed);
+		downloadBlob(csv, `${slugName()}-takeoff.csv`, 'text/csv;charset=utf-8');
+		store.trackFunnel('export_csv');
+		store.showToast('Downloaded Material Takeoff & Schedules .CSV.', 'success');
+	}
+
+	function handleExportJson(): void {
+		const json = JSON.stringify(store.plan, null, 2);
+		downloadBlob(json, `${slugName()}.truedraft.json`, 'application/json;charset=utf-8');
+		store.showToast('Saved project file (.truedraft.json).', 'success');
+	}
+
+	async function startCheckout(tier: 'single' | 'pro' | 'studio', priceUsd: number): Promise<void> {
+		if (checkoutLoadingTier) return;
+		checkoutLoadingTier = tier;
+		checkoutError = null;
+
+		try {
+			const attr = captureAttribution();
+			trackBeginCheckout(tier, priceUsd);
+
+			const res = await fetch('/api/checkout', {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					tier,
+					projectId: store.plan.id,
+					email: store.user?.email ?? undefined,
+					utm: {
+						source: attr.utm_source,
+						medium: attr.utm_medium,
+						campaign: attr.utm_campaign,
+						term: attr.utm_term,
+						gclid: attr.gclid,
+						landingPath: attr.landing_path,
+						sessionId: getSessionId()
+					}
+				})
+			});
+
+			const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+			if (!res.ok || !data.url) {
+				checkoutError = data.error || 'Could not start Stripe Checkout. Please try again.';
+				return;
+			}
+
+			window.location.href = data.url;
+		} catch {
+			checkoutError = 'Network error starting checkout. Please try again.';
+		} finally {
+			checkoutLoadingTier = null;
+		}
+	}
+
+	async function handleActivateKey(e: SubmitEvent): Promise<void> {
+		e.preventDefault();
+		if (keyLoading) return;
+		keyError = null;
+		keyLoading = true;
+		try {
+			const res = await store.activateLicenseKey(keyInput);
+			if (!res.ok) {
+				keyError = res.error || 'Invalid license key.';
+			} else {
+				keyInput = '';
+				showKeyEntry = false;
+			}
+		} finally {
+			keyLoading = false;
+		}
+	}
+
+	function handleKeydown(e: KeyboardEvent): void {
+		if (e.key === 'Escape' && open) {
+			onClose();
+		}
+	}
+</script>
+
+<svelte:window onkeydown={handleKeydown} />
+
+{#if open}
+	<div class="modal-backdrop" role="presentation" onclick={onClose}>
+		<div
+			class="modal-card"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="export-modal-title"
+			tabindex="-1"
+			onclick={(e) => e.stopPropagation()}
+			onkeydown={(e) => e.stopPropagation()}
+		>
+			<div class="modal-header">
+				<div class="header-left">
+					<div class="title-row">
+						<h2 id="export-modal-title">Export Blueprint &amp; CAD Files</h2>
+						<span class="license-pill" class:paid={store.license.licensed}>
+							{licenseBadgeLabel}
+						</span>
+					</div>
+					<p class="plan-summary mono">
+						{store.plan.name} · {formatArea(store.computed.takeoff.totalNetAreaSqM, store.plan.units)} ·
+						{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
+						{store.plan.walls.length} walls
+					</p>
+				</div>
+				<button type="button" class="icon-close" aria-label="Close" onclick={onClose}>
+					<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+						<path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+					</svg>
+				</button>
+			</div>
+
+				<div class="modal-body">
+					{#if !store.license.licensed && showPricingSection}
+						<!-- Checkout-First Layout for Unlicensed Visitors -->
+						<section class="unlock-section unlock-hero" bind:this={unlockSectionEl}>
+								<div class="unlock-head">
+									<div>
+										<h3>Download Clean Blueprints &amp; CAD Files — Launch Special from $9</h3>
+										<p>
+											Pay once, own forever. Immediately unlocks clean Sheet A1.0 + A2.0 PDF, 4K 2D &amp; 3D
+											renders, Vector SVG &amp; Takeoff CSV right in this tab.
+										</p>
+									</div>
+								</div>
+
+							{#if checkoutError}
+								<div class="error-box">{checkoutError}</div>
+							{/if}
+
+							<div class="tier-grid">
+								{#each PRICING_TIERS as t}
+									<div
+										class="tier-card"
+										class:featured={t.tier === 'pro'}
+										class:highlighted={highlightedTier === t.tier}
+									>
+										<div class="tier-top">
+											<div class="tier-name">{t.name}</div>
+											{#if t.badge}
+												<span class="tier-badge">{t.badge}</span>
+											{/if}
+										</div>
+
+										<div class="tier-price">
+											<span class="price-num mono">${t.priceUsd}</span>
+											{#if t.compareAtUsd}
+												<span class="price-compare mono">${t.compareAtUsd}</span>
+											{/if}
+											<span class="price-once">one-time</span>
+										</div>
+
+										<ul class="tier-features">
+											{#each t.features.slice(0, 4) as feat}
+												<li>
+													<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+														<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+													</svg>
+													<span>{feat}</span>
+												</li>
+											{/each}
+										</ul>
+
+										<button
+											type="button"
+											class="btn tier-cta"
+											class:btn-primary={t.tier === 'pro' || t.tier === 'single'}
+											class:btn-dark={t.tier === 'studio'}
+											disabled={checkoutLoadingTier !== null}
+											onclick={() => startCheckout(t.tier, t.priceUsd)}
+										>
+												{#if checkoutLoadingTier === t.tier}
+													Redirecting to Checkout…
+												{:else}
+													Unlock {t.tier === 'single' ? `Single ($${t.priceUsd})` : t.tier === 'pro' ? `Pro Lifetime ($${t.priceUsd})` : `Studio ($${t.priceUsd})`}
+												{/if}
+										</button>
+									</div>
+								{/each}
+							</div>
+
+								<div class="reassurance-strip">
+									<strong>14-Day 100% Money-Back Guarantee</strong> · Instant unlock in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
+								</div>
+						</section>
+
+						<!-- Compact Free Preview Strip & Sheet Settings -->
+						<div class="preview-strip">
+							<div class="preview-strip-head">
+								<span class="preview-strip-label">Or test a free watermarked preview first:</span>
+								<div class="preview-actions">
+									<button type="button" class="btn btn-sm" onclick={handleExportPdf}>Preview PDF</button>
+									<button type="button" class="btn btn-sm" onclick={() => onExport2dPng(true)}>2D PNG</button>
+									<button type="button" class="btn btn-sm" onclick={() => onExport3dPng(true)}>3D Render</button>
+									<button type="button" class="btn btn-sm" onclick={handleExportSvg}>Vector SVG</button>
+									<button type="button" class="btn btn-sm" onclick={handleExportJson}>Backup .JSON</button>
+								</div>
+							</div>
+							<div class="sheet-controls compact-controls">
+								<label class="ctrl">
+									<span>Sheet</span>
+									<select
+										value={store.plan.sheetSize}
+										onchange={(e) =>
+											store.setPlanSettings({ sheetSize: e.currentTarget.value as SheetSize })}
+									>
+										{#each SHEET_OPTIONS as opt}
+											<option value={opt.value}>{opt.label}</option>
+										{/each}
+									</select>
+								</label>
+								<label class="ctrl">
+									<span>Scale</span>
+									<select
+										value={store.plan.scale}
+										onchange={(e) =>
+											store.setPlanSettings({ scale: e.currentTarget.value as ArchitecturalScale })}
+									>
+										{#each SCALE_OPTIONS as sc}
+											<option value={sc}>{sc}</option>
+										{/each}
+									</select>
+								</label>
+								<label class="check-ctrl">
+									<input type="checkbox" bind:checked={fitToSheet} />
+									<span>Fit to sheet</span>
+								</label>
+								<label class="check-ctrl">
+									<input type="checkbox" bind:checked={includeScheduleSheet} />
+									<span>Sheet A2.0 Schedules</span>
+								</label>
+							</div>
+						</div>
+					{:else}
+						<!-- Blueprint PDF Controls (Licensed View) -->
+						<div class="sheet-controls">
+							<label class="ctrl">
+								<span>Sheet Size</span>
+								<select
+									value={store.plan.sheetSize}
+									onchange={(e) =>
+										store.setPlanSettings({ sheetSize: e.currentTarget.value as SheetSize })}
+								>
+									{#each SHEET_OPTIONS as opt}
+										<option value={opt.value}>{opt.label}</option>
+									{/each}
+								</select>
+							</label>
+
+							<label class="ctrl">
+								<span>Architectural Scale</span>
+								<select
+									value={store.plan.scale}
+									onchange={(e) =>
+										store.setPlanSettings({ scale: e.currentTarget.value as ArchitecturalScale })}
+								>
+									{#each SCALE_OPTIONS as sc}
+										<option value={sc}>{sc}</option>
+									{/each}
+								</select>
+							</label>
+
+							<label class="check-ctrl">
+								<input type="checkbox" bind:checked={fitToSheet} />
+								<span>Fit to sheet</span>
+							</label>
+
+							<label class="check-ctrl">
+								<input type="checkbox" bind:checked={includeScheduleSheet} />
+								<span>Include Sheet A2.0 Schedules</span>
+							</label>
+						</div>
+
+						<!-- Direct Export Buttons Grid -->
+						<div class="export-grid">
+							<button type="button" class="export-tile primary-tile" onclick={handleExportPdf}>
+								<div class="tile-top">
+									<span class="tile-title">
+										{pdfUnlocked ? 'Blueprint PDF' : 'Preview PDF'}
+									</span>
+									<span class="tile-badge" class:unlocked={pdfUnlocked}>
+										{pdfUnlocked ? 'A1.0 + A2.0' : 'Free'}
+									</span>
+								</div>
+								<span class="tile-desc">
+									{pdfUnlocked
+										? 'Clean scaled PDF with schedules.'
+										: 'Watermarked PDF preview. Unlock below.'}
+								</span>
+							</button>
+
+							<button
+								type="button"
+								class="export-tile"
+								class:locked={!dxfUnlocked}
+								onclick={handleExportDxf}
+							>
+								<div class="tile-top">
+									<span class="tile-title">AutoCAD .DXF</span>
+									<span class="tile-badge" class:unlocked={dxfUnlocked}>
+											{dxfUnlocked ? 'AIA Layers' : 'Pro $29'}
+									</span>
+								</div>
+								<span class="tile-desc">Layered R12 vector CAD (A-WALL/DOOR).</span>
+							</button>
+
+							<button
+								type="button"
+								class="export-tile"
+								class:locked={!objUnlocked}
+								onclick={handleExportObj}
+							>
+								<div class="tile-top">
+									<span class="tile-title">3D .OBJ Mesh</span>
+									<span class="tile-badge" class:unlocked={objUnlocked}>
+											{objUnlocked ? '3D Mesh' : 'Pro $29'}
+									</span>
+								</div>
+								<span class="tile-desc">3D walls &amp; openings for SketchUp/Blender.</span>
+							</button>
+
+							<button
+								type="button"
+								class="export-tile"
+								onclick={() => onExport2dPng(!pngUnlocked)}
+							>
+								<div class="tile-top">
+									<span class="tile-title">4K 2D PNG</span>
+									<span class="tile-badge" class:unlocked={pngUnlocked}>
+										{pngUnlocked ? '4K Clean' : 'Preview'}
+									</span>
+								</div>
+								<span class="tile-desc">High-res 2D floor plan image.</span>
+							</button>
+
+							<button
+								type="button"
+								class="export-tile"
+								onclick={() => onExport3dPng(!pngUnlocked)}
+							>
+								<div class="tile-top">
+									<span class="tile-title">4K 3D Render</span>
+									<span class="tile-badge" class:unlocked={pngUnlocked}>
+										{pngUnlocked ? '4K Clean' : 'Preview'}
+									</span>
+								</div>
+								<span class="tile-desc">3D cutaway perspective render.</span>
+							</button>
+
+							<button type="button" class="export-tile" onclick={handleExportSvg}>
+								<div class="tile-top">
+									<span class="tile-title">Vector .SVG</span>
+									<span class="tile-badge" class:unlocked={svgUnlocked}>
+										{svgUnlocked ? 'Clean SVG' : 'Preview'}
+									</span>
+								</div>
+								<span class="tile-desc">Scalable vector sheet with title block.</span>
+							</button>
+
+							<button
+								type="button"
+								class="export-tile"
+								class:locked={!csvUnlocked}
+								onclick={handleExportCsv}
+							>
+								<div class="tile-top">
+									<span class="tile-title">Takeoff .CSV</span>
+									<span class="tile-badge" class:unlocked={csvUnlocked}>
+											{csvUnlocked ? 'Excel Ready' : 'Single $9'}
+									</span>
+								</div>
+								<span class="tile-desc">Room sq ft, wall LF, drywall &amp; schedules.</span>
+							</button>
+
+							<button type="button" class="export-tile" onclick={handleExportJson}>
+								<div class="tile-top">
+									<span class="tile-title">Backup .JSON</span>
+									<span class="tile-badge unlocked">Free</span>
+								</div>
+								<span class="tile-desc">Portable open JSON project file.</span>
+							</button>
+						</div>
+
+						<!-- Upgrade Section (for Single license holders wanting DXF/OBJ) -->
+						{#if showPricingSection}
+							<section class="unlock-section" bind:this={unlockSectionEl}>
+								<div class="unlock-head">
+									<div>
+										<h3>Upgrade for Unlimited Projects, AutoCAD .DXF &amp; 3D .OBJ</h3>
+										<p>Zero subscriptions. Instant upgrade applied to your session.</p>
+									</div>
+								</div>
+
+								{#if checkoutError}
+									<div class="error-box">{checkoutError}</div>
+								{/if}
+
+								<div class="tier-grid">
+									{#each PRICING_TIERS as t}
+										{@const isCurrent = store.license.licensed && store.license.tier === t.tier}
+										<div
+											class="tier-card"
+											class:featured={t.tier === 'pro'}
+											class:highlighted={highlightedTier === t.tier}
+										>
+											<div class="tier-top">
+												<div class="tier-name">{t.name}</div>
+												{#if t.badge}
+													<span class="tier-badge">{t.badge}</span>
+												{/if}
+											</div>
+
+											<div class="tier-price">
+												<span class="price-num mono">${t.priceUsd}</span>
+												{#if t.compareAtUsd}
+													<span class="price-compare mono">${t.compareAtUsd}</span>
+												{/if}
+												<span class="price-once">one-time</span>
+											</div>
+
+											<ul class="tier-features">
+												{#each t.features.slice(0, 4) as feat}
+													<li>
+														<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+															<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+														</svg>
+														<span>{feat}</span>
+													</li>
+												{/each}
+											</ul>
+
+											<button
+												type="button"
+												class="btn tier-cta"
+												class:btn-primary={t.tier === 'pro'}
+												class:btn-dark={t.tier === 'studio'}
+												disabled={isCurrent || checkoutLoadingTier !== null}
+												onclick={() => startCheckout(t.tier, t.priceUsd)}
+											>
+												{#if isCurrent}
+													Current License
+												{:else if checkoutLoadingTier === t.tier}
+													Redirecting to Checkout…
+												{:else}
+														Unlock {t.tier === 'single' ? `Single ($${t.priceUsd})` : t.tier === 'pro' ? `Pro Lifetime ($${t.priceUsd})` : `Studio ($${t.priceUsd})`}
+												{/if}
+											</button>
+										</div>
+									{/each}
+								</div>
+
+								<div class="reassurance-strip">
+									One-time payment · Zero subscriptions · 14-day 100% money-back guarantee · Your floor plan stays saved when you return.
+								</div>
+							</section>
+						{/if}
+					{/if}
+
+				<!-- Collapsible License Key Input -->
+				<div class="key-section">
+					<button
+						type="button"
+						class="key-toggle"
+						onclick={() => {
+							showKeyEntry = !showKeyEntry;
+							keyError = null;
+						}}
+					>
+						<span>Already have a license key?</span>
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 14 14"
+							fill="none"
+							class:rotated={showKeyEntry}
+						>
+							<path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+						</svg>
+					</button>
+
+					{#if showKeyEntry}
+						<form class="key-form" onsubmit={handleActivateKey}>
+							<input
+								type="text"
+								class="mono"
+								bind:value={keyInput}
+								placeholder="TD-PRO-XXXX-XXXX"
+								disabled={keyLoading}
+							/>
+							<button type="submit" class="btn btn-dark btn-sm" disabled={keyLoading || !keyInput.trim()}>
+								{keyLoading ? 'Verifying…' : 'Activate Key'}
+							</button>
+						</form>
+						{#if keyError}
+							<div class="key-error">{keyError}</div>
+						{/if}
+					{/if}
+				</div>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.modal-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 70;
+		background: rgba(17, 20, 24, 0.48);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 16px;
+	}
+
+	.modal-card {
+		width: 100%;
+		max-width: 920px;
+		max-height: 92dvh;
+		display: flex;
+		flex-direction: column;
+		background: var(--td-surface);
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-md);
+		box-shadow: 0 24px 60px rgba(17, 20, 24, 0.2);
+		overflow: hidden;
+	}
+
+		.modal-header {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 12px;
+			padding: 12px 18px;
+			border-bottom: 1px solid var(--td-line);
+			background: var(--td-surface);
+			flex-shrink: 0;
+		}
+
+	.title-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.modal-header h2 {
+		font-size: 17px;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+
+	.license-pill {
+		font-size: 11px;
+		font-weight: 600;
+		padding: 2px 8px;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--td-line-strong);
+		background: var(--td-bg);
+		color: var(--td-ink-secondary);
+	}
+
+	.license-pill.paid {
+		border-color: #bbf7d0;
+		background: var(--td-success-soft);
+		color: var(--td-success);
+	}
+
+	.plan-summary {
+		margin: 4px 0 0;
+		font-size: 12px;
+		color: var(--td-ink-secondary);
+	}
+
+	.icon-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		flex-shrink: 0;
+		border: 1px solid var(--td-line);
+		border-radius: var(--radius-sm);
+		background: var(--td-surface);
+		color: var(--td-ink-secondary);
+		cursor: pointer;
+	}
+
+	.icon-close:hover {
+		color: var(--td-ink);
+		border-color: var(--td-ink);
+	}
+
+		.modal-body {
+			padding: 12px 18px 14px;
+			overflow-y: auto;
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		.sheet-controls {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 12px;
+			padding: 7px 12px;
+			background: var(--td-bg);
+			border: 1px solid var(--td-line);
+			border-radius: var(--radius-sm);
+		}
+
+	.ctrl {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--td-ink-secondary);
+	}
+
+	.ctrl select {
+		padding: 5px 8px;
+		font-size: 12.5px;
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--td-surface);
+		color: var(--td-ink);
+	}
+
+	.check-ctrl {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12.5px;
+		color: var(--td-ink);
+		cursor: pointer;
+	}
+
+		.export-grid {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 7px;
+		}
+
+	@media (max-width: 820px) {
+		.export-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 480px) {
+		.export-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+		.export-tile {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 3px;
+			padding: 8px 10px;
+			text-align: left;
+			border: 1px solid var(--td-line);
+			border-radius: var(--radius-sm);
+			background: var(--td-surface);
+			color: var(--td-ink);
+			cursor: pointer;
+			transition: border-color 120ms ease, background 120ms ease;
+		}
+
+	.export-tile:hover {
+		border-color: var(--td-ink);
+		background: var(--td-bg);
+	}
+
+	.export-tile.primary-tile {
+		border-color: var(--td-accent);
+		background: var(--td-accent-soft);
+	}
+
+	.export-tile.primary-tile:hover {
+		border-color: var(--td-accent-hover);
+	}
+
+	.export-tile.locked {
+		background: #fafaf8;
+	}
+
+	.tile-top {
+		width: 100%;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 6px;
+	}
+
+	.tile-title {
+		font-size: 13px;
+		font-weight: 700;
+		line-height: 1.25;
+	}
+
+	.tile-badge {
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		font-weight: 600;
+		padding: 2px 6px;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--td-accent-border);
+		background: var(--td-accent-soft);
+		color: var(--td-accent);
+		white-space: nowrap;
+	}
+
+	.tile-badge.unlocked {
+		border-color: #bbf7d0;
+		background: var(--td-success-soft);
+		color: var(--td-success);
+	}
+
+	.tile-desc {
+		font-size: 11.5px;
+		line-height: 1.4;
+		color: var(--td-ink-secondary);
+	}
+
+		.unlock-section {
+			border-top: 1px solid var(--td-line);
+			padding-top: 10px;
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.unlock-head h3 {
+			font-size: 14.5px;
+			font-weight: 700;
+		}
+
+		.unlock-head p {
+			margin: 2px 0 0;
+			font-size: 12px;
+			color: var(--td-ink-secondary);
+		}
+
+	.error-box {
+		padding: 9px 12px;
+		font-size: 12.5px;
+		color: var(--td-danger);
+		background: var(--td-danger-soft);
+		border: 1px solid #fecaca;
+		border-radius: var(--radius-sm);
+	}
+
+	.tier-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px;
+	}
+
+	@media (max-width: 780px) {
+		.tier-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+		.tier-card {
+			display: flex;
+			flex-direction: column;
+			gap: 7px;
+			padding: 11px 12px;
+			border: 1px solid var(--td-line);
+			border-radius: var(--radius-md);
+			background: var(--td-surface);
+			transition: border-color 150ms ease, box-shadow 150ms ease;
+		}
+
+	.tier-card.featured {
+		border-color: var(--td-accent);
+		box-shadow: 0 0 0 1px var(--td-accent);
+	}
+
+	.tier-card.highlighted {
+		border-color: var(--td-accent);
+		background: var(--td-accent-soft);
+	}
+
+		.tier-top {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 6px;
+			flex-wrap: wrap;
+		}
+
+		.tier-name {
+			font-family: var(--font-display);
+			font-size: 13.5px;
+			font-weight: 700;
+			line-height: 1.2;
+		}
+
+		.tier-badge {
+			font-size: 10px;
+			font-weight: 700;
+			padding: 2px 6px;
+			border-radius: var(--radius-sm);
+			background: var(--td-accent);
+			color: #ffffff;
+			white-space: nowrap;
+		}
+
+		.tier-price {
+			display: flex;
+			align-items: baseline;
+			gap: 6px;
+		}
+
+		.price-num {
+			font-size: 23px;
+			font-weight: 700;
+			line-height: 1;
+			color: var(--td-ink);
+		}
+
+	.price-compare {
+		font-size: 13px;
+		color: var(--td-ink-muted);
+		text-decoration: line-through;
+	}
+
+		.price-once {
+			font-size: 12px;
+			color: var(--td-ink-secondary);
+		}
+
+		.tier-features {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			flex: 1;
+		}
+
+		.tier-features li {
+			display: flex;
+			align-items: flex-start;
+			gap: 6px;
+			font-size: 11.5px;
+			line-height: 1.3;
+			color: var(--td-ink);
+		}
+
+	.tier-features svg {
+		flex-shrink: 0;
+		margin-top: 2px;
+		color: var(--td-accent);
+	}
+
+	.tier-cta {
+		width: 100%;
+		margin-top: 4px;
+	}
+
+		.reassurance-strip {
+			padding: 9px 12px;
+			text-align: center;
+			font-size: 12px;
+			color: #0f5132;
+			background: #f0fdf4;
+			border: 1px solid #bbf7d0;
+			border-radius: var(--radius-sm);
+		}
+
+	.unlock-hero {
+		border-top: none;
+		padding-top: 2px;
+	}
+
+	.preview-strip {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 10px 12px;
+		background: var(--td-bg);
+		border: 1px solid var(--td-line);
+		border-radius: var(--radius-sm);
+	}
+
+	.preview-strip-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.preview-strip-label {
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--td-ink-secondary);
+	}
+
+	.preview-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.compact-controls {
+		padding: 6px 8px;
+		background: var(--td-surface);
+	}
+
+	.key-section {
+		border-top: 1px solid var(--td-line);
+		padding-top: 12px;
+	}
+
+	.key-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		border: none;
+		background: none;
+		padding: 0;
+		font-size: 12.5px;
+		font-weight: 600;
+		color: var(--td-ink-secondary);
+		cursor: pointer;
+	}
+
+	.key-toggle:hover {
+		color: var(--td-ink);
+	}
+
+	.key-toggle svg {
+		transition: transform 150ms ease;
+	}
+
+	.key-toggle svg.rotated {
+		transform: rotate(180deg);
+	}
+
+	.key-form {
+		display: flex;
+		gap: 8px;
+		margin-top: 10px;
+		max-width: 440px;
+	}
+
+	.key-form input {
+		flex: 1;
+		padding: 7px 10px;
+		font-size: 13px;
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--td-surface);
+		color: var(--td-ink);
+	}
+
+	.key-error {
+		margin-top: 6px;
+		font-size: 12px;
+		color: var(--td-danger);
+	}
+</style>
