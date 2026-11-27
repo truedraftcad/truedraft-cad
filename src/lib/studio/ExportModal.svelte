@@ -110,23 +110,23 @@
 	}
 
 	function handleExportPdf(): void {
-		const watermarked = !pdfUnlocked;
+		if (!pdfUnlocked) {
+			focusTier(store.license.licensed ? 'pro' : 'single');
+			return;
+		}
 		const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
-			watermarked,
+			watermarked: false,
 			includeScheduleSheet,
 			fitToSheet,
 			sheetSize: store.plan.sheetSize,
 			scale: store.plan.scale
 		});
-		const suffix = watermarked ? '-preview' : '';
-		pdf.save(`${slugName()}${suffix}.pdf`);
-		store.trackFunnel('export_pdf', { watermarked, sheetSize: store.plan.sheetSize, scale: store.plan.scale });
-		trackEvent('export_pdf', { meta: { watermarked, sheetSize: store.plan.sheetSize } });
+		pdf.save(`${slugName()}.pdf`);
+		store.trackFunnel('export_pdf', { watermarked: false, sheetSize: store.plan.sheetSize, scale: store.plan.scale });
+		trackEvent('export_pdf', { meta: { watermarked: false, sheetSize: store.plan.sheetSize } });
 		store.showToast(
-			watermarked
-				? `Downloaded watermarked preview PDF (${actualScaleLabel}). Unlock below for clean permit-ready sheets.`
-				: `Downloaded Blueprint PDF (${actualScaleLabel}${scaleFitted ? ' · fitted' : ''}).`,
-			watermarked ? 'info' : 'success',
+			`Downloaded Blueprint PDF (${actualScaleLabel}${scaleFitted ? ' · fitted' : ''}).`,
+			'success',
 			4200
 		);
 	}
@@ -156,19 +156,19 @@
 	}
 
 	function handleExportSvg(): void {
-		const watermarked = !svgUnlocked;
+		if (!svgUnlocked) {
+			focusTier(store.license.licensed ? 'pro' : 'single');
+			return;
+		}
 		const svg = compilePlanToSvg(store.plan, store.computed, {
-			watermarked,
+			watermarked: false,
 			includeTitleBlock: true,
 			sheetSize: store.plan.sheetSize,
 			scale: store.plan.scale
 		});
-		downloadBlob(svg, `${slugName()}${watermarked ? '-preview' : ''}.svg`, 'image/svg+xml;charset=utf-8');
-		store.trackFunnel('export_svg', { watermarked });
-		store.showToast(
-			watermarked ? 'Downloaded preview vector .SVG.' : 'Downloaded clean vector .SVG blueprint.',
-			watermarked ? 'info' : 'success'
-		);
+		downloadBlob(svg, `${slugName()}.svg`, 'image/svg+xml;charset=utf-8');
+		store.trackFunnel('export_svg', { watermarked: false });
+		store.showToast('Downloaded clean vector .SVG blueprint.', 'success');
 	}
 
 	function handleExportCsv(): void {
@@ -360,68 +360,68 @@
 											disabled={checkoutLoadingTier !== null}
 											onclick={() => startCheckout(t.tier, t.priceUsd)}
 										>
-												{#if checkoutLoadingTier === t.tier}
-													Redirecting to Checkout…
-												{:else}
-													Unlock {t.tier === 'single' ? `Single ($${t.priceUsd})` : t.tier === 'pro' ? `Pro Lifetime ($${t.priceUsd})` : `Studio ($${t.priceUsd})`}
-												{/if}
-										</button>
+													{#if checkoutLoadingTier === t.tier}
+														Redirecting to Checkout…
+													{:else}
+														{t.tier === 'single' ? `Unlock & Download ($${t.priceUsd})` : t.tier === 'pro' ? `Unlock Pro Lifetime ($${t.priceUsd})` : `Unlock Studio ($${t.priceUsd})`}
+													{/if}
+											</button>
+										</div>
+									{/each}
+								</div>
+
+									<div class="reassurance-strip">
+										<strong>14-Day 100% Money-Back Guarantee</strong> · Instant unlock in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
 									</div>
-								{/each}
-							</div>
+							</section>
 
-								<div class="reassurance-strip">
-									<strong>14-Day 100% Money-Back Guarantee</strong> · Instant unlock in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
+							<!-- Sheet Settings & Deliverables Included on Unlock -->
+							<div class="preview-strip">
+								<div class="preview-strip-head">
+									<span class="preview-strip-label">Included clean exports (unlock immediately after checkout):</span>
+									<div class="deliverable-chips mono">
+										<span>Sheet A1.0 + A2.0 PDF</span>
+										<span>4K 2D &amp; 3D PNG</span>
+										<span>Vector SVG</span>
+										<span>Takeoff CSV</span>
+										<span>AutoCAD .DXF &amp; 3D .OBJ (Pro)</span>
+									</div>
 								</div>
-						</section>
-
-						<!-- Compact Free Preview Strip & Sheet Settings -->
-						<div class="preview-strip">
-							<div class="preview-strip-head">
-								<span class="preview-strip-label">Or test a free watermarked preview first:</span>
-								<div class="preview-actions">
-									<button type="button" class="btn btn-sm" onclick={handleExportPdf}>Preview PDF</button>
-									<button type="button" class="btn btn-sm" onclick={() => onExport2dPng(true)}>2D PNG</button>
-									<button type="button" class="btn btn-sm" onclick={() => onExport3dPng(true)}>3D Render</button>
-									<button type="button" class="btn btn-sm" onclick={handleExportSvg}>Vector SVG</button>
-									<button type="button" class="btn btn-sm" onclick={handleExportJson}>Backup .JSON</button>
+								<div class="sheet-controls compact-controls">
+									<label class="ctrl">
+										<span>Sheet</span>
+										<select
+											value={store.plan.sheetSize}
+											onchange={(e) =>
+												store.setPlanSettings({ sheetSize: e.currentTarget.value as SheetSize })}
+										>
+											{#each SHEET_OPTIONS as opt}
+												<option value={opt.value}>{opt.label}</option>
+											{/each}
+										</select>
+									</label>
+									<label class="ctrl">
+										<span>Scale</span>
+										<select
+											value={store.plan.scale}
+											onchange={(e) =>
+												store.setPlanSettings({ scale: e.currentTarget.value as ArchitecturalScale })}
+										>
+											{#each SCALE_OPTIONS as sc}
+												<option value={sc}>{sc}</option>
+											{/each}
+										</select>
+									</label>
+									<label class="check-ctrl">
+										<input type="checkbox" bind:checked={fitToSheet} />
+										<span>Fit to sheet</span>
+									</label>
+									<label class="check-ctrl">
+										<input type="checkbox" bind:checked={includeScheduleSheet} />
+										<span>Sheet A2.0 Schedules</span>
+									</label>
 								</div>
 							</div>
-							<div class="sheet-controls compact-controls">
-								<label class="ctrl">
-									<span>Sheet</span>
-									<select
-										value={store.plan.sheetSize}
-										onchange={(e) =>
-											store.setPlanSettings({ sheetSize: e.currentTarget.value as SheetSize })}
-									>
-										{#each SHEET_OPTIONS as opt}
-											<option value={opt.value}>{opt.label}</option>
-										{/each}
-									</select>
-								</label>
-								<label class="ctrl">
-									<span>Scale</span>
-									<select
-										value={store.plan.scale}
-										onchange={(e) =>
-											store.setPlanSettings({ scale: e.currentTarget.value as ArchitecturalScale })}
-									>
-										{#each SCALE_OPTIONS as sc}
-											<option value={sc}>{sc}</option>
-										{/each}
-									</select>
-								</label>
-								<label class="check-ctrl">
-									<input type="checkbox" bind:checked={fitToSheet} />
-									<span>Fit to sheet</span>
-								</label>
-								<label class="check-ctrl">
-									<input type="checkbox" bind:checked={includeScheduleSheet} />
-									<span>Sheet A2.0 Schedules</span>
-								</label>
-							</div>
-						</div>
 					{:else}
 						<!-- Blueprint PDF Controls (Licensed View) -->
 						<div class="sheet-controls">
@@ -462,91 +462,101 @@
 							</label>
 						</div>
 
-						<!-- Direct Export Buttons Grid -->
-						<div class="export-grid">
-							<button type="button" class="export-tile primary-tile" onclick={handleExportPdf}>
-								<div class="tile-top">
-									<span class="tile-title">
-										{pdfUnlocked ? 'Blueprint PDF' : 'Preview PDF'}
+							<!-- Direct Export Buttons Grid -->
+							<div class="export-grid">
+								<button
+									type="button"
+									class="export-tile primary-tile"
+									class:locked={!pdfUnlocked}
+									onclick={handleExportPdf}
+								>
+									<div class="tile-top">
+										<span class="tile-title">Blueprint PDF</span>
+										<span class="tile-badge" class:unlocked={pdfUnlocked}>
+											{pdfUnlocked ? 'A1.0 + A2.0' : 'Pro $29'}
+										</span>
+									</div>
+									<span class="tile-desc">
+										{pdfUnlocked
+											? 'Clean scaled PDF with schedules.'
+											: 'Upgrade to Pro for unlimited projects.'}
 									</span>
-									<span class="tile-badge" class:unlocked={pdfUnlocked}>
-										{pdfUnlocked ? 'A1.0 + A2.0' : 'Free'}
-									</span>
-								</div>
-								<span class="tile-desc">
-									{pdfUnlocked
-										? 'Clean scaled PDF with schedules.'
-										: 'Watermarked PDF preview. Unlock below.'}
-								</span>
-							</button>
+								</button>
 
-							<button
-								type="button"
-								class="export-tile"
-								class:locked={!dxfUnlocked}
-								onclick={handleExportDxf}
-							>
-								<div class="tile-top">
-									<span class="tile-title">AutoCAD .DXF</span>
-									<span class="tile-badge" class:unlocked={dxfUnlocked}>
-											{dxfUnlocked ? 'AIA Layers' : 'Pro $29'}
-									</span>
-								</div>
-								<span class="tile-desc">Layered R12 vector CAD (A-WALL/DOOR).</span>
-							</button>
+								<button
+									type="button"
+									class="export-tile"
+									class:locked={!dxfUnlocked}
+									onclick={handleExportDxf}
+								>
+									<div class="tile-top">
+										<span class="tile-title">AutoCAD .DXF</span>
+										<span class="tile-badge" class:unlocked={dxfUnlocked}>
+												{dxfUnlocked ? 'AIA Layers' : 'Pro $29'}
+										</span>
+									</div>
+									<span class="tile-desc">Layered R12 vector CAD (A-WALL/DOOR).</span>
+								</button>
 
-							<button
-								type="button"
-								class="export-tile"
-								class:locked={!objUnlocked}
-								onclick={handleExportObj}
-							>
-								<div class="tile-top">
-									<span class="tile-title">3D .OBJ Mesh</span>
-									<span class="tile-badge" class:unlocked={objUnlocked}>
-											{objUnlocked ? '3D Mesh' : 'Pro $29'}
-									</span>
-								</div>
-								<span class="tile-desc">3D walls &amp; openings for SketchUp/Blender.</span>
-							</button>
+								<button
+									type="button"
+									class="export-tile"
+									class:locked={!objUnlocked}
+									onclick={handleExportObj}
+								>
+									<div class="tile-top">
+										<span class="tile-title">3D .OBJ Mesh</span>
+										<span class="tile-badge" class:unlocked={objUnlocked}>
+												{objUnlocked ? '3D Mesh' : 'Pro $29'}
+										</span>
+									</div>
+									<span class="tile-desc">3D walls &amp; openings for SketchUp/Blender.</span>
+								</button>
 
-							<button
-								type="button"
-								class="export-tile"
-								onclick={() => onExport2dPng(!pngUnlocked)}
-							>
-								<div class="tile-top">
-									<span class="tile-title">4K 2D PNG</span>
-									<span class="tile-badge" class:unlocked={pngUnlocked}>
-										{pngUnlocked ? '4K Clean' : 'Preview'}
-									</span>
-								</div>
-								<span class="tile-desc">High-res 2D floor plan image.</span>
-							</button>
+								<button
+									type="button"
+									class="export-tile"
+									class:locked={!pngUnlocked}
+									onclick={() => (pngUnlocked ? onExport2dPng(false) : focusTier('pro'))}
+								>
+									<div class="tile-top">
+										<span class="tile-title">4K 2D PNG</span>
+										<span class="tile-badge" class:unlocked={pngUnlocked}>
+											{pngUnlocked ? '4K Clean' : 'Pro $29'}
+										</span>
+									</div>
+									<span class="tile-desc">High-res 2D floor plan image.</span>
+								</button>
 
-							<button
-								type="button"
-								class="export-tile"
-								onclick={() => onExport3dPng(!pngUnlocked)}
-							>
-								<div class="tile-top">
-									<span class="tile-title">4K 3D Render</span>
-									<span class="tile-badge" class:unlocked={pngUnlocked}>
-										{pngUnlocked ? '4K Clean' : 'Preview'}
-									</span>
-								</div>
-								<span class="tile-desc">3D cutaway perspective render.</span>
-							</button>
+								<button
+									type="button"
+									class="export-tile"
+									class:locked={!pngUnlocked}
+									onclick={() => (pngUnlocked ? onExport3dPng(false) : focusTier('pro'))}
+								>
+									<div class="tile-top">
+										<span class="tile-title">4K 3D Render</span>
+										<span class="tile-badge" class:unlocked={pngUnlocked}>
+											{pngUnlocked ? '4K Clean' : 'Pro $29'}
+										</span>
+									</div>
+									<span class="tile-desc">3D cutaway perspective render.</span>
+								</button>
 
-							<button type="button" class="export-tile" onclick={handleExportSvg}>
-								<div class="tile-top">
-									<span class="tile-title">Vector .SVG</span>
-									<span class="tile-badge" class:unlocked={svgUnlocked}>
-										{svgUnlocked ? 'Clean SVG' : 'Preview'}
-									</span>
-								</div>
-								<span class="tile-desc">Scalable vector sheet with title block.</span>
-							</button>
+								<button
+									type="button"
+									class="export-tile"
+									class:locked={!svgUnlocked}
+									onclick={handleExportSvg}
+								>
+									<div class="tile-top">
+										<span class="tile-title">Vector .SVG</span>
+										<span class="tile-badge" class:unlocked={svgUnlocked}>
+											{svgUnlocked ? 'Clean SVG' : 'Pro $29'}
+										</span>
+									</div>
+									<span class="tile-desc">Scalable vector sheet with title block.</span>
+								</button>
 
 							<button
 								type="button"
@@ -1185,11 +1195,21 @@
 		color: var(--td-ink-secondary);
 	}
 
-	.preview-actions {
+	.deliverable-chips {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 6px;
+	}
+
+	.deliverable-chips span {
+		font-size: 10.5px;
+		font-weight: 600;
+		color: var(--td-ink);
+		background: var(--td-surface);
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		padding: 3px 7px;
 	}
 
 	.compact-controls {

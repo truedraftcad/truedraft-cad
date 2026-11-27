@@ -25,9 +25,34 @@
 	let widthInput = $state('36 ft');
 	let replaceExisting = $state(true);
 	let tracing = $state(false);
+	const FREE_TRACE_USED_KEY = 'truedraft_free_trace_used';
+
 	let checkoutBusyTier = $state<'single' | 'pro' | null>(null);
 	let errorMsg = $state<string | null>(null);
 	let quotaExceeded = $state(false);
+	let freeTraceUsed = $state(false);
+
+	function readFreeTraceUsed(): boolean {
+		try {
+			return typeof localStorage !== 'undefined' && localStorage.getItem(FREE_TRACE_USED_KEY) === '1';
+		} catch {
+			return false;
+		}
+	}
+
+	function writeFreeTraceUsed(used: boolean): void {
+		freeTraceUsed = used;
+		try {
+			if (typeof localStorage === 'undefined') return;
+			if (used) {
+				localStorage.setItem(FREE_TRACE_USED_KEY, '1');
+			} else {
+				localStorage.removeItem(FREE_TRACE_USED_KEY);
+			}
+		} catch {
+			// Ignore storage errors in private mode
+		}
+	}
 
 	let pdfDoc: PDFDocumentProxy | null = null;
 	let pdfLoadingTask: PDFDocumentLoadingTask | null = null;
@@ -77,9 +102,15 @@
 	$effect(() => {
 		if (open) {
 			const units = store.plan.units;
+			const isLicensed = store.license.licensed;
 			untrack(() => {
 				errorMsg = null;
 				quotaExceeded = false;
+				if (isLicensed) {
+					writeFreeTraceUsed(false);
+				} else {
+					freeTraceUsed = readFreeTraceUsed();
+				}
 				if (units === 'metric' && widthInput.includes('ft')) {
 					widthInput = '11 m';
 				} else if (units === 'imperial' && widthInput.endsWith('m')) {
@@ -308,12 +339,13 @@
 					remainingTraces?: number;
 				};
 
-				if (res.status === 402 || data.code === 'QUOTA_EXCEEDED') {
-					quotaExceeded = true;
-					errorMsg = data.error || 'Free AI trace used. Unlock 5 or 25 AI traces + clean blueprint exports (one-time payment):';
-					trackEvent('ai_trace_quota_hit', { tier: store.license.tier, meta: { planId: store.plan.id } });
-					return;
-				}
+					if (res.status === 402 || data.code === 'QUOTA_EXCEEDED') {
+						quotaExceeded = true;
+						if (!store.license.licensed) writeFreeTraceUsed(true);
+						errorMsg = data.error || 'Free AI trace used. Unlock 5 or 25 AI traces + clean blueprint exports (one-time payment):';
+						trackEvent('ai_trace_quota_hit', { tier: store.license.tier, meta: { planId: store.plan.id } });
+						return;
+					}
 
 			if (!res.ok || !data.ok || !Array.isArray(data.walls)) {
 				errorMsg = data.error || 'Could not trace walls from this image. Try placing it as a scale underlay instead.';
@@ -351,8 +383,9 @@
 					locked: true
 				});
 
-			store.trackFunnel('ai_trace', { wallCount: walls.length, openingCount: openings.length });
-			void store.refreshLicense();
+				store.trackFunnel('ai_trace', { wallCount: walls.length, openingCount: openings.length });
+				if (!store.license.licensed) writeFreeTraceUsed(true);
+				void store.refreshLicense();
 
 				store.showToast(
 					`Traced ${walls.length} walls and ${openings.length} openings. Inspect in 3D or click Download Blueprint when ready.`,
@@ -490,6 +523,31 @@
 			</div>
 
 			<div class="modal-body">
+					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
+						<div class="free-used-banner">
+							<div class="free-used-copy">
+								<strong>Free AI trace used (1/1)</strong> — Unlock 5 AI traces + clean Blueprint downloads ($9 once) or 25 traces + AutoCAD DXF ($29 lifetime). Manual scale underlay remains free below.
+							</div>
+							<div class="quota-checkout-row">
+								<button
+									type="button"
+									class="btn btn-primary btn-sm"
+									disabled={checkoutBusyTier !== null}
+									onclick={() => startTraceCheckout('single', 9)}
+								>
+									{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Unlock 5 AI Traces ($9)'}
+								</button>
+								<button
+									type="button"
+									class="btn btn-sm"
+									disabled={checkoutBusyTier !== null}
+									onclick={() => startTraceCheckout('pro', 29)}
+								>
+									{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · 25 Traces ($29)'}
+								</button>
+							</div>
+						</div>
+					{/if}
 					<input
 						bind:this={fileInputEl}
 						type="file"
@@ -603,13 +661,15 @@
 								Add To Plan
 							</button>
 						</div>
-						<small class="field-hint">
-							{#if remainingAiTraces !== null}
-								{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license
-							{:else}
-								1 free AI trace included · Unlimited manual underlay
-							{/if}
-						</small>
+							<small class="field-hint">
+								{#if remainingAiTraces !== null}
+									{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license
+								{:else if freeTraceUsed}
+									Free AI trace used (0/1 left) · Manual scale underlay is free &amp; unlimited
+								{:else}
+									1 free AI trace included · Unlimited manual underlay
+								{/if}
+							</small>
 					</div>
 				</div>
 
@@ -930,6 +990,20 @@
 	.seg-btn.active {
 		background: var(--td-ink);
 		color: #ffffff;
+	}
+
+	.free-used-banner {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 10px 12px;
+		font-size: 12px;
+		line-height: 1.45;
+		color: var(--td-ink);
+		background: var(--td-accent-soft);
+		border: 1px solid #bfdbfe;
+		border-radius: var(--radius-sm);
 	}
 
 	.error-box {

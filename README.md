@@ -4,8 +4,6 @@
 
 Live hosted studio: [https://www.truedraftcad.com](https://www.truedraftcad.com)
 
-![TrueDraft CAD — Split 2D Floor Plan & Live 3D Architectural Cutaway Studio](static/studio-split-3d.webp)
-
 ## Key Engineering Highlights
 
 - **Parametric 2D CAD Drafting Engine (`src/lib/cad/geometry.ts`, `src/lib/studio/Canvas2D.svelte`):** Wall chaining with live orthogonal/endpoint/grid snapping, exact keyboard dimension entry (`14'6"` + Enter), mitered corner joins, 60+ scale-accurate US architectural symbols, and 2-point image underlay calibration.
