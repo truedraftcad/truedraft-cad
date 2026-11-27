@@ -8,15 +8,15 @@
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
 	},
-		"scripts": {
-			"dev": "vite dev",
-			"build": "vite build && wrangler deploy --dry-run --outdir dist",
-			"prepare": "svelte-kit sync",
-			"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-			"test": "vitest run",
-			"db:migrate": "yes | wrangler d1 migrations apply truedraft --local",
-			"db:query": "wrangler d1 execute truedraft --local --command"
-		},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build && wrangler deploy --dry-run --outdir dist",
+		"prepare": "svelte-kit sync",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "vitest run",
+		"db:migrate": "yes | wrangler d1 migrations apply truedraft --local",
+		"db:query": "wrangler d1 execute truedraft --local --command"
+	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "5.20261019.1",
 		"@sveltejs/adapter-cloudflare": "^8.0.1",
@@ -33,6 +33,7 @@
 	},
 	"dependencies": {
 		"jspdf": "^4.2.1",
+		"pdfjs-dist": "^6.5.438",
 		"three": "^0.187.0"
 	}
 }

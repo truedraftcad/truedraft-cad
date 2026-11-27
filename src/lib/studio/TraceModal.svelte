@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onDestroy, untrack } from 'svelte';
+	import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 	import type { Opening, RoomOverride, Wall } from '#lib/cad/types.js';
 	import { feetToMeters, metersToFeet, parseLength } from '#lib/cad/units.js';
 	import { captureAttribution, getSessionId, trackBeginCheckout, trackEvent } from '#lib/analytics.js';
@@ -27,15 +29,65 @@
 	let errorMsg = $state<string | null>(null);
 	let quotaExceeded = $state(false);
 
+	let pdfDoc: PDFDocumentProxy | null = null;
+	let pdfLoadingTask: PDFDocumentLoadingTask | null = null;
+	let pdfPageNum = $state(1);
+	let pdfNumPages = $state(0);
+	let pdfFileName = $state('');
+	let pdfRendering = $state(false);
+	let pdfRenderToken = 0;
+	let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null;
+
+	function loadPdfJs(): Promise<typeof import('pdfjs-dist')> {
+		if (!pdfjsPromise) {
+			pdfjsPromise = Promise.all([
+				import('pdfjs-dist'),
+				import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+			])
+				.then(([pdfjs, workerMod]) => {
+					pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
+					return pdfjs;
+				})
+				.catch((err) => {
+					pdfjsPromise = null;
+					throw err;
+				});
+		}
+		return pdfjsPromise;
+	}
+
+	function cleanupPdf(): void {
+		pdfRenderToken += 1;
+		const taskToDestroy = pdfLoadingTask ?? pdfDoc?.loadingTask ?? null;
+		pdfDoc = null;
+		pdfLoadingTask = null;
+		if (taskToDestroy) {
+			void taskToDestroy.destroy().catch(() => {});
+		}
+		pdfPageNum = 1;
+		pdfNumPages = 0;
+		pdfFileName = '';
+		pdfRendering = false;
+	}
+
+	onDestroy(() => {
+		cleanupPdf();
+	});
+
 	$effect(() => {
 		if (open) {
-			errorMsg = null;
-			quotaExceeded = false;
-			if (store.plan.units === 'metric' && widthInput.includes('ft')) {
-				widthInput = '11 m';
-			} else if (store.plan.units === 'imperial' && widthInput.endsWith('m')) {
-				widthInput = '36 ft';
-			}
+			const units = store.plan.units;
+			untrack(() => {
+				errorMsg = null;
+				quotaExceeded = false;
+				if (units === 'metric' && widthInput.includes('ft')) {
+					widthInput = '11 m';
+				} else if (units === 'imperial' && widthInput.endsWith('m')) {
+					widthInput = '36 ft';
+				}
+			});
+		} else {
+			cleanupPdf();
 		}
 	});
 
@@ -55,36 +107,128 @@
 		return feetToMeters(36);
 	}
 
-		async function processImageFile(file: File): Promise<void> {
-			errorMsg = null;
-			quotaExceeded = false;
+	async function renderPdfPage(pageNum: number): Promise<void> {
+		if (!pdfDoc) return;
+		const token = ++pdfRenderToken;
+		pdfRendering = true;
+		errorMsg = null;
 
-			const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-			if (isPdf) {
-				trackEvent('ai_trace_upload_error', { meta: { reason: 'pdf', type: file.type } });
-				errorMsg =
-					'PDF floor plans: open your PDF, take a quick screenshot (Cmd+Shift+4 on Mac or Win+Shift+S on Windows), then press Ctrl+V / ⌘V right here to auto-trace it instantly.';
-				return;
-			}
-
-			const isImage =
-				file.type.startsWith('image/') ||
-				/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name);
-			if (!isImage) {
-				trackEvent('ai_trace_upload_error', { meta: { reason: 'unsupported', type: file.type || 'unknown' } });
-				errorMsg = 'Please upload or paste a PNG, JPEG, WebP, or screenshot image.';
+		try {
+			const page = await pdfDoc.getPage(pageNum);
+			if (token !== pdfRenderToken || !pdfDoc) {
+				page.cleanup();
 				return;
 			}
 
 			try {
-				const bitmapUrl = URL.createObjectURL(file);
-				const img = new Image();
-				await new Promise<void>((resolve, reject) => {
-					img.onload = () => resolve();
-					img.onerror = () =>
-						reject(new Error('Could not decode this image format. Try taking a screenshot and pasting with Ctrl+V / ⌘V.'));
-					img.src = bitmapUrl;
+				const baseViewport = page.getViewport({ scale: 1 });
+				const maxW = 1600;
+				const maxH = 2200;
+				const scale = Math.max(0.5, Math.min(maxW / baseViewport.width, maxH / baseViewport.height, 4));
+				const viewport = page.getViewport({ scale });
+
+				const targetW = Math.max(1, Math.round(viewport.width));
+				const targetH = Math.max(1, Math.round(viewport.height));
+
+				const canvas = document.createElement('canvas');
+				canvas.width = targetW;
+				canvas.height = targetH;
+				const ctx = canvas.getContext('2d');
+				if (!ctx) throw new Error('Canvas 2D context unavailable.');
+
+				ctx.fillStyle = '#FFFFFF';
+				ctx.fillRect(0, 0, targetW, targetH);
+
+				await page.render({ canvas, viewport, background: '#FFFFFF' }).promise;
+				if (token !== pdfRenderToken) return;
+
+				const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
+				imageDataUrl = compressedUrl;
+				imageName = pdfNumPages > 1 ? `${pdfFileName} · p.${pageNum}` : pdfFileName;
+				imageWidthPx = targetW;
+				imageHeightPx = targetH;
+				pdfPageNum = pageNum;
+			} finally {
+				page.cleanup();
+			}
+		} catch (err) {
+			if (token !== pdfRenderToken) return;
+			errorMsg =
+				err instanceof Error && err.message
+					? err.message
+					: 'Could not render this PDF page. Try taking a screenshot and pasting with Ctrl+V / ⌘V.';
+		} finally {
+			if (token === pdfRenderToken) {
+				pdfRendering = false;
+			}
+		}
+	}
+
+	async function processImageFile(file: File): Promise<void> {
+		errorMsg = null;
+		quotaExceeded = false;
+
+		const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+		if (isPdf) {
+			cleanupPdf();
+			pdfRendering = true;
+			const token = ++pdfRenderToken;
+			try {
+				const [pdfjs, buffer] = await Promise.all([loadPdfJs(), file.arrayBuffer()]);
+				if (token !== pdfRenderToken) return;
+
+				const loadingTask = pdfjs.getDocument({
+					data: new Uint8Array(buffer)
 				});
+				pdfLoadingTask = loadingTask;
+				const doc = await loadingTask.promise;
+				if (token !== pdfRenderToken) {
+					void loadingTask.destroy().catch(() => {});
+					return;
+				}
+
+				pdfDoc = doc;
+				pdfNumPages = doc.numPages;
+				pdfPageNum = 1;
+				pdfFileName = file.name;
+				await renderPdfPage(1);
+			} catch (err) {
+				if (token !== pdfRenderToken) return;
+				cleanupPdf();
+				const name = err instanceof Error ? err.name : '';
+				trackEvent('ai_trace_upload_error', { meta: { reason: 'pdf_decode', error: name || 'unknown' } });
+				if (name === 'PasswordException') {
+					errorMsg =
+						'This PDF is password-protected. Unlock it first, or take a screenshot and paste with Ctrl+V / ⌘V.';
+				} else {
+					errorMsg =
+						'Could not read this PDF file (it may be encrypted or corrupted). Try taking a screenshot and pasting with Ctrl+V / ⌘V.';
+				}
+			}
+			return;
+		}
+
+		const isImage =
+			file.type.startsWith('image/') ||
+			/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name);
+		if (!isImage) {
+			trackEvent('ai_trace_upload_error', { meta: { reason: 'unsupported', type: file.type || 'unknown' } });
+			errorMsg = 'Please upload or paste a PNG, JPEG, WebP, or PDF floor plan.';
+			return;
+		}
+
+		cleanupPdf();
+
+		let bitmapUrl: string | null = null;
+		try {
+			bitmapUrl = URL.createObjectURL(file);
+			const img = new Image();
+			await new Promise<void>((resolve, reject) => {
+				img.onload = () => resolve();
+				img.onerror = () =>
+					reject(new Error('Could not decode this image format. Try taking a screenshot and pasting with Ctrl+V / ⌘V.'));
+				img.src = bitmapUrl!;
+			});
 
 			const maxW = 1600;
 			const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
@@ -99,7 +243,6 @@
 			ctx.fillStyle = '#FFFFFF';
 			ctx.fillRect(0, 0, targetW, targetH);
 			ctx.drawImage(img, 0, 0, targetW, targetH);
-			URL.revokeObjectURL(bitmapUrl);
 
 			const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
 			imageDataUrl = compressedUrl;
@@ -108,6 +251,8 @@
 			imageHeightPx = targetH;
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Failed to load image.';
+		} finally {
+			if (bitmapUrl) URL.revokeObjectURL(bitmapUrl);
 		}
 	}
 
@@ -326,9 +471,9 @@
 		>
 			<div class="modal-header">
 				<div>
-					<h2 id="trace-modal-title">Trace Sketch, Photo, or Listing Plan</h2>
+					<h2 id="trace-modal-title">Trace Sketch, Photo, or PDF Plan</h2>
 					<p class="modal-sub">
-						Upload a hand sketch, blueprint photo, or real estate floor plan to auto-trace CAD walls or place as a calibrated underlay.
+						Upload a hand sketch, blueprint photo, screenshot, or PDF floor plan to auto-trace CAD walls or place as a calibrated underlay.
 					</p>
 				</div>
 				<button
@@ -348,7 +493,7 @@
 					<input
 						bind:this={fileInputEl}
 						type="file"
-						accept="image/*"
+						accept="image/*,.pdf,application/pdf"
 						class="sr-input"
 						onchange={handleFileChange}
 					/>
@@ -359,8 +504,8 @@
 						class:active={dragActive}
 						role="button"
 						tabindex="0"
-						onclick={() => fileInputEl?.click()}
-						onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && fileInputEl?.click()}
+						onclick={() => !pdfRendering && fileInputEl?.click()}
+						onkeydown={(e) => !pdfRendering && (e.key === 'Enter' || e.key === ' ') && fileInputEl?.click()}
 						ondragover={(e) => {
 							e.preventDefault();
 							dragActive = true;
@@ -373,21 +518,51 @@
 							<path d="M10 21L14.5 16L18 19.5L21 16.5L24 21" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
 							<circle cx="11.5" cy="11.5" r="1.75" fill="currentColor" />
 						</svg>
-							<div class="drop-title">Drop, browse, or paste (Ctrl+V / ⌘V) a floor plan image</div>
-							<div class="drop-hint">PNG, JPEG, WebP, or any screenshot from a PDF, Zillow, or hand sketch</div>
+						{#if pdfRendering}
+							<div class="drop-title">Rendering PDF floor plan…</div>
+							<div class="drop-hint">Converting sheet to high-resolution drafting image locally in your browser</div>
+						{:else}
+							<div class="drop-title">Drop, browse, or paste (Ctrl+V / ⌘V) a floor plan</div>
+							<div class="drop-hint">Sketches, photos, screenshots &amp; PDF floor plans (PNG, JPG, WebP, PDF · Ctrl+V / ⌘V)</div>
+						{/if}
 					</div>
 				{:else}
 					<div class="preview-frame">
+						{#if pdfNumPages > 1}
+							<div class="pdf-pager">
+								<span class="pdf-pager-label mono">
+									Page {pdfPageNum} of {pdfNumPages}{#if pdfRendering} · Rendering…{/if}
+								</span>
+								<div class="pdf-pager-actions">
+									<button
+										type="button"
+										class="pager-btn"
+										disabled={tracing || pdfRendering || pdfPageNum <= 1}
+										onclick={() => void renderPdfPage(pdfPageNum - 1)}
+									>
+										Prev
+									</button>
+									<button
+										type="button"
+										class="pager-btn"
+										disabled={tracing || pdfRendering || pdfPageNum >= pdfNumPages}
+										onclick={() => void renderPdfPage(pdfPageNum + 1)}
+									>
+										Next
+									</button>
+								</div>
+							</div>
+						{/if}
 						<img src={imageDataUrl} alt="Uploaded floor plan preview" />
 						<div class="preview-bar">
 							<span class="mono">{imageName} ({imageWidthPx}×{imageHeightPx}px)</span>
 							<button
 								type="button"
 								class="link-btn"
-								disabled={tracing}
+								disabled={tracing || pdfRendering}
 								onclick={() => fileInputEl?.click()}
 							>
-								Change Image
+								Change File
 							</button>
 						</div>
 					</div>
@@ -465,26 +640,26 @@
 						</div>
 					{/if}
 
-				<div class="actions-stack">
-					<button
-						type="button"
-						class="btn btn-primary action-btn"
-						disabled={!imageDataUrl || tracing}
-						onclick={handleAiTrace}
-					>
-						<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-							<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
-							<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
-						</svg>
-						<span>{tracing ? 'Tracing Walls & Openings…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
-					</button>
+					<div class="actions-stack">
+						<button
+							type="button"
+							class="btn btn-primary action-btn"
+							disabled={!imageDataUrl || tracing || pdfRendering}
+							onclick={handleAiTrace}
+						>
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+								<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
+								<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
+							</svg>
+							<span>{tracing ? 'Tracing Walls & Openings…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
+						</button>
 
-					<button
-						type="button"
-						class="btn action-btn"
-						disabled={!imageDataUrl || tracing}
-						onclick={handlePlaceUnderlay}
-					>
+						<button
+							type="button"
+							class="btn action-btn"
+							disabled={!imageDataUrl || tracing || pdfRendering}
+							onclick={handlePlaceUnderlay}
+						>
 						<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
 							<path d="M2 12L14 12M4 10V12M8 9V12M12 10V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
 							<rect x="3" y="3" width="10" height="5" stroke="currentColor" stroke-width="1.4" />
@@ -610,6 +785,50 @@
 		border-radius: var(--radius-sm);
 		overflow: hidden;
 		background: var(--td-bg);
+	}
+
+	.pdf-pager {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 6px 10px;
+		border-bottom: 1px solid var(--td-line);
+		background: var(--td-surface);
+	}
+
+	.pdf-pager-label {
+		font-size: 11.5px;
+		font-weight: 600;
+		color: var(--td-ink);
+	}
+
+	.pdf-pager-actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.pager-btn {
+		padding: 3px 9px;
+		font-size: 11.5px;
+		font-weight: 600;
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--td-surface);
+		color: var(--td-ink);
+		cursor: pointer;
+	}
+
+	.pager-btn:hover:not(:disabled) {
+		border-color: var(--td-accent);
+		color: var(--td-accent);
+		background: var(--td-accent-soft);
+	}
+
+	.pager-btn:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
 	}
 
 	.preview-frame img {

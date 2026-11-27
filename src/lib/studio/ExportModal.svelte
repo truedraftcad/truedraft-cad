@@ -65,6 +65,16 @@
 		!store.license.licensed || store.license.tier === 'free' || store.license.tier === 'single'
 	);
 
+	let liveSheetPreviewSvg = $derived.by(() => {
+		if (!open || store.license.licensed || !showPricingSection) return '';
+		return compilePlanToSvg(store.plan, store.computed, {
+			watermarked: false,
+			includeTitleBlock: true,
+			sheetSize: store.plan.sheetSize,
+			scale: store.plan.scale
+		});
+	});
+
 	let prevOpen = false;
 	$effect(() => {
 		if (open && !prevOpen) {
@@ -281,14 +291,25 @@
 			</div>
 
 				<div class="modal-body">
-					{#if !store.license.licensed && showPricingSection}
-						<!-- Checkout-First Layout for Unlicensed Visitors -->
-						<section class="unlock-section unlock-hero" bind:this={unlockSectionEl}>
-								<div class="unlock-head">
-									<div>
-										<h3>Download Clean Blueprints &amp; CAD Files — Launch Special from $9</h3>
+						{#if !store.license.licensed && showPricingSection}
+							<!-- Checkout-First Layout for Unlicensed Visitors -->
+							<section class="unlock-section unlock-hero" bind:this={unlockSectionEl}>
+								<div class="sheet-preview-banner">
+									<div class="sheet-thumb-col">
+										<div class="sheet-thumb-box" aria-hidden="true">
+											{@html liveSheetPreviewSvg}
+										</div>
+										<div class="sheet-thumb-caption mono">Your Sheet A1.0 · Clean on unlock</div>
+									</div>
+									<div class="sheet-banner-copy">
+										<h3>Your Blueprint Sheet Is Ready — Launch Special from $9</h3>
+										<div class="sheet-spec mono">
+											{formatArea(store.computed.takeoff.totalNetAreaSqM, store.plan.units)} ·
+											{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
+											{store.plan.walls.length} walls · {store.plan.scale} true scale
+										</div>
 										<p>
-											Pay once, own forever. Immediately unlocks clean Sheet A1.0 + A2.0 PDF, 4K 2D &amp; 3D
+											Pay once, own forever. Immediately unlocks clean Sheet A1.0 + A2.0 PDF, 4K 2D/3D
 											renders, Vector SVG &amp; Takeoff CSV right in this tab.
 										</p>
 									</div>
@@ -1048,7 +1069,96 @@
 
 	.unlock-hero {
 		border-top: none;
-		padding-top: 2px;
+		padding-top: 0;
+	}
+
+	.sheet-preview-banner {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		padding: 10px 12px;
+		background: var(--td-bg);
+		border: 1px solid #dadde2;
+		border-radius: var(--radius-sm);
+	}
+
+	.sheet-thumb-col {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		flex-shrink: 0;
+	}
+
+	.sheet-thumb-box {
+		width: 214px;
+		aspect-ratio: 17 / 11;
+		background: #ffffff;
+		border: 1px solid #dadde2;
+		border-radius: 2px;
+		overflow: hidden;
+		pointer-events: none;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.sheet-thumb-box :global(svg) {
+		width: 100%;
+		height: 100%;
+		display: block;
+	}
+
+	.sheet-thumb-caption {
+		font-size: 10px;
+		font-weight: 500;
+		color: #5a6270;
+		letter-spacing: 0.01em;
+	}
+
+	.sheet-banner-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		min-width: 0;
+	}
+
+	.sheet-banner-copy h3 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 15px;
+		font-weight: 700;
+		line-height: 1.25;
+		color: var(--td-ink);
+	}
+
+	.sheet-spec {
+		font-size: 11.5px;
+		font-weight: 600;
+		color: var(--td-accent);
+	}
+
+	.sheet-banner-copy p {
+		margin: 0;
+		font-size: 12px;
+		line-height: 1.45;
+		color: #5a6270;
+	}
+
+	@media (max-width: 680px) {
+		.sheet-preview-banner {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+
+		.sheet-thumb-col {
+			align-items: flex-start;
+		}
+
+		.sheet-thumb-box {
+			width: 100%;
+			max-width: 240px;
+		}
 	}
 
 	.preview-strip {

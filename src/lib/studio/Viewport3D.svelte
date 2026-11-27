@@ -8,9 +8,10 @@
 
 	interface Props {
 		store: StudioStore;
+		onOpenExportModal?: () => void;
 	}
 
-	let { store }: Props = $props();
+	let { store, onOpenExportModal }: Props = $props();
 
 	type CameraMode = 'cutaway' | 'full' | 'walkthrough';
 
@@ -996,6 +997,16 @@
 		<button type="button" class="reset-btn" onclick={resetIsoView} title="Reset isometric camera">
 			Iso Reset
 		</button>
+		{#if onOpenExportModal}
+			<button
+				type="button"
+				class="export-cta-btn"
+				onclick={onOpenExportModal}
+				title={store.license.licensed ? 'Export 4K 3D render' : 'Save 4K render or Blueprint PDF'}
+			>
+				{store.license.licensed ? 'Save 4K PNG' : 'Save 4K / Blueprint →'}
+			</button>
+		{/if}
 	</div>
 
 	<div class="hud-bottom-left">
@@ -1025,6 +1036,8 @@
 		right: 12px;
 		display: flex;
 		align-items: center;
+		justify-content: flex-end;
+		flex-wrap: wrap;
 		gap: 8px;
 		z-index: 10;
 	}
@@ -1069,6 +1082,26 @@
 		background: rgba(255, 255, 255, 0.94);
 		border: 1px solid #dcdfe4;
 		border-radius: 4px;
+	}
+
+	.export-cta-btn {
+		appearance: none;
+		background: #1d4ed8;
+		border: 1px solid #1d4ed8;
+		border-radius: 4px;
+		color: #ffffff;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 11.5px;
+		font-weight: 600;
+		padding: 6px 11px;
+		cursor: pointer;
+		white-space: nowrap;
+		transition: background 120ms ease, border-color 120ms ease;
+	}
+
+	.export-cta-btn:hover {
+		background: #1e40af;
+		border-color: #1e40af;
 	}
 
 	.hud-bottom-left {

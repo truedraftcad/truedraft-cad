@@ -1231,7 +1231,11 @@
 				{:else if store.viewMode === '3d'}
 					<div class="pane-full">
 						{#if mounted}
-							<Viewport3D bind:this={viewport3dRef} {store} />
+							<Viewport3D
+								bind:this={viewport3dRef}
+								{store}
+								onOpenExportModal={() => (exportModalOpen = true)}
+							/>
 						{/if}
 					</div>
 				{:else if store.viewMode === 'split'}
@@ -1247,7 +1251,11 @@
 						</div>
 						<div class="split-pane split-right">
 							{#if mounted}
-								<Viewport3D bind:this={viewport3dRef} {store} />
+								<Viewport3D
+									bind:this={viewport3dRef}
+									{store}
+									onOpenExportModal={() => (exportModalOpen = true)}
+								/>
 							{/if}
 						</div>
 					</div>
