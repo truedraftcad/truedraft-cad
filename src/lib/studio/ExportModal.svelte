@@ -133,7 +133,7 @@
 
 	function handleExportDxf(): void {
 		if (!dxfUnlocked) {
-			focusTier('pro');
+			focusTier(store.license.licensed ? 'pro' : 'single');
 			return;
 		}
 		const dxf = compilePlanToDxf(store.plan, store.computed);
@@ -145,7 +145,7 @@
 
 	function handleExportObj(): void {
 		if (!objUnlocked) {
-			focusTier('pro');
+			focusTier(store.license.licensed ? 'pro' : 'single');
 			return;
 		}
 		const obj = compilePlanToObj(store.plan, store.computed);
@@ -192,6 +192,7 @@
 		if (checkoutLoadingTier) return;
 		checkoutLoadingTier = tier;
 		checkoutError = null;
+		store.persistNow();
 
 		try {
 			const attr = captureAttribution();
@@ -302,15 +303,16 @@
 										<div class="sheet-thumb-caption mono">Your Sheet A1.0 · Clean on unlock</div>
 									</div>
 									<div class="sheet-banner-copy">
-										<h3>Your Blueprint Sheet Is Ready — Launch Special from $9</h3>
+										<h3>Your Blueprint &amp; CAD Files Are Ready — Unlock from $9</h3>
 										<div class="sheet-spec mono">
 											{formatArea(store.computed.takeoff.totalNetAreaSqM, store.plan.units)} ·
 											{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
 											{store.plan.walls.length} walls · {store.plan.scale} true scale
 										</div>
 										<p>
-											Pay once, own forever. Immediately unlocks clean Sheet A1.0 + A2.0 PDF, 4K 2D/3D
-											renders, Vector SVG &amp; Takeoff CSV right in this tab.
+											<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
+											Checkout, you return straight to this exact plan with clean Sheet A1.0 + A2.0 PDF,
+											AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG &amp; Takeoff CSV unlocked immediately.
 										</p>
 									</div>
 								</div>
@@ -323,7 +325,7 @@
 								{#each PRICING_TIERS as t}
 									<div
 										class="tier-card"
-										class:featured={t.tier === 'pro'}
+										class:featured={t.tier === 'single'}
 										class:highlighted={highlightedTier === t.tier}
 									>
 										<div class="tier-top">
@@ -342,7 +344,7 @@
 										</div>
 
 										<ul class="tier-features">
-											{#each t.features.slice(0, 4) as feat}
+											{#each t.features as feat}
 												<li>
 													<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
 														<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
@@ -355,7 +357,7 @@
 										<button
 											type="button"
 											class="btn tier-cta"
-											class:btn-primary={t.tier === 'pro' || t.tier === 'single'}
+											class:btn-primary={t.tier === 'single' || t.tier === 'pro'}
 											class:btn-dark={t.tier === 'studio'}
 											disabled={checkoutLoadingTier !== null}
 											onclick={() => startCheckout(t.tier, t.priceUsd)}
@@ -363,7 +365,7 @@
 													{#if checkoutLoadingTier === t.tier}
 														Redirecting to Checkout…
 													{:else}
-														{t.tier === 'single' ? `Unlock & Download ($${t.priceUsd})` : t.tier === 'pro' ? `Unlock Pro Lifetime ($${t.priceUsd})` : `Unlock Studio ($${t.priceUsd})`}
+														{t.tier === 'single' ? `Unlock All Formats ($${t.priceUsd})` : t.tier === 'pro' ? `Unlock Pro Lifetime ($${t.priceUsd})` : `Unlock Studio ($${t.priceUsd})`}
 													{/if}
 											</button>
 										</div>
@@ -371,20 +373,22 @@
 								</div>
 
 									<div class="reassurance-strip">
-										<strong>14-Day 100% Money-Back Guarantee</strong> · Instant unlock in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
+										<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
 									</div>
 							</section>
 
 							<!-- Sheet Settings & Deliverables Included on Unlock -->
 							<div class="preview-strip">
 								<div class="preview-strip-head">
-									<span class="preview-strip-label">Included clean exports (unlock immediately after checkout):</span>
+									<span class="preview-strip-label">All formats unlocked immediately after checkout:</span>
 									<div class="deliverable-chips mono">
 										<span>Sheet A1.0 + A2.0 PDF</span>
+										<span>AutoCAD .DXF</span>
+										<span>3D .OBJ Mesh</span>
 										<span>4K 2D &amp; 3D PNG</span>
 										<span>Vector SVG</span>
 										<span>Takeoff CSV</span>
-										<span>AutoCAD .DXF &amp; 3D .OBJ (Pro)</span>
+										<span>5 AI Traces</span>
 									</div>
 								</div>
 								<div class="sheet-controls compact-controls">
@@ -566,9 +570,9 @@
 							>
 								<div class="tile-top">
 									<span class="tile-title">Takeoff .CSV</span>
-									<span class="tile-badge" class:unlocked={csvUnlocked}>
-											{csvUnlocked ? 'Excel Ready' : 'Single $9'}
-									</span>
+										<span class="tile-badge" class:unlocked={csvUnlocked}>
+												{csvUnlocked ? 'Excel Ready' : 'Pro $29'}
+										</span>
 								</div>
 								<span class="tile-desc">Room sq ft, wall LF, drywall &amp; schedules.</span>
 							</button>
@@ -587,7 +591,7 @@
 							<section class="unlock-section" bind:this={unlockSectionEl}>
 								<div class="unlock-head">
 									<div>
-										<h3>Upgrade for Unlimited Projects, AutoCAD .DXF &amp; 3D .OBJ</h3>
+										<h3>Upgrade to Pro Lifetime for Unlimited Projects &amp; 25 AI Traces</h3>
 										<p>Zero subscriptions. Instant upgrade applied to your session.</p>
 									</div>
 								</div>
@@ -619,8 +623,8 @@
 												<span class="price-once">one-time</span>
 											</div>
 
-											<ul class="tier-features">
-												{#each t.features.slice(0, 4) as feat}
+												<ul class="tier-features">
+													{#each t.features as feat}
 													<li>
 														<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
 															<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />

@@ -793,17 +793,18 @@ export class StudioStore {
 		}
 	}
 
-	isProjectUnlocked(exportType: ExportFormat): boolean {
+	persistNow(): void {
+		this.#persist();
+	}
+
+	isProjectUnlocked(_exportType: ExportFormat): boolean {
 		if (!this.license.licensed || this.license.tier === 'free') {
 			return false;
 		}
 		if (this.license.tier === 'pro' || this.license.tier === 'studio') {
 			return true;
 		}
-		// 'single' tier: unlocks pdf, png4k, svg, csv for allowedProjectId (or current if unset)
-		if (exportType === 'dxf' || exportType === 'obj') {
-			return false;
-		}
+		// 'single' tier: unlocks ALL clean export formats (PDF, DXF, OBJ, 4K PNG, SVG, CSV) for allowedProjectId
 		if (
 			this.license.allowedProjectId &&
 			this.license.allowedProjectId !== this.plan.id

@@ -43,9 +43,9 @@
 <div class="blueprint-shell">
 	{#if !isUnlocked}
 			<div class="unlock-banner">
-				<span class="unlock-copy">
-					<strong>Watermarked Blueprint Preview</strong> · Download clean true-to-scale PDF, 4K PNG &amp; AutoCAD DXF (Launch Special from $9 once)
-				</span>
+					<span class="unlock-copy">
+						<strong>Watermarked Blueprint Preview</strong> · Unlock clean true-to-scale PDF, AutoCAD .DXF, 3D .OBJ &amp; 4K PNG ($9 one-time)
+					</span>
 				<button type="button" class="cobalt-btn" onclick={onOpenExportModal}>
 					Download Clean Blueprint
 				</button>

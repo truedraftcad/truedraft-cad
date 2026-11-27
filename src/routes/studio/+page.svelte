@@ -504,14 +504,15 @@
 			} finally {
 				savingCloud = false;
 			}
-			} else {
-				store.showToast(
-					'Saved in browser · Download Clean Blueprint ($9) or Backup .JSON below.',
-					'success',
-					4500
-				);
-				exportModalOpen = true;
-			}
+				} else {
+					store.persistNow();
+					store.showToast(
+						'Saved in browser · Unlock Clean Blueprint, AutoCAD .DXF & 3D .OBJ ($9) below.',
+						'success',
+						4500
+					);
+					exportModalOpen = true;
+				}
 		}
 
 	function handleGlobalKeyDown(e: KeyboardEvent): void {
@@ -1203,7 +1204,7 @@
 							class="btn btn-primary btn-sm"
 							onclick={() => (exportModalOpen = true)}
 						>
-							{store.license.licensed ? 'Download Clean Blueprint' : 'Download Clean Blueprint ($9)'}
+							{store.license.licensed ? 'Download PDF / DXF' : 'Export PDF & DXF ($9)'}
 						</button>
 						<button
 							type="button"

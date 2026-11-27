@@ -429,28 +429,36 @@
 		onClose();
 	}
 
-		async function startTraceCheckout(tier: 'single' | 'pro', priceUsd: number): Promise<void> {
-			if (checkoutBusyTier) return;
-			checkoutBusyTier = tier;
-			try {
-				const utm = captureAttribution();
-				trackBeginCheckout(tier, priceUsd);
-				trackEvent('checkout_start', {
-					tier,
-					valueCents: priceUsd * 100,
-					meta: { source: 'trace_modal', planId: store.plan.id }
-				});
-				const res = await fetch('/api/checkout', {
-					method: 'POST',
-					credentials: 'include',
-					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({
+			async function startTraceCheckout(tier: 'single' | 'pro', priceUsd: number): Promise<void> {
+				if (checkoutBusyTier) return;
+				checkoutBusyTier = tier;
+				store.persistNow();
+				try {
+					const utm = captureAttribution();
+					trackBeginCheckout(tier, priceUsd);
+					trackEvent('checkout_start', {
 						tier,
-						projectId: store.plan.id,
-						sessionId: getSessionId(),
-						utm
-					})
-				});
+						valueCents: priceUsd * 100,
+						meta: { source: 'trace_modal', planId: store.plan.id }
+					});
+					const res = await fetch('/api/checkout', {
+						method: 'POST',
+						credentials: 'include',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({
+							tier,
+							projectId: store.plan.id,
+							utm: {
+								source: utm.utm_source,
+								medium: utm.utm_medium,
+								campaign: utm.utm_campaign,
+								term: utm.utm_term,
+								gclid: utm.gclid,
+								landingPath: utm.landing_path,
+								sessionId: getSessionId()
+							}
+						})
+					});
 				const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
 				if (!res.ok || !data.url) {
 					errorMsg = data.error || 'Could not start Stripe checkout. Please try again.';
@@ -525,9 +533,9 @@
 			<div class="modal-body">
 					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
 						<div class="free-used-banner">
-							<div class="free-used-copy">
-								<strong>Free AI trace used (1/1)</strong> — Unlock 5 AI traces + clean Blueprint downloads ($9 once) or 25 traces + AutoCAD DXF ($29 lifetime). Manual scale underlay remains free below.
-							</div>
+								<div class="free-used-copy">
+									<strong>Free AI trace used (1/1)</strong> — Unlock 5 AI traces + clean PDF, AutoCAD .DXF &amp; 3D .OBJ downloads ($9 once) or 25 traces + unlimited projects ($29 lifetime). Manual scale underlay remains free below.
+								</div>
 							<div class="quota-checkout-row">
 								<button
 									type="button"
@@ -684,7 +692,7 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('single', 9)}
 										>
-											{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Unlock 5 AI Traces + Clean Blueprint ($9)'}
+											{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Unlock 5 AI Traces + PDF/DXF ($9)'}
 										</button>
 										<button
 											type="button"
@@ -692,7 +700,7 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('pro', 29)}
 										>
-											{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · 25 Traces + DXF ($29)'}
+											{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · Unlimited + 25 Traces ($29)'}
 										</button>
 								</div>
 								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>

@@ -306,37 +306,33 @@ export interface PricingTierInfo {
 export const PRICING_TIERS: PricingTierInfo[] = [
 	{
 		tier: 'single',
-		name: 'Single Project Blueprint Pack',
+		name: 'Single Project Pack',
 		priceUsd: 9,
-		compareAtUsd: 29,
-		badge: 'Launch Special · 69% Off',
-		summary: 'One-time payment for a single floor plan project.',
+		badge: 'All Formats',
+		summary: 'Every export format unlocked for this floor plan — pay once.',
 		features: [
-			'Unwatermarked True-to-Scale PDF (Letter, 11×17, Arch D 24×36)',
-			'Exact 1/4"=1\', 1/8"=1\', 1:50 & 1:100 architectural scales',
-			'Sheet 2 Room Area, Door/Window & Material Takeoff PDF + CSV',
-			'4K 2D Plan & 3D Perspective PNG + Clean Vector SVG',
-			'5 AI Sketch/Photo-to-CAD Traces',
-			'14-day 100% money-back guarantee'
+			'Clean True-to-Scale PDF (Sheet A1.0 Plan + A2.0 Schedules)',
+			'Layered AutoCAD .DXF (R12 AIA layers) + 3D .OBJ mesh',
+			'4K 2D Plan & 3D Render PNG + Clean Vector SVG + CSV',
+			'5 AI Sketch / Photo / PDF-to-CAD Traces included',
+			'14-day 100% money-back guarantee · Zero subscription'
 		],
 		aiTraces: 5,
 		unlimitedProjects: false,
-		includesDxfObj: false
+		includesDxfObj: true
 	},
 	{
 		tier: 'pro',
-		name: 'Pro Lifetime License',
+		name: 'Pro Lifetime',
 		priceUsd: 29,
-		compareAtUsd: 99,
-		badge: 'Most Popular · 70% Off',
-		summary: 'Pay once. Unlimited projects & full CAD exports forever.',
+		badge: 'Most Popular',
+		summary: 'Unlimited floor plan projects forever — pay once, never subscribe.',
 		features: [
-			'Everything in Single Project — for unlimited projects forever',
-			'Layered AutoCAD .DXF (R12, AIA layers A-WALL, A-DOOR, A-GLAZ)',
-			'3D .OBJ mesh export for SketchUp, Blender & Revit',
-			'25 AI Sketch/Photo-to-CAD Traces included',
+			'Unlimited floor plan projects forever (zero per-plan fees)',
+			'All clean exports: Scaled PDF, AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG & CSV',
+			'25 AI Sketch / Photo / PDF-to-CAD Traces included',
 			'Custom Blueprint Title Block & Commercial Use License',
-			'Zero subscription · 14-day 100% money-back guarantee'
+			'14-day 100% money-back guarantee · Zero subscription'
 		],
 		aiTraces: 25,
 		unlimitedProjects: true,
@@ -344,14 +340,13 @@ export const PRICING_TIERS: PricingTierInfo[] = [
 	},
 	{
 		tier: 'studio',
-		name: 'Studio & Contractor License',
+		name: 'Studio & Contractor',
 		priceUsd: 79,
-		compareAtUsd: 199,
-		badge: '60% Launch Off',
-		summary: 'Built for remodelers, real estate pros, and small studios.',
+		badge: '5 Seats',
+		summary: 'Built for remodelers, real estate pros, and design studios.',
 		features: [
 			'Everything in Pro Lifetime for up to 5 team members',
-			'Unlimited AI Sketch/Photo-to-CAD Traces (fair use: 500)',
+			'500 AI Sketch / Photo / PDF-to-CAD Traces (fair use)',
 			'Custom Firm Branding & Client Title Blocks on every sheet',
 			'Full Commercial Client Deliverable Rights',
 			'Priority support + 14-day 100% money-back guarantee'

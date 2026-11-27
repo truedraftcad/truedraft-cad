@@ -39,10 +39,10 @@
 			secondaryHref: '/studio?modal=trace',
 			quickLinks: DEFAULT_QUICK_LINKS
 		},
-		sketch_to_cad: {
-			headlineLines: ['Turn a hand sketch or photo', 'into scaled CAD.'],
-			subcopy:
-				'Upload a hand-drawn sketch, photo, or listing floor plan image (PNG/JPG/WebP) and convert it into editable, dimensionally accurate 2D walls, doors, windows, and a live 3D walkthrough. Export scaled Blueprint PDFs and AutoCAD .DXF with zero subscription.',
+			sketch_to_cad: {
+				headlineLines: ['Turn a hand sketch or photo', 'into scaled CAD.'],
+				subcopy:
+					'Upload a hand-drawn sketch, photo, or listing floor plan (PDF, PNG, JPG, or WebP) and convert it into editable, dimensionally accurate 2D walls, doors, windows, and a live 3D walkthrough. Export scaled Blueprint PDFs and AutoCAD .DXF with zero subscription.',
 			primaryLabel: 'Trace Your Sketch or Photo',
 			primaryHref: '/studio?modal=trace',
 			secondaryLabel: 'Draw From Scratch',
@@ -298,7 +298,7 @@
 				<div class="hero-proof">
 						<span>Zero signup to draw</span>
 						<span class="dot">·</span>
-						<span>Launch special from $9 once (no subscription)</span>
+							<span>Clean PDF, AutoCAD .DXF &amp; 3D .OBJ from $9 once</span>
 						<span class="dot">·</span>
 						<span>14-day easy refunds</span>
 						<span class="dot">·</span>
@@ -648,9 +648,9 @@
 							<td>Limited to higher tiers</td>
 							<td>Hallucinated dimensions &amp; doors</td>
 						</tr>
-						<tr>
-							<td>Layered AutoCAD .DXF &amp; 3D .OBJ export</td>
-							<td class="highlight"><strong>Included in Pro ($29 once)</strong></td>
+							<tr>
+								<td>Layered AutoCAD .DXF &amp; 3D .OBJ export</td>
+								<td class="highlight"><strong>Included from $9 (all formats)</strong></td>
 							<td>Usually unavailable or $40+/mo</td>
 							<td>Not supported</td>
 						</tr>

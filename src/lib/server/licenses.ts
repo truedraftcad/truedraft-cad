@@ -19,9 +19,9 @@ export interface TierConfig {
 export const TIER_CONFIG: Record<PaidTier, TierConfig> = {
 	single: {
 		amountCents: 900,
-		name: 'TrueDraft CAD — Single Project Blueprint Pack',
+		name: 'TrueDraft CAD — Single Project Pack',
 		description:
-			'Unwatermarked true-to-scale PDF, takeoff schedules, 4K PNG/SVG & 5 AI sketch traces for 1 project.',
+			'Clean true-to-scale PDF, AutoCAD .DXF, 3D .OBJ, 4K PNG/SVG, takeoff CSV & 5 AI sketch traces for 1 project.',
 		aiTracesLimit: 5,
 		prefix: 'TD-ONE'
 	},
