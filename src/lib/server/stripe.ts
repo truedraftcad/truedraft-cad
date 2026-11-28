@@ -70,14 +70,15 @@ export async function createCheckoutSession(params: {
 	origin: string;
 }): Promise<StripeCheckoutSession> {
 	const cfg = TIER_CONFIG[params.tier];
-		const fields: Record<string, string> = {
-			mode: 'payment',
-			'payment_method_types[0]': 'card',
-			'line_items[0][price_data][currency]': 'usd',
+	const fields: Record<string, string> = {
+		mode: 'payment',
+		'line_items[0][price_data][currency]': 'usd',
 		'line_items[0][price_data][unit_amount]': String(cfg.amountCents),
 		'line_items[0][price_data][product_data][name]': cfg.name,
 		'line_items[0][price_data][product_data][description]': cfg.description,
 		'line_items[0][quantity]': '1',
+		'custom_text[submit][message]':
+			'One-time payment (no subscription). Instant unlock for clean Blueprint PDF, AutoCAD .DXF & 3D .OBJ exports · 14-day 100% money-back guarantee.',
 		client_reference_id: params.orderId,
 		customer_creation: 'always',
 		'metadata[order_id]': params.orderId,
