@@ -387,25 +387,31 @@
 								Blueprint Sheet A1.0
 							</button>
 						</div>
-						<span class="mono bp-scale">1/4" = 1'-0" · 1,180 SQ FT</span>
-					</div>
-					<a
-						href={heroPreviewMode === 'split'
-							? '/studio?template=craftsman-2br&view=split'
-							: '/studio?template=craftsman-2br&view=blueprint'}
-						class="bp-canvas-link"
-						aria-label="Open 2-Bedroom Craftsman Cottage in TrueDraft CAD Studio"
-					>
-						<div class="bp-canvas" class:split-canvas={heroPreviewMode === 'split'}>
-							{#if heroPreviewMode === 'split'}
-								<img
-									src="/studio-split-3d.webp"
-									alt="TrueDraft CAD Split 2D Blueprint and real-time 3D architectural cutaway of a 2-Bedroom Craftsman Cottage"
-									class="bp-split-img"
-									width="932"
-									height="644"
-									fetchpriority="high"
-								/>
+							<span class="mono bp-scale">
+								{heroPreviewMode === 'split'
+									? '2 STORIES · 1,904 SQ FT'
+									: '1/4" = 1\'-0" · 1,180 SQ FT'}
+							</span>
+						</div>
+						<a
+							href={heroPreviewMode === 'split'
+								? '/studio?template=two-story-house-1840&view=split'
+								: '/studio?template=craftsman-2br&view=blueprint'}
+							class="bp-canvas-link"
+							aria-label={heroPreviewMode === 'split'
+								? 'Open 2-Story Modern House in TrueDraft CAD Studio'
+								: 'Open 2-Bedroom Craftsman Cottage Blueprint in TrueDraft CAD Studio'}
+						>
+							<div class="bp-canvas" class:split-canvas={heroPreviewMode === 'split'}>
+								{#if heroPreviewMode === 'split'}
+									<img
+										src="/studio-split-3d.webp"
+										alt="TrueDraft CAD Split 2D Blueprint and stacked 2-story 3D architectural cutaway of a 1,904 sq ft modern house"
+										class="bp-split-img"
+										width="936"
+										height="648"
+										fetchpriority="high"
+									/>
 							{:else}
 						<svg viewBox="0 0 640 420" class="bp-svg" role="img" aria-label="Scaled architectural floor plan preview showing living room, kitchen, two bedrooms, two bathrooms, doors, windows, and dimensions">
 						<!-- Blueprint fine drafting grid -->
@@ -575,9 +581,9 @@
 						</div>
 						<div class="bp-foot">
 							<span>
-								{heroPreviewMode === 'split'
-									? 'Real-time 2D CAD + Three.js 3D Cutaway & Walkthrough'
-									: 'True-to-Scale Vector PDF Sheet A1.0 + Material Takeoff'}
+									{heroPreviewMode === 'split'
+										? 'Stacked 2-Story 2D CAD + Three.js 3D Cutaway & Walkthrough'
+										: 'True-to-Scale Vector PDF Sheet A1.0 + Material Takeoff'}
 							</span>
 							<span class="bp-cta">Edit this plan live →</span>
 						</div>
