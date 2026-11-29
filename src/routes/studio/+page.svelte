@@ -31,6 +31,7 @@
 		getSymbolById
 	} from '#lib/cad/symbols.js';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
+	import { syncPlanLevels } from '#lib/cad/levels.js';
 	import { downloadBlob } from '#lib/exporters/pdf.js';
 	import { trackEvent, trackPurchaseConversion } from '#lib/analytics.js';
 	import { studio, type ToolId, type ViewMode } from '#lib/studio/store.svelte.js';
@@ -54,12 +55,16 @@
 		let quickRoomModalOpen = $state(false);
 		let dxfImportModalOpen = $state(false);
 		let plansMenuOpen = $state(false);
+		let addFloorMenuOpen = $state(false);
+		let renamingLevelId = $state<string | null>(null);
+		let renameLevelDraft = $state('');
 		let savingCloud = $state(false);
 
 	// Component refs
 	let canvas2dRef = $state<Canvas2D | null>(null);
 	let viewport3dRef = $state<Viewport3D | null>(null);
 	let jsonImportInput = $state<HTMLInputElement | null>(null);
+	let renameLevelInputEl = $state<HTMLInputElement | null>(null);
 
 	// Post-checkout banner
 	let unlockedBanner = $state<{ licenseKey: string; tier: string; email?: string } | null>(null);
@@ -483,9 +488,13 @@
 			if (savingCloud) return;
 			savingCloud = true;
 			try {
-				let payloadPlan: FloorPlan = store.plan;
-				if (JSON.stringify(payloadPlan).length > 460_000 && payloadPlan.underlay) {
-					payloadPlan = { ...payloadPlan, underlay: null };
+				let payloadPlan: FloorPlan = syncPlanLevels(store.plan);
+				if (JSON.stringify(payloadPlan).length > 460_000) {
+					payloadPlan = {
+						...payloadPlan,
+						underlay: null,
+						levels: payloadPlan.levels?.map((lvl) => ({ ...lvl, underlay: null }))
+					};
 				}
 				const res = await fetch('/api/projects', {
 					method: 'POST',
@@ -520,6 +529,12 @@
 		}
 
 	function handleGlobalKeyDown(e: KeyboardEvent): void {
+		if (e.key === 'Escape') {
+			if (addFloorMenuOpen) addFloorMenuOpen = false;
+			if (plansMenuOpen) plansMenuOpen = false;
+			if (renamingLevelId) renamingLevelId = null;
+			return;
+		}
 		if (!(e.metaKey || e.ctrlKey)) return;
 		const k = e.key.toLowerCase();
 		if (k === 'p') {
@@ -531,12 +546,47 @@
 		}
 	}
 
+	function handleWindowClick(): void {
+		if (addFloorMenuOpen) addFloorMenuOpen = false;
+	}
+
+	async function startRenameActiveLevel(): Promise<void> {
+		addFloorMenuOpen = false;
+		renamingLevelId = store.activeLevel.id;
+		renameLevelDraft = store.activeLevel.name;
+		await tick();
+		renameLevelInputEl?.focus();
+		renameLevelInputEl?.select();
+	}
+
+	function commitRenameLevel(): void {
+		if (!renamingLevelId) return;
+		const id = renamingLevelId;
+		const nextName = renameLevelDraft.trim();
+		renamingLevelId = null;
+		if (nextName) {
+			store.renameLevel(id, nextName);
+		}
+	}
+
+	async function handleAddFloor(opts: { position: 'above' | 'below'; copyExteriorWalls: boolean }): Promise<void> {
+		addFloorMenuOpen = false;
+		renamingLevelId = null;
+		store.addLevel(opts);
+		await tick();
+		canvas2dRef?.fitToPlan();
+	}
+
 	function handleExportJsonFile(): void {
 		const slug = (store.plan.name || 'truedraft-plan')
 			.toLowerCase()
 			.replace(/[^a-z0-9]+/g, '-')
 			.replace(/^-|-$/g, '') || 'truedraft-plan';
-		downloadBlob(JSON.stringify(store.plan, null, 2), `${slug}.truedraft.json`, 'application/json;charset=utf-8');
+		downloadBlob(
+			JSON.stringify(syncPlanLevels(store.plan), null, 2),
+			`${slug}.truedraft.json`,
+			'application/json;charset=utf-8'
+		);
 		store.showToast('Downloaded .truedraft.json project file.', 'success');
 	}
 
@@ -669,7 +719,7 @@
 		}
 	</script>
 
-<svelte:window onkeydown={handleGlobalKeyDown} />
+<svelte:window onkeydown={handleGlobalKeyDown} onclick={handleWindowClick} />
 
 <svelte:head>
 	<title>{store.plan.name || 'Studio'} — TrueDraft CAD</title>
@@ -1168,6 +1218,138 @@
 
 		<!-- Center Viewport -->
 		<main class="center-stage">
+			<!-- Multi-Story Architectural Level Strip (34px) -->
+			<div class="level-strip" role="region" aria-label="Floor levels">
+				<div class="level-tabs" role="tablist" aria-label="Building stories">
+					{#each store.levels as lvl (lvl.id)}
+						{@const isActive = lvl.id === store.activeLevel.id}
+						{#if renamingLevelId === lvl.id}
+							<form
+								class="level-rename-form"
+								onsubmit={(e) => {
+									e.preventDefault();
+									commitRenameLevel();
+								}}
+							>
+								<input
+									bind:this={renameLevelInputEl}
+									type="text"
+									class="level-rename-input"
+									aria-label="Floor level name"
+									maxlength="40"
+									bind:value={renameLevelDraft}
+									onblur={commitRenameLevel}
+									onkeydown={(e) => {
+										if (e.key === 'Escape') {
+											e.stopPropagation();
+											renamingLevelId = null;
+										}
+									}}
+								/>
+							</form>
+						{:else}
+							<button
+								type="button"
+								role="tab"
+								aria-selected={isActive}
+								class="level-tab"
+								class:active={isActive}
+								onclick={() => {
+									renamingLevelId = null;
+									store.switchLevel(lvl.id);
+								}}
+								ondblclick={() => {
+									if (isActive && store.isMultiLevel) startRenameActiveLevel();
+								}}
+							>
+								{lvl.name}
+							</button>
+						{/if}
+					{/each}
+				</div>
+
+				<div class="level-add-wrap" role="presentation" onclick={(e) => e.stopPropagation()}>
+					<button
+						type="button"
+						class="level-add-btn"
+						aria-haspopup="menu"
+						aria-expanded={addFloorMenuOpen}
+						onclick={() => (addFloorMenuOpen = !addFloorMenuOpen)}
+					>
+						+ Floor
+					</button>
+
+					{#if addFloorMenuOpen}
+						<div class="level-add-menu" role="menu" aria-label="Add floor level">
+							<button
+								type="button"
+								role="menuitem"
+								class="level-menu-item"
+								onclick={() => handleAddFloor({ position: 'above', copyExteriorWalls: true })}
+							>
+								<span>Add Floor Above</span>
+								<span class="level-menu-meta mono">Copy exterior walls</span>
+							</button>
+							<button
+								type="button"
+								role="menuitem"
+								class="level-menu-item"
+								onclick={() => handleAddFloor({ position: 'above', copyExteriorWalls: false })}
+							>
+								<span>Add Blank Floor Above</span>
+								<span class="level-menu-meta mono">Empty</span>
+							</button>
+							<button
+								type="button"
+								role="menuitem"
+								class="level-menu-item"
+								onclick={() => handleAddFloor({ position: 'below', copyExteriorWalls: true })}
+							>
+								<span>Add Basement Below</span>
+								<span class="level-menu-meta mono">Copy exterior walls</span>
+							</button>
+						</div>
+					{/if}
+				</div>
+
+				<div class="level-controls">
+					{#if store.belowLevel}
+						<button
+							type="button"
+							class="level-ghost-btn"
+							class:active={store.showGhostBelow}
+							aria-pressed={store.showGhostBelow}
+							onclick={() => store.toggleGhostBelow()}
+							title={`Show dashed alignment reference of ${store.belowLevel.name}`}
+						>
+							Ghost Below
+						</button>
+					{/if}
+
+					{#if store.isMultiLevel}
+						<span class="level-total-badge mono hide-xs">
+							{store.levels.length} Floors · {formatArea(store.totalBuildingAreaSqM, store.plan.units)} total
+						</span>
+						<button
+							type="button"
+							class="level-action-btn"
+							onclick={startRenameActiveLevel}
+							title="Rename active floor"
+						>
+							Rename
+						</button>
+						<button
+							type="button"
+							class="level-action-btn danger"
+							onclick={() => store.deleteLevel(store.activeLevel.id)}
+							title="Delete active floor"
+						>
+							Delete
+						</button>
+					{/if}
+				</div>
+			</div>
+
 			{#if pendingCalibrate}
 				<form class="calibrate-bar" onsubmit={applyCalibration}>
 					<span class="cal-label">
@@ -2675,6 +2857,248 @@
 		display: flex;
 		flex-direction: column;
 		position: relative;
+	}
+
+	.level-strip {
+		height: 34px;
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 0 10px;
+		background: #ffffff;
+		border-bottom: 1px solid #dadde2;
+		position: relative;
+		z-index: 20;
+	}
+
+	.level-tabs {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.level-tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	.level-tab {
+		appearance: none;
+		border: 1px solid transparent;
+		background: transparent;
+		color: #525b66;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 11.5px;
+		font-weight: 500;
+		line-height: 1;
+		padding: 5px 9px;
+		border-radius: 3px;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+	}
+
+	.level-tab:hover {
+		background: #f7f7f5;
+		color: #111418;
+	}
+
+	.level-tab.active {
+		background: #111418;
+		border-color: #111418;
+		color: #ffffff;
+		font-weight: 600;
+	}
+
+	.level-rename-form {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.level-rename-input {
+		width: 150px;
+		height: 24px;
+		padding: 2px 7px;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 11.5px;
+		font-weight: 500;
+		color: #111418;
+		background: #ffffff;
+		border: 1px solid #1d4ed8;
+		border-radius: 3px;
+		outline: none;
+	}
+
+	.level-add-wrap {
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	.level-add-btn {
+		appearance: none;
+		border: 1px solid #dadde2;
+		background: #f7f7f5;
+		color: #111418;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 11.5px;
+		font-weight: 600;
+		line-height: 1;
+		padding: 5px 8px;
+		border-radius: 3px;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.level-add-btn:hover {
+		border-color: #1d4ed8;
+		color: #1d4ed8;
+		background: #f0f4ff;
+	}
+
+	.level-add-menu {
+		position: absolute;
+		top: calc(100% + 4px);
+		left: 0;
+		min-width: 248px;
+		padding: 4px;
+		background: #ffffff;
+		border: 1px solid #dadde2;
+		border-radius: 4px;
+		box-shadow: 0 10px 28px rgba(17, 20, 24, 0.14);
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		z-index: 40;
+	}
+
+	.level-menu-item {
+		appearance: none;
+		border: none;
+		background: transparent;
+		color: #111418;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 12px;
+		font-weight: 500;
+		padding: 7px 9px;
+		border-radius: 3px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.level-menu-item:hover {
+		background: #f0f4ff;
+		color: #1d4ed8;
+	}
+
+	.level-menu-meta {
+		font-size: 10px;
+		color: #525b66;
+		white-space: nowrap;
+	}
+
+	.level-controls {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+	}
+
+	.level-ghost-btn {
+		appearance: none;
+		border: 1px solid #dadde2;
+		background: #ffffff;
+		color: #525b66;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1;
+		padding: 5px 8px;
+		border-radius: 3px;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.level-ghost-btn:hover {
+		border-color: #1d4ed8;
+		color: #1d4ed8;
+	}
+
+	.level-ghost-btn.active {
+		border-color: #1d4ed8;
+		background: #eff6ff;
+		color: #1d4ed8;
+	}
+
+	.level-total-badge {
+		font-size: 11px;
+		font-weight: 500;
+		color: #525b66;
+		padding: 3px 7px;
+		background: #f7f7f5;
+		border: 1px solid #dadde2;
+		border-radius: 3px;
+		white-space: nowrap;
+	}
+
+	.level-action-btn {
+		appearance: none;
+		border: 1px solid transparent;
+		background: transparent;
+		color: #525b66;
+		font-family: 'Inter', system-ui, sans-serif;
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 1;
+		padding: 4px 6px;
+		border-radius: 3px;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.level-action-btn:hover {
+		background: #f7f7f5;
+		color: #111418;
+		border-color: #dadde2;
+	}
+
+	.level-action-btn.danger:hover {
+		color: #b91c1c;
+		background: #fef2f2;
+		border-color: #fecaca;
+	}
+
+	@media (max-width: 640px) {
+		.level-strip {
+			height: auto;
+			min-height: 34px;
+			flex-wrap: wrap;
+			padding: 4px 8px;
+			gap: 4px 6px;
+		}
+
+		.level-tabs {
+			flex: 1 1 100%;
+			max-width: 100%;
+		}
+
+		.level-total-badge {
+			display: none;
+		}
+
+		.level-add-menu {
+			left: 0;
+			right: auto;
+			min-width: 224px;
+			max-width: calc(100vw - 72px);
+		}
 	}
 
 	.calibrate-bar {

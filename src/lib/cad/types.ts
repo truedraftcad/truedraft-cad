@@ -134,6 +134,21 @@ export interface ProjectMetadata {
 	northAngleDeg: number;
 }
 
+export interface FloorLevel {
+	id: string;
+	name: string;
+	elevationM: number;
+	slabThicknessM: number;
+	ceilingHeightM: number;
+	walls: Wall[];
+	openings: Opening[];
+	fixtures: Fixture[];
+	rooms: RoomOverride[];
+	dimensions: CustomDimension[];
+	annotations: TextAnnotation[];
+	underlay: UnderlayImage | null;
+}
+
 export interface FloorPlan {
 	version: 1;
 	id: string;
@@ -150,6 +165,8 @@ export interface FloorPlan {
 	annotations: TextAnnotation[];
 	underlay: UnderlayImage | null;
 	layers: Record<LayerId, boolean>;
+	levels?: FloorLevel[];
+	activeLevelId?: string;
 }
 
 export interface DetectedRoom {
@@ -331,6 +348,7 @@ export const PRICING_TIERS: PricingTierInfo[] = [
 		features: [
 			'Unlimited floor plan projects forever (zero per-plan fees)',
 			'All clean exports: Scaled PDF, AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG & CSV',
+			'Multi-story PDF packets & stacked 3D .OBJ',
 			'25 AI Sketch / Photo / PDF-to-CAD Traces included',
 			'Custom Blueprint Title Block & Commercial Use License',
 			'14-day 100% money-back guarantee · Zero subscription'

@@ -8,17 +8,30 @@ import {
 	type Fixture,
 	type LayerId,
 	type LicenseStatus,
-	type Opening,
-	type OpeningKind,
-	type RoomOverride,
-	type SheetSize,
-	type TextAnnotation,
-	type UnderlayImage,
-	type UnitSystem,
-	type Wall
-} from '#lib/cad/types.js';
-import { computePlan, isDoorKind, isWindowKind } from '#lib/cad/geometry.js';
-import { createBlankPlan, STARTER_TEMPLATES } from '#lib/cad/templates.js';
+		type Opening,
+		type OpeningKind,
+		type ProjectMetadata,
+		type RoomOverride,
+		type SheetSize,
+		type TextAnnotation,
+		type UnderlayImage,
+		type UnitSystem,
+		type Wall
+	} from '#lib/cad/types.js';
+	import { computePlan, isDoorKind, isWindowKind } from '#lib/cad/geometry.js';
+	import {
+		addFloorLevel,
+		computeAllLevels,
+		deleteFloorLevel,
+		getActiveLevel,
+		getBelowLevel,
+		getPlanLevels,
+		MAX_FLOOR_LEVELS,
+		renameFloorLevel,
+		switchFloorLevel,
+		syncPlanLevels
+	} from '#lib/cad/levels.js';
+	import { createBlankPlan, STARTER_TEMPLATES } from '#lib/cad/templates.js';
 import { trackEvent } from '#lib/analytics.js';
 
 export type ToolId =
@@ -107,13 +120,13 @@ function isValidFloorPlan(value: unknown): value is FloorPlan {
 }
 
 function normalizePlan(plan: FloorPlan): FloorPlan {
-	return {
+	return syncPlanLevels({
 		...plan,
 		layers: {
 			...DEFAULT_LAYERS,
 			...(plan.layers ?? {})
 		}
-	};
+	});
 }
 
 function defaultStarterPlan(): FloorPlan {
@@ -180,8 +193,23 @@ function captureUtmParams(): Record<string, string> {
 }
 
 export class StudioStore {
-	plan = $state<FloorPlan>(loadInitialPlan());
-	computed = $derived<ComputedPlan>(computePlan(this.plan));
+		plan = $state<FloorPlan>(loadInitialPlan());
+		computed = $derived<ComputedPlan>(computePlan(this.plan));
+
+		showGhostBelow = $state<boolean>(true);
+		levels = $derived(getPlanLevels(this.plan));
+		activeLevel = $derived(getActiveLevel(this.plan));
+		belowLevel = $derived(getBelowLevel(this.plan));
+		isMultiLevel = $derived(this.levels.length > 1);
+		totalBuildingAreaSqM = $derived.by(() => {
+			if (!this.isMultiLevel) {
+				return this.computed.takeoff.totalNetAreaSqM;
+			}
+			return computeAllLevels(this.plan).reduce(
+				(sum, entry) => sum + entry.computed.takeoff.totalNetAreaSqM,
+				0
+			);
+		});
 
 	tool = $state<ToolId>('select');
 	activeOpeningKind = $state<OpeningKind>('door_single');
@@ -224,14 +252,14 @@ export class StudioStore {
 		}
 	}
 
-	#persist(): void {
-		if (typeof window === 'undefined') return;
-		try {
-			window.localStorage.setItem(STORAGE_PLAN_KEY, JSON.stringify(this.plan));
-		} catch {
-			// quota exceeded (e.g. huge underlay dataUrl) - ignore silently
+		#persist(): void {
+			if (typeof window === 'undefined') return;
+			try {
+				window.localStorage.setItem(STORAGE_PLAN_KEY, JSON.stringify(syncPlanLevels(this.plan)));
+			} catch {
+				// quota exceeded (e.g. huge underlay dataUrl) - ignore silently
+			}
 		}
-	}
 
 	#pruneSelection(): void {
 		if (!this.selection) return;
@@ -259,38 +287,38 @@ export class StudioStore {
 
 	#hasTrackedEdit = false;
 
-		pushHistory(silent = false): void {
-			const snapshot = clonePlan(this.plan);
-			const next = [...this.#undoStack, snapshot];
-			this.#undoStack = next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
-			this.#redoStack = [];
-			if (!silent && !this.#hasTrackedEdit) {
-				this.#hasTrackedEdit = true;
-				trackEvent('wall_draw', { meta: { planId: this.plan.id, wallCount: this.plan.walls.length } });
+			pushHistory(silent = false): void {
+				const snapshot = clonePlan(syncPlanLevels(this.plan));
+				const next = [...this.#undoStack, snapshot];
+				this.#undoStack = next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
+				this.#redoStack = [];
+				if (!silent && !this.#hasTrackedEdit) {
+					this.#hasTrackedEdit = true;
+					trackEvent('wall_draw', { meta: { planId: this.plan.id, wallCount: this.plan.walls.length } });
+				}
 			}
+
+		undo(): boolean {
+			if (this.#undoStack.length === 0) return false;
+			const prev = this.#undoStack[this.#undoStack.length - 1];
+			this.#undoStack = this.#undoStack.slice(0, -1);
+			this.#redoStack = [...this.#redoStack, clonePlan(syncPlanLevels(this.plan))];
+			this.plan = normalizePlan(prev);
+			this.#pruneSelection();
+			this.#persist();
+			return true;
 		}
 
-	undo(): boolean {
-		if (this.#undoStack.length === 0) return false;
-		const prev = this.#undoStack[this.#undoStack.length - 1];
-		this.#undoStack = this.#undoStack.slice(0, -1);
-		this.#redoStack = [...this.#redoStack, clonePlan(this.plan)];
-		this.plan = normalizePlan(prev);
-		this.#pruneSelection();
-		this.#persist();
-		return true;
-	}
-
-	redo(): boolean {
-		if (this.#redoStack.length === 0) return false;
-		const next = this.#redoStack[this.#redoStack.length - 1];
-		this.#redoStack = this.#redoStack.slice(0, -1);
-		this.#undoStack = [...this.#undoStack, clonePlan(this.plan)];
-		this.plan = normalizePlan(next);
-		this.#pruneSelection();
-		this.#persist();
-		return true;
-	}
+		redo(): boolean {
+			if (this.#redoStack.length === 0) return false;
+			const next = this.#redoStack[this.#redoStack.length - 1];
+			this.#redoStack = this.#redoStack.slice(0, -1);
+			this.#undoStack = [...this.#undoStack, clonePlan(syncPlanLevels(this.plan))];
+			this.plan = normalizePlan(next);
+			this.#pruneSelection();
+			this.#persist();
+			return true;
+		}
 
 		loadPlan(nextPlan: FloorPlan): void {
 			this.pushHistory(true);
@@ -641,17 +669,78 @@ export class StudioStore {
 		this.#persist();
 	}
 
-	updatePlanMeta(patch: Partial<FloorPlan['projectMeta']>): void {
-		this.pushHistory();
-		this.plan = {
-			...this.plan,
-			projectMeta: {
-				...this.plan.projectMeta,
-				...patch
+		updatePlanMeta(patch: Partial<FloorPlan['projectMeta']>): void {
+			this.pushHistory();
+			this.updateProjectMeta(patch);
+		}
+
+		updateProjectMeta(patch: Partial<ProjectMetadata>): void {
+			this.plan = {
+				...this.plan,
+				projectMeta: {
+					...this.plan.projectMeta,
+					...patch
+				}
+			};
+			this.#persist();
+		}
+
+		switchLevel(levelId: string): void {
+			if (levelId === this.activeLevel.id) return;
+			if (!this.levels.some((l) => l.id === levelId)) return;
+			this.pushHistory(true);
+			this.plan = switchFloorLevel(this.plan, levelId);
+			this.selection = null;
+			this.#persist();
+		}
+
+		addLevel(opts: { position: 'above' | 'below'; copyExteriorWalls: boolean; name?: string }): void {
+			if (this.levels.length >= MAX_FLOOR_LEVELS) {
+				this.showToast(`Maximum of ${MAX_FLOOR_LEVELS} floor levels reached.`, 'info');
+				return;
 			}
-		};
-		this.#persist();
-	}
+			this.pushHistory();
+			const next = addFloorLevel(this.plan, opts);
+			this.plan = next;
+			this.selection = null;
+			this.#persist();
+			const added = getActiveLevel(next);
+			this.showToast(`Added ${added.name}`, 'success');
+			this.trackFunnel('multi_level_add', {
+				position: opts.position,
+				copyExteriorWalls: opts.copyExteriorWalls,
+				levelCount: getPlanLevels(next).length
+			});
+		}
+
+		renameLevel(levelId: string, name: string): void {
+			const trimmed = name.trim();
+			if (!trimmed) return;
+			const current = this.levels.find((l) => l.id === levelId);
+			if (!current || current.name === trimmed) return;
+			this.pushHistory(true);
+			this.plan = renameFloorLevel(this.plan, levelId, trimmed);
+			this.#persist();
+			this.showToast(`Renamed floor to "${trimmed}"`, 'success');
+		}
+
+		deleteLevel(levelId: string): void {
+			if (this.levels.length <= 1) {
+				this.showToast('Cannot delete the only remaining floor level.', 'info');
+				return;
+			}
+			const target = this.levels.find((l) => l.id === levelId);
+			if (!target) return;
+			this.pushHistory();
+			this.plan = deleteFloorLevel(this.plan, levelId);
+			this.selection = null;
+			this.#persist();
+			this.showToast(`Deleted ${target.name} (Ctrl+Z to undo)`, 'info');
+		}
+
+		toggleGhostBelow(): void {
+			this.showGhostBelow = !this.showGhostBelow;
+		}
 
 	setPlanSettings(
 		patch: Partial<Pick<FloorPlan, 'name' | 'units' | 'scale' | 'sheetSize'>>
@@ -797,7 +886,11 @@ export class StudioStore {
 		this.#persist();
 	}
 
-	isProjectUnlocked(_exportType: ExportFormat): boolean {
+		isMultiFloorExportUnlocked(): boolean {
+			return this.license.licensed && (this.license.tier === 'pro' || this.license.tier === 'studio');
+		}
+
+		isProjectUnlocked(_exportType: ExportFormat): boolean {
 		if (!this.license.licensed || this.license.tier === 'free') {
 			return false;
 		}

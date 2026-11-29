@@ -441,17 +441,22 @@
 			}
 		}
 
-		// 4. Fixtures
-		if (layers.fixtures) {
-			for (const fx of plan.fixtures) {
-				const isSelected =
-					interactive && store.selection?.kind === 'fixture' && store.selection.id === fx.id;
-				drawFixture(ctx, fx, z, isSelected);
+			// 4. Fixtures
+			if (layers.fixtures) {
+				for (const fx of plan.fixtures) {
+					const isSelected =
+						interactive && store.selection?.kind === 'fixture' && store.selection.id === fx.id;
+					drawFixture(ctx, fx, z, isSelected);
+				}
 			}
-		}
 
-		// 5. Walls
-		if (layers.walls) {
+			// 4.5. Onion-skin ghost reference of the floor directly below
+			if (interactive && store.showGhostBelow && store.belowLevel) {
+				drawGhostBelow(ctx, store.belowLevel, z);
+			}
+
+			// 5. Walls
+			if (layers.walls) {
 			for (const wp of computed.wallPolygons) {
 				const isSelected =
 					interactive && store.selection?.kind === 'wall' && store.selection.id === wp.wallId;
@@ -709,7 +714,55 @@
 			ctx.restore();
 	}
 
-	function drawWallPolygon(
+		function drawGhostBelow(
+			ctx: CanvasRenderingContext2D,
+			below: NonNullable<StudioStore['belowLevel']>,
+			z: number
+		): void {
+			ctx.save();
+			try {
+				// Dashed translucent blueprint lines for walls on the level below
+				ctx.strokeStyle = 'rgba(29, 78, 216, 0.24)';
+				ctx.lineCap = 'square';
+				ctx.setLineDash([6 / z, 4 / z]);
+				for (const w of below.walls) {
+					ctx.lineWidth = Math.max(2 / z, Math.min(w.thickness * 0.55, 4 / z));
+					ctx.beginPath();
+					ctx.moveTo(w.x1, w.y1);
+					ctx.lineTo(w.x2, w.y2);
+					ctx.stroke();
+				}
+
+				// Dashed alignment boxes + subtle tag for stair fixtures on the level below
+				for (const fx of below.fixtures) {
+					if (!fx.symbolId.toLowerCase().includes('stair')) continue;
+					ctx.save();
+					ctx.translate(fx.x, fx.y);
+					ctx.rotate((fx.rotationDeg * Math.PI) / 180);
+
+					ctx.fillStyle = 'rgba(29, 78, 216, 0.06)';
+					ctx.fillRect(-fx.width / 2, -fx.depth / 2, fx.width, fx.depth);
+
+					ctx.strokeStyle = 'rgba(29, 78, 216, 0.36)';
+					ctx.lineWidth = 1.5 / z;
+					ctx.setLineDash([5 / z, 3 / z]);
+					ctx.strokeRect(-fx.width / 2, -fx.depth / 2, fx.width, fx.depth);
+
+					ctx.setLineDash([]);
+					const fontPx = Math.max(8, Math.min(10.5, z * 0.14));
+					ctx.font = `600 ${fontPx / z}px "JetBrains Mono", ui-monospace, monospace`;
+					ctx.fillStyle = 'rgba(29, 78, 216, 0.52)';
+					ctx.textAlign = 'center';
+					ctx.textBaseline = 'middle';
+					ctx.fillText('STAIRS (BELOW)', 0, 0);
+					ctx.restore();
+				}
+			} finally {
+				ctx.restore();
+			}
+		}
+
+		function drawWallPolygon(
 		ctx: CanvasRenderingContext2D,
 		corners: [Point2D, Point2D, Point2D, Point2D],
 		exterior: boolean,
@@ -2242,7 +2295,9 @@
 		const _ds = dimStep;
 		const _cp = calibrateP1;
 		const _img = underlayImg;
-		void [_plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img];
+		const _ghost = store.showGhostBelow;
+		const _below = store.belowLevel;
+		void [_plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below];
 
 		const dpr = window.devicePixelRatio || 1;
 		if (canvasEl.width !== Math.round(_w * dpr) || canvasEl.height !== Math.round(_h * dpr)) {

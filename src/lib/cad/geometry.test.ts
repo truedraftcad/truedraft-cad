@@ -7,6 +7,7 @@ import {
 	pointInPolygon,
 	snapPoint
 } from './geometry';
+import { computeAllLevels } from './levels';
 import { ARCHITECTURAL_SYMBOLS, SYMBOL_CATEGORIES, getSymbolById } from './symbols';
 import { STARTER_TEMPLATES, createBlankPlan } from './templates';
 import type { Wall } from './types';
@@ -237,7 +238,8 @@ describe('STARTER_TEMPLATES end-to-end verification', () => {
 		'adu-2br-960': 6,
 		'ranch-3br': 9,
 		'studio-office': 5,
-		'living-room': 1
+		'living-room': 1,
+		'two-story-house-1840': 4
 	};
 
 	it('creates a clean blank plan', () => {
@@ -255,8 +257,12 @@ describe('STARTER_TEMPLATES end-to-end verification', () => {
 		expect(computed.rooms.length).toBe(expectedRoomCounts[tpl.id]);
 		expect(computed.takeoff.totalNetAreaSqM).toBeGreaterThan(10);
 
-		// Area matches advertised approxSqFt within 5%
-		const actualSqFt = sqMetersToSqFeet(computed.takeoff.totalNetAreaSqM);
+		// Area matches advertised approxSqFt within 5% (sum across levels for multi-story templates)
+		const totalNetSqM =
+			plan.levels && plan.levels.length > 1
+				? computeAllLevels(plan).reduce((sum, e) => sum + e.computed.takeoff.totalNetAreaSqM, 0)
+				: computed.takeoff.totalNetAreaSqM;
+		const actualSqFt = sqMetersToSqFeet(totalNetSqM);
 		expect(Math.abs(actualSqFt - tpl.approxSqFt) / tpl.approxSqFt).toBeLessThan(0.05);
 
 		// Every room override name was matched cleanly (no generic fallback "Room N")

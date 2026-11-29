@@ -1,22 +1,32 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as THREE from 'three';
-	import type { FloorMaterial, Fixture, Opening, Wall } from '#lib/cad/types.js';
-	import { getSymbolById } from '#lib/cad/symbols.js';
-	import { isDoorKind, wallAngle, wallLength } from '#lib/cad/geometry.js';
-	import type { StudioStore } from './store.svelte.js';
+		import type {
+			ComputedPlan,
+			FloorMaterial,
+			FloorPlan,
+			Fixture,
+			Opening,
+			Wall
+		} from '#lib/cad/types.js';
+		import { computeAllLevels, DEFAULT_SLAB_THICKNESS_M } from '#lib/cad/levels.js';
+		import { getSymbolById } from '#lib/cad/symbols.js';
+		import { isDoorKind, wallAngle, wallLength } from '#lib/cad/geometry.js';
+		import type { StudioStore } from './store.svelte.js';
 
-	interface Props {
-		store: StudioStore;
-		onOpenExportModal?: () => void;
-	}
+		interface Props {
+			store: StudioStore;
+			onOpenExportModal?: () => void;
+		}
 
-	let { store, onOpenExportModal }: Props = $props();
+		let { store, onOpenExportModal }: Props = $props();
 
-	type CameraMode = 'cutaway' | 'full' | 'walkthrough';
+		type CameraMode = 'cutaway' | 'full' | 'walkthrough';
+		type StoryScope = 'all' | 'current';
 
-	let containerEl = $state<HTMLDivElement | null>(null);
-	let mode = $state<CameraMode>('cutaway');
+		let containerEl = $state<HTMLDivElement | null>(null);
+		let mode = $state<CameraMode>('cutaway');
+		let storyScope = $state<StoryScope>('all');
 
 	let renderer: THREE.WebGLRenderer | null = null;
 	let scene: THREE.Scene | null = null;
@@ -153,62 +163,172 @@
 		}
 	}
 
-	function rebuildScene(): void {
-		if (!planGroup) return;
-		disposeGroup(planGroup);
+		function buildLevelMeshes(
+			targetGroup: THREE.Group,
+			floorPlan: FloorPlan,
+			floorComputed: ComputedPlan,
+			opts: {
+				yOffset: number;
+				cutaway: boolean;
+				addUnderSlab: boolean;
+				slabThicknessM: number;
+			}
+		): void {
+			const levelGroup = new THREE.Group();
+			levelGroup.position.y = opts.yOffset;
 
-		const plan = store.plan;
-		const computed = store.computed;
-		const isCutaway = mode === 'cutaway';
-
-		// 1. Floor slabs for detected rooms
-		if (plan.layers.rooms) {
-			for (const room of computed.rooms) {
-				if (room.polygon.length < 3) continue;
-				const shape = new THREE.Shape();
-				// Map world (x, y) to Shape (x, -y) so rotateX(-PI/2) lands at (x, 0, y)
-				shape.moveTo(room.polygon[0].x, -room.polygon[0].y);
-				for (let i = 1; i < room.polygon.length; i++) {
-					shape.lineTo(room.polygon[i].x, -room.polygon[i].y);
-				}
-				shape.closePath();
-
-				const geom = new THREE.ShapeGeometry(shape);
-				geom.rotateX(-Math.PI / 2);
-				const mat = new THREE.MeshStandardMaterial({
-					map: getFloorTexture(room.floorMaterial),
-					roughness: room.floorMaterial === 'tile' ? 0.42 : 0.78,
+			// 0. Inter-story structural deck slab beneath upper floors
+			if (opts.addUnderSlab && opts.slabThicknessM > 0.01) {
+				const slabH = opts.slabThicknessM;
+				const slabTopMat = new THREE.MeshStandardMaterial({
+					color: 0xcbd5e1,
+					roughness: 0.85,
 					metalness: 0.04
 				});
-				const mesh = new THREE.Mesh(geom, mat);
-				mesh.position.y = 0.01;
-				mesh.receiveShadow = true;
-				planGroup.add(mesh);
+				const slabEdgeMat = new THREE.MeshStandardMaterial({
+					color: 0x94a3b8,
+					roughness: 0.72,
+					metalness: 0.08
+				});
+
+				if (floorComputed.rooms.length > 0) {
+					for (const room of floorComputed.rooms) {
+						if (room.polygon.length < 3) continue;
+						const shape = new THREE.Shape();
+						shape.moveTo(room.polygon[0].x, -room.polygon[0].y);
+						for (let i = 1; i < room.polygon.length; i++) {
+							shape.lineTo(room.polygon[i].x, -room.polygon[i].y);
+						}
+						shape.closePath();
+
+						const geom = new THREE.ExtrudeGeometry(shape, {
+							depth: slabH,
+							bevelEnabled: false
+						});
+						geom.rotateX(-Math.PI / 2);
+						const mesh = new THREE.Mesh(geom, [slabTopMat.clone(), slabEdgeMat.clone()]);
+						mesh.position.y = -slabH;
+						mesh.castShadow = true;
+						mesh.receiveShadow = true;
+						levelGroup.add(mesh);
+					}
+				} else if (floorPlan.walls.length > 0) {
+					let minX = Infinity;
+					let maxX = -Infinity;
+					let minY = Infinity;
+					let maxY = -Infinity;
+					for (const w of floorPlan.walls) {
+						minX = Math.min(minX, w.x1, w.x2);
+						maxX = Math.max(maxX, w.x1, w.x2);
+						minY = Math.min(minY, w.y1, w.y2);
+						maxY = Math.max(maxY, w.y1, w.y2);
+					}
+					const bw = maxX - minX;
+					const bd = maxY - minY;
+					if (bw > 0.1 && bd > 0.1) {
+						const geom = new THREE.BoxGeometry(bw, slabH, bd);
+						const mesh = new THREE.Mesh(geom, [
+							slabEdgeMat.clone(),
+							slabEdgeMat.clone(),
+							slabTopMat.clone(),
+							slabTopMat.clone(),
+							slabEdgeMat.clone(),
+							slabEdgeMat.clone()
+						]);
+						mesh.position.set((minX + maxX) / 2, -slabH / 2, (minY + maxY) / 2);
+						mesh.castShadow = true;
+						mesh.receiveShadow = true;
+						levelGroup.add(mesh);
+					}
+				}
+
+				slabTopMat.dispose();
+				slabEdgeMat.dispose();
+			}
+
+			// 1. Floor finish surfaces for detected rooms
+			if (floorPlan.layers.rooms) {
+				for (const room of floorComputed.rooms) {
+					if (room.polygon.length < 3) continue;
+					const shape = new THREE.Shape();
+					// Map world (x, y) to Shape (x, -y) so rotateX(-PI/2) lands at (x, 0, y)
+					shape.moveTo(room.polygon[0].x, -room.polygon[0].y);
+					for (let i = 1; i < room.polygon.length; i++) {
+						shape.lineTo(room.polygon[i].x, -room.polygon[i].y);
+					}
+					shape.closePath();
+
+					const geom = new THREE.ShapeGeometry(shape);
+					geom.rotateX(-Math.PI / 2);
+					const mat = new THREE.MeshStandardMaterial({
+						map: getFloorTexture(room.floorMaterial),
+						roughness: room.floorMaterial === 'tile' ? 0.42 : 0.78,
+						metalness: 0.04
+					});
+					const mesh = new THREE.Mesh(geom, mat);
+					mesh.position.y = 0.01;
+					mesh.receiveShadow = true;
+					levelGroup.add(mesh);
+				}
+			}
+
+			// 2. Walls with real openings (doors & windows)
+			if (floorPlan.layers.walls) {
+				for (const wall of floorPlan.walls) {
+					buildWallWithOpenings(
+						levelGroup,
+						wall,
+						floorPlan.openings,
+						opts.cutaway,
+						floorPlan.layers.openings
+					);
+				}
+			}
+
+				// 3. Procedural 3D fixtures
+				if (floorPlan.layers.fixtures) {
+					for (const fx of floorPlan.fixtures) {
+						const fxGroup = buildFixtureMesh(fx, opts.cutaway);
+						if (fxGroup) levelGroup.add(fxGroup);
+					}
+				}
+
+				targetGroup.add(levelGroup);
+			}
+
+			function rebuildScene(): void {
+				if (!planGroup) return;
+				disposeGroup(planGroup);
+
+				if (storyScope === 'all' && store.isMultiLevel) {
+					const entries = computeAllLevels(store.plan);
+					for (let i = 0; i < entries.length; i++) {
+						const entry = entries[i];
+						const isTopmost = i === entries.length - 1;
+						buildLevelMeshes(planGroup, entry.floorPlan, entry.computed, {
+							yOffset: entry.level.elevationM,
+							cutaway: mode === 'cutaway' && isTopmost,
+							addUnderSlab: i > 0,
+							slabThicknessM: entry.level.slabThicknessM || DEFAULT_SLAB_THICKNESS_M
+						});
+					}
+				} else {
+				buildLevelMeshes(planGroup, store.plan, store.computed, {
+					yOffset: 0,
+					cutaway: mode === 'cutaway',
+					addUnderSlab: false,
+					slabThicknessM: store.activeLevel.slabThicknessM || DEFAULT_SLAB_THICKNESS_M
+				});
 			}
 		}
 
-		// 2. Walls with real openings (doors & windows)
-		if (plan.layers.walls) {
-			for (const wall of plan.walls) {
-				buildWallWithOpenings(planGroup, wall, plan.openings, isCutaway);
-			}
-		}
-
-		// 3. Procedural 3D fixtures
-		if (plan.layers.fixtures) {
-			for (const fx of plan.fixtures) {
-				const fxGroup = buildFixtureMesh(fx);
-				planGroup.add(fxGroup);
-			}
-		}
-	}
-
-	function buildWallWithOpenings(
-		parent: THREE.Group,
-		wall: Wall,
-		allOpenings: Opening[],
-		isCutaway: boolean
-	): void {
+		function buildWallWithOpenings(
+			parent: THREE.Group,
+			wall: Wall,
+			allOpenings: Opening[],
+			isCutaway: boolean,
+			showOpenings = true
+		): void {
 		const len = wallLength(wall);
 		if (len < 0.02) return;
 		const ang = wallAngle(wall);
@@ -264,8 +384,8 @@
 			}
 		};
 
-		const hostOpenings = store.plan.layers.openings
-			? allOpenings
+			const hostOpenings = showOpenings
+				? allOpenings
 					.filter((o) => o.wallId === wall.id)
 					.map((o) => {
 						const center = o.t * len;
@@ -397,8 +517,12 @@
 		parent.add(wallGroup);
 	}
 
-	function buildFixtureMesh(fx: Fixture): THREE.Group {
+	function buildFixtureMesh(fx: Fixture, isCutaway = false): THREE.Group | null {
 		const sym = getSymbolById(fx.symbolId);
+		// Skip 2D ceiling/electrical schematic markers in 3D cutaway so they do not float in mid-air
+		if (sym?.category === 'Electrical & MEP' && (isCutaway || fx.symbolId.startsWith('elec_'))) {
+			return null;
+		}
 		const kind = sym?.meshKind ?? 'box';
 		const baseColor = fx.color || sym?.color3d || '#CBD5E1';
 		const w = fx.width;
@@ -575,9 +699,10 @@
 				break;
 			}
 			case 'stairs': {
+				const maxStairH = isCutaway ? Math.min(h, 1.32) : Math.min(h, 2.6);
 				const steps = Math.max(6, Math.min(14, Math.round(d / 0.28)));
 				const stepD = d / steps;
-				const stepH = Math.min(h, 2.6) / steps;
+				const stepH = maxStairH / steps;
 				for (let i = 0; i < steps; i++) {
 					const sh = stepH * (i + 1);
 					box(w, sh, stepD - 0.01, 0, sh / 2, -d / 2 + stepD * (i + 0.5), '#C4A484');
@@ -648,32 +773,85 @@
 
 	// ==================== CAMERA HELPERS ====================
 
-	function resetIsoView(): void {
-		const b = store.computed.bounds;
-		const span = Math.max(6, Math.hypot(b.width, b.height));
-		targetCenter.set(b.centerX, 0.5, b.centerY);
-		targetTheta = Math.PI * 0.25;
-		targetPhi = Math.PI * 0.3;
-		targetRadius = span * 1.15;
-		if (mode === 'walkthrough') {
-			mode = 'cutaway';
+		function fitCameraToPlan(): void {
+			let minX = store.computed.bounds.minX;
+			let maxX = store.computed.bounds.maxX;
+			let minZ = store.computed.bounds.minY;
+			let maxZ = store.computed.bounds.maxY;
+			let centerY = 0.5;
+			let stackedHeight = 0;
+			if (storyScope === 'all' && store.isMultiLevel) {
+				let minElev = Infinity;
+				let maxTop = -Infinity;
+				let uMinX = Infinity;
+				let uMaxX = -Infinity;
+				let uMinZ = Infinity;
+				let uMaxZ = -Infinity;
+				for (const lvl of store.levels) {
+					minElev = Math.min(minElev, lvl.elevationM);
+					maxTop = Math.max(maxTop, lvl.elevationM + lvl.ceilingHeightM);
+					for (const w of lvl.walls) {
+						uMinX = Math.min(uMinX, w.x1, w.x2);
+						uMaxX = Math.max(uMaxX, w.x1, w.x2);
+						uMinZ = Math.min(uMinZ, w.y1, w.y2);
+						uMaxZ = Math.max(uMaxZ, w.y1, w.y2);
+					}
+				}
+				if (Number.isFinite(uMinX) && Number.isFinite(uMaxX)) {
+					minX = uMinX;
+					maxX = uMaxX;
+					minZ = uMinZ;
+					maxZ = uMaxZ;
+				}
+				if (Number.isFinite(minElev) && Number.isFinite(maxTop)) {
+					stackedHeight = Math.max(0, maxTop - minElev);
+					centerY = minElev + stackedHeight * 0.45;
+				}
+			}
+			const bw = Math.max(1, maxX - minX);
+			const bd = Math.max(1, maxZ - minZ);
+			const cx = (minX + maxX) / 2;
+			const cz = (minZ + maxZ) / 2;
+			const span = Math.max(6, Math.hypot(bw, bd, stackedHeight * 1.2));
+			targetCenter.set(cx, centerY, cz);
+			targetTheta = Math.PI * 0.25;
+			targetPhi = Math.PI * 0.3;
+			targetRadius = span * 1.15;
 		}
-	}
 
-	function setCameraMode(next: CameraMode): void {
-		mode = next;
-		if (next === 'walkthrough') {
-			const firstRoom = store.computed.rooms[0];
-			const b = store.computed.bounds;
-			walkPos.set(
-				firstRoom ? firstRoom.centroid.x : b.centerX,
-				1.68,
-				firstRoom ? firstRoom.centroid.y : b.centerY
-			);
-			walkYaw = 0;
-			walkPitch = -0.04;
+		function resetIsoView(): void {
+			fitCameraToPlan();
+			if (mode === 'walkthrough') {
+				mode = 'cutaway';
+			}
 		}
-	}
+
+		function setStoryScope(next: StoryScope): void {
+			if (storyScope === next) return;
+			storyScope = next;
+			if (mode === 'walkthrough') {
+				const baseElev = next === 'all' && store.isMultiLevel ? store.activeLevel.elevationM : 0;
+				walkPos.y = baseElev + 1.68;
+			} else {
+				fitCameraToPlan();
+			}
+		}
+
+		function setCameraMode(next: CameraMode): void {
+			mode = next;
+			if (next === 'walkthrough') {
+				const firstRoom = store.computed.rooms[0];
+				const b = store.computed.bounds;
+				const baseElev = storyScope === 'all' && store.isMultiLevel ? store.activeLevel.elevationM : 0;
+				walkPos.set(
+					firstRoom ? firstRoom.centroid.x : b.centerX,
+					baseElev + 1.68,
+					firstRoom ? firstRoom.centroid.y : b.centerY
+				);
+				walkYaw = 0;
+				walkPitch = -0.04;
+			}
+		}
 
 	export function captureSnapshot(
 		widthPx = 3840,
@@ -944,14 +1122,19 @@
 		};
 	});
 
-	// Rebuild 3D geometry whenever plan, computed rooms, or cutaway/full mode changes
-	$effect(() => {
-		const _p = store.plan;
-		const _c = store.computed;
-		const _m = mode;
-		void [_p, _c, _m];
-		rebuildScene();
-	});
+		// Rebuild 3D geometry whenever plan, computed rooms, camera mode, or story scope changes
+		$effect(() => {
+			const _p = store.plan;
+			const _c = store.computed;
+			const _m = mode;
+			const _s = storyScope;
+			void [_p, _c, _m, _s];
+			rebuildScene();
+			if (mode === 'walkthrough') {
+				const baseElev = storyScope === 'all' && store.isMultiLevel ? store.activeLevel.elevationM : 0;
+				walkPos.y = baseElev + 1.68;
+			}
+		});
 </script>
 
 <div
@@ -971,29 +1154,47 @@
 		tabindex="-1"
 		onpointerdown={(e) => e.stopPropagation()}
 	>
-		<div class="mode-group">
-			<button
-				type="button"
-				class:active={mode === 'cutaway'}
-				onclick={() => setCameraMode('cutaway')}
-			>
-				Cutaway
-			</button>
-			<button
-				type="button"
-				class:active={mode === 'full'}
-				onclick={() => setCameraMode('full')}
-			>
-				Full Walls
-			</button>
-			<button
-				type="button"
-				class:active={mode === 'walkthrough'}
-				onclick={() => setCameraMode('walkthrough')}
-			>
-				Walkthrough (WASD)
-			</button>
-		</div>
+			<div class="mode-group">
+				<button
+					type="button"
+					class:active={mode === 'cutaway'}
+					onclick={() => setCameraMode('cutaway')}
+				>
+					Cutaway
+				</button>
+				<button
+					type="button"
+					class:active={mode === 'full'}
+					onclick={() => setCameraMode('full')}
+				>
+					Full Walls
+				</button>
+				<button
+					type="button"
+					class:active={mode === 'walkthrough'}
+					onclick={() => setCameraMode('walkthrough')}
+				>
+					Walkthrough (WASD)
+				</button>
+			</div>
+			{#if store.isMultiLevel}
+				<div class="mode-group" role="group" aria-label="3D story scope">
+					<button
+						type="button"
+						class:active={storyScope === 'all'}
+						onclick={() => setStoryScope('all')}
+					>
+						All Floors ({store.levels.length})
+					</button>
+					<button
+						type="button"
+						class:active={storyScope === 'current'}
+						onclick={() => setStoryScope('current')}
+					>
+						Current Floor
+					</button>
+				</div>
+			{/if}
 		<button type="button" class="reset-btn" onclick={resetIsoView} title="Reset isometric camera">
 			Iso Reset
 		</button>

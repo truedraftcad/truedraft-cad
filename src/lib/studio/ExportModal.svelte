@@ -1,10 +1,11 @@
 <script lang="ts">
-	import {
-		PRICING_TIERS,
-		type ArchitecturalScale,
-		type SheetSize
-	} from '#lib/cad/types.js';
-	import { formatArea } from '#lib/cad/units.js';
+		import {
+			PRICING_TIERS,
+			type ArchitecturalScale,
+			type SheetSize
+		} from '#lib/cad/types.js';
+		import { syncPlanLevels } from '#lib/cad/levels.js';
+		import { formatArea } from '#lib/cad/units.js';
 	import { compilePlanToPdf, downloadBlob } from '#lib/exporters/pdf.js';
 	import { compilePlanToDxf } from '#lib/exporters/dxf.js';
 	import { compilePlanToObj } from '#lib/exporters/obj.js';
@@ -42,24 +43,28 @@
 		'1:100'
 	];
 
-	let fitToSheet = $state(false);
-	let includeScheduleSheet = $state(true);
-	let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
-	let checkoutError = $state<string | null>(null);
-	let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
-	let unlockSectionEl = $state<HTMLElement | null>(null);
+		let fitToSheet = $state(false);
+		let includeScheduleSheet = $state(true);
+		let exportScope = $state<'active' | 'all'>('active');
+		let showTitleBlockEditor = $state(false);
+		let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
+		let checkoutError = $state<string | null>(null);
+		let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
+		let unlockSectionEl = $state<HTMLElement | null>(null);
 
-	let showKeyEntry = $state(false);
-	let keyInput = $state('');
-	let keyLoading = $state(false);
-	let keyError = $state<string | null>(null);
+		let showKeyEntry = $state(false);
+		let keyInput = $state('');
+		let keyLoading = $state(false);
+		let keyError = $state<string | null>(null);
 
-	let pdfUnlocked = $derived(store.isProjectUnlocked('pdf'));
-	let dxfUnlocked = $derived(store.isProjectUnlocked('dxf'));
-	let objUnlocked = $derived(store.isProjectUnlocked('obj'));
-	let pngUnlocked = $derived(store.isProjectUnlocked('png4k'));
-	let svgUnlocked = $derived(store.isProjectUnlocked('svg'));
-	let csvUnlocked = $derived(store.isProjectUnlocked('csv'));
+		let multiFloorUnlocked = $derived(store.isMultiFloorExportUnlocked());
+		let useAllLevels = $derived(exportScope === 'all' && store.isMultiLevel);
+		let pdfUnlocked = $derived(store.isProjectUnlocked('pdf'));
+		let dxfUnlocked = $derived(store.isProjectUnlocked('dxf'));
+		let objUnlocked = $derived(store.isProjectUnlocked('obj'));
+		let pngUnlocked = $derived(store.isProjectUnlocked('png4k'));
+		let svgUnlocked = $derived(store.isProjectUnlocked('svg'));
+		let csvUnlocked = $derived(store.isProjectUnlocked('csv'));
 
 	let showPricingSection = $derived(
 		!store.license.licensed || store.license.tier === 'free' || store.license.tier === 'single'
@@ -76,15 +81,16 @@
 	});
 
 	let prevOpen = false;
-	$effect(() => {
-		if (open && !prevOpen) {
-			trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
-			if (!store.license.licensed || store.license.tier === 'free') {
-				trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
+		$effect(() => {
+			if (open && !prevOpen) {
+				exportScope = store.isMultiLevel && store.isMultiFloorExportUnlocked() ? 'all' : 'active';
+				trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
+				if (!store.license.licensed || store.license.tier === 'free') {
+					trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
+				}
 			}
-		}
-		prevOpen = open;
-	});
+			prevOpen = open;
+		});
 
 	let licenseBadgeLabel = $derived.by(() => {
 		if (!store.license.licensed || store.license.tier === 'free') return 'Free Preview';
@@ -109,84 +115,116 @@
 		}, 2400);
 	}
 
-	function handleExportPdf(): void {
-		if (!pdfUnlocked) {
-			focusTier(store.license.licensed ? 'pro' : 'single');
-			return;
+		function requireMultiFloorPro(): boolean {
+			if (!useAllLevels || multiFloorUnlocked) return true;
+			focusTier('pro');
+			store.showToast(
+				'Multi-floor packet export is included in Pro Lifetime ($29). Active-floor export is included in Single Project ($9).',
+				'info',
+				4600
+			);
+			return false;
 		}
-		const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
-			watermarked: false,
-			includeScheduleSheet,
-			fitToSheet,
-			sheetSize: store.plan.sheetSize,
-			scale: store.plan.scale
-		});
-		pdf.save(`${slugName()}.pdf`);
-		store.trackFunnel('export_pdf', { watermarked: false, sheetSize: store.plan.sheetSize, scale: store.plan.scale });
-		trackEvent('export_pdf', { meta: { watermarked: false, sheetSize: store.plan.sheetSize } });
-		store.showToast(
-			`Downloaded Blueprint PDF (${actualScaleLabel}${scaleFitted ? ' · fitted' : ''}).`,
-			'success',
-			4200
-		);
-	}
 
-	function handleExportDxf(): void {
-		if (!dxfUnlocked) {
-			focusTier(store.license.licensed ? 'pro' : 'single');
-			return;
+		function handleExportPdf(): void {
+			if (!requireMultiFloorPro()) return;
+			if (!pdfUnlocked) {
+				focusTier(store.license.licensed ? 'pro' : 'single');
+				return;
+			}
+			const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
+				watermarked: false,
+				includeScheduleSheet,
+				fitToSheet,
+				sheetSize: store.plan.sheetSize,
+				scale: store.plan.scale,
+				allLevels: useAllLevels
+			});
+			pdf.save(`${slugName()}.pdf`);
+			store.trackFunnel('export_pdf', {
+				watermarked: false,
+				sheetSize: store.plan.sheetSize,
+				scale: store.plan.scale,
+				allLevels: useAllLevels
+			});
+			trackEvent('export_pdf', {
+				meta: { watermarked: false, sheetSize: store.plan.sheetSize, allLevels: useAllLevels }
+			});
+			store.showToast(
+				`Downloaded ${useAllLevels ? `${store.levels.length}-Floor ` : ''}Blueprint PDF (${actualScaleLabel}${scaleFitted ? ' · fitted' : ''}).`,
+				'success',
+				4200
+			);
 		}
-		const dxf = compilePlanToDxf(store.plan, store.computed);
-		downloadBlob(dxf, `${slugName()}.dxf`, 'application/dxf');
-		store.trackFunnel('export_dxf');
-		trackEvent('export_dxf');
-		store.showToast('Downloaded layered AutoCAD .DXF (R12 AIA layers).', 'success');
-	}
 
-	function handleExportObj(): void {
-		if (!objUnlocked) {
-			focusTier(store.license.licensed ? 'pro' : 'single');
-			return;
+		function handleExportDxf(): void {
+			if (!dxfUnlocked) {
+				focusTier(store.license.licensed ? 'pro' : 'single');
+				return;
+			}
+			const dxf = compilePlanToDxf(store.plan, store.computed);
+			downloadBlob(dxf, `${slugName()}.dxf`, 'application/dxf');
+			store.trackFunnel('export_dxf');
+			trackEvent('export_dxf');
+			store.showToast('Downloaded layered AutoCAD .DXF (R12 AIA layers).', 'success');
 		}
-		const obj = compilePlanToObj(store.plan, store.computed);
-		downloadBlob(obj, `${slugName()}.obj`, 'text/plain;charset=utf-8');
-		store.trackFunnel('export_obj');
-		trackEvent('export_obj');
-		store.showToast('Downloaded 3D .OBJ architectural mesh.', 'success');
-	}
 
-	function handleExportSvg(): void {
-		if (!svgUnlocked) {
-			focusTier(store.license.licensed ? 'pro' : 'single');
-			return;
+		function handleExportObj(): void {
+			if (!requireMultiFloorPro()) return;
+			if (!objUnlocked) {
+				focusTier(store.license.licensed ? 'pro' : 'single');
+				return;
+			}
+			const obj = compilePlanToObj(store.plan, store.computed, { allLevels: useAllLevels });
+			downloadBlob(obj, `${slugName()}.obj`, 'text/plain;charset=utf-8');
+			store.trackFunnel('export_obj', { allLevels: useAllLevels });
+			trackEvent('export_obj', { meta: { allLevels: useAllLevels } });
+			store.showToast(
+				useAllLevels
+					? `Downloaded stacked ${store.levels.length}-floor 3D .OBJ architectural mesh.`
+					: 'Downloaded 3D .OBJ architectural mesh.',
+				'success'
+			);
 		}
-		const svg = compilePlanToSvg(store.plan, store.computed, {
-			watermarked: false,
-			includeTitleBlock: true,
-			sheetSize: store.plan.sheetSize,
-			scale: store.plan.scale
-		});
-		downloadBlob(svg, `${slugName()}.svg`, 'image/svg+xml;charset=utf-8');
-		store.trackFunnel('export_svg', { watermarked: false });
-		store.showToast('Downloaded clean vector .SVG blueprint.', 'success');
-	}
 
-	function handleExportCsv(): void {
-		if (!csvUnlocked) {
-			focusTier('single');
-			return;
+		function handleExportSvg(): void {
+			if (!svgUnlocked) {
+				focusTier(store.license.licensed ? 'pro' : 'single');
+				return;
+			}
+			const svg = compilePlanToSvg(store.plan, store.computed, {
+				watermarked: false,
+				includeTitleBlock: true,
+				sheetSize: store.plan.sheetSize,
+				scale: store.plan.scale
+			});
+			downloadBlob(svg, `${slugName()}.svg`, 'image/svg+xml;charset=utf-8');
+			store.trackFunnel('export_svg', { watermarked: false });
+			store.showToast('Downloaded clean vector .SVG blueprint.', 'success');
 		}
-		const csv = compileTakeoffToCsv(store.plan, store.computed);
-		downloadBlob(csv, `${slugName()}-takeoff.csv`, 'text/csv;charset=utf-8');
-		store.trackFunnel('export_csv');
-		store.showToast('Downloaded Material Takeoff & Schedules .CSV.', 'success');
-	}
 
-	function handleExportJson(): void {
-		const json = JSON.stringify(store.plan, null, 2);
-		downloadBlob(json, `${slugName()}.truedraft.json`, 'application/json;charset=utf-8');
-		store.showToast('Saved project file (.truedraft.json).', 'success');
-	}
+		function handleExportCsv(): void {
+			if (!requireMultiFloorPro()) return;
+			if (!csvUnlocked) {
+				focusTier(store.license.licensed ? 'pro' : 'single');
+				return;
+			}
+			const csv = compileTakeoffToCsv(store.plan, store.computed, { allLevels: useAllLevels });
+			downloadBlob(csv, `${slugName()}-takeoff.csv`, 'text/csv;charset=utf-8');
+			store.trackFunnel('export_csv', { allLevels: useAllLevels });
+			store.showToast(
+				useAllLevels
+					? `Downloaded combined ${store.levels.length}-floor Material Takeoff .CSV.`
+					: 'Downloaded Material Takeoff & Schedules .CSV.',
+				'success'
+			);
+		}
+
+		function handleExportJson(): void {
+			const json = JSON.stringify(syncPlanLevels(store.plan), null, 2);
+			downloadBlob(json, `${slugName()}.truedraft.json`, 'application/json;charset=utf-8');
+			store.showToast('Saved project file (.truedraft.json).', 'success');
+		}
 
 	async function startCheckout(tier: 'single' | 'pro' | 'studio', priceUsd: number): Promise<void> {
 		if (checkoutLoadingTier) return;
@@ -259,6 +297,135 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
+{#snippet titleBlockPanel()}
+	<div class="tb-panel">
+		<button
+			type="button"
+			class="tb-toggle"
+			aria-expanded={showTitleBlockEditor}
+			onclick={() => (showTitleBlockEditor = !showTitleBlockEditor)}
+		>
+			<span class="tb-toggle-title">Title Block &amp; Sheet Info</span>
+			<span class="tb-toggle-summary mono">
+				{store.plan.projectMeta.sheetNumber || 'A1.0'} · {store.plan.projectMeta.revision || 'Rev 0'}
+				{#if store.plan.projectMeta.firmName} · {store.plan.projectMeta.firmName}{/if}
+			</span>
+			<svg
+				width="14"
+				height="14"
+				viewBox="0 0 14 14"
+				fill="none"
+				class="tb-chevron"
+				class:rotated={showTitleBlockEditor}
+				aria-hidden="true"
+			>
+				<path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+			</svg>
+		</button>
+
+		{#if showTitleBlockEditor}
+			<div class="tb-grid">
+				<label class="tb-field">
+					<span>Project Name</span>
+					<input
+						type="text"
+						value={store.plan.name}
+						placeholder="Untitled Floor Plan"
+						oninput={(e) => {
+							store.plan = { ...store.plan, name: e.currentTarget.value };
+							store.persistNow();
+						}}
+					/>
+				</label>
+				<label class="tb-field">
+					<span>Firm / Company Name</span>
+					<input
+						type="text"
+						value={store.plan.projectMeta.firmName}
+						placeholder="Studio / Firm"
+						oninput={(e) => store.updateProjectMeta({ firmName: e.currentTarget.value })}
+					/>
+				</label>
+				<label class="tb-field">
+					<span>Drawn By</span>
+					<input
+						type="text"
+						value={store.plan.projectMeta.drawnBy}
+						placeholder="Designer / Architect"
+						oninput={(e) => store.updateProjectMeta({ drawnBy: e.currentTarget.value })}
+					/>
+				</label>
+				<label class="tb-field">
+					<span>Project Address</span>
+					<input
+						type="text"
+						value={store.plan.projectMeta.address}
+						placeholder="123 Main St, City, ST"
+						oninput={(e) => store.updateProjectMeta({ address: e.currentTarget.value })}
+					/>
+				</label>
+				<label class="tb-field">
+					<span>Sheet #</span>
+					<input
+						type="text"
+						class="mono"
+						value={store.plan.projectMeta.sheetNumber}
+						placeholder="A1.0"
+						oninput={(e) => store.updateProjectMeta({ sheetNumber: e.currentTarget.value })}
+					/>
+				</label>
+				<label class="tb-field">
+					<span>Revision</span>
+					<input
+						type="text"
+						class="mono"
+						value={store.plan.projectMeta.revision}
+						placeholder="A"
+						oninput={(e) => store.updateProjectMeta({ revision: e.currentTarget.value })}
+					/>
+				</label>
+			</div>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet scopeSelector()}
+	{#if store.isMultiLevel}
+		<div class="scope-box" role="radiogroup" aria-label="Multi-floor export scope">
+			<span class="scope-label">Export Scope</span>
+			<div class="scope-options">
+				<button
+					type="button"
+					role="radio"
+					aria-checked={exportScope === 'active'}
+					class="scope-opt"
+					class:active={exportScope === 'active'}
+					onclick={() => (exportScope = 'active')}
+				>
+					<span class="scope-opt-title">Active Floor Only ({store.activeLevel.name})</span>
+					<span class="scope-opt-meta mono">Single $9 · Pro · Studio</span>
+				</button>
+				<button
+					type="button"
+					role="radio"
+					aria-checked={exportScope === 'all'}
+					class="scope-opt"
+					class:active={exportScope === 'all'}
+					onclick={() => (exportScope = 'all')}
+				>
+					<span class="scope-opt-head">
+						<span class="scope-opt-title">All {store.levels.length} Floors</span>
+						{#if !multiFloorUnlocked}
+							<span class="scope-pro-pill mono">Pro $29</span>
+						{/if}
+					</span>
+					<span class="scope-opt-meta mono">Multi-Sheet PDF · Stacked 3D .OBJ · Combined CSV</span>
+				</button>
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
 {#if open}
 	<div class="modal-backdrop" role="presentation" onclick={onClose}>
 		<div
@@ -268,7 +435,9 @@
 			aria-labelledby="export-modal-title"
 			tabindex="-1"
 			onclick={(e) => e.stopPropagation()}
-			onkeydown={(e) => e.stopPropagation()}
+			onkeydown={(e) => {
+				if (e.key !== 'Escape') e.stopPropagation();
+			}}
 		>
 			<div class="modal-header">
 				<div class="header-left">
@@ -278,11 +447,11 @@
 							{licenseBadgeLabel}
 						</span>
 					</div>
-					<p class="plan-summary mono">
-						{store.plan.name} · {formatArea(store.computed.takeoff.totalNetAreaSqM, store.plan.units)} ·
-						{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
-						{store.plan.walls.length} walls
-					</p>
+						<p class="plan-summary mono">
+							{store.plan.name} · {formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
+							{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
+							{store.plan.walls.length} walls
+						</p>
 				</div>
 				<button type="button" class="icon-close" aria-label="Close" onclick={onClose}>
 					<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -377,8 +546,10 @@
 									</div>
 							</section>
 
-							<!-- Sheet Settings & Deliverables Included on Unlock -->
-							<div class="preview-strip">
+								<!-- Sheet Settings & Deliverables Included on Unlock -->
+								{@render titleBlockPanel()}
+								{@render scopeSelector()}
+								<div class="preview-strip">
 								<div class="preview-strip-head">
 									<span class="preview-strip-label">All formats unlocked immediately after checkout:</span>
 									<div class="deliverable-chips mono">
@@ -427,65 +598,76 @@
 								</div>
 							</div>
 					{:else}
-						<!-- Blueprint PDF Controls (Licensed View) -->
-						<div class="sheet-controls">
-							<label class="ctrl">
-								<span>Sheet Size</span>
-								<select
-									value={store.plan.sheetSize}
-									onchange={(e) =>
-										store.setPlanSettings({ sheetSize: e.currentTarget.value as SheetSize })}
-								>
-									{#each SHEET_OPTIONS as opt}
-										<option value={opt.value}>{opt.label}</option>
-									{/each}
-								</select>
-							</label>
+							<!-- Blueprint PDF Controls (Licensed View) -->
+							<div class="sheet-controls">
+								<label class="ctrl">
+									<span>Sheet Size</span>
+									<select
+										value={store.plan.sheetSize}
+										onchange={(e) =>
+											store.setPlanSettings({ sheetSize: e.currentTarget.value as SheetSize })}
+									>
+										{#each SHEET_OPTIONS as opt}
+											<option value={opt.value}>{opt.label}</option>
+										{/each}
+									</select>
+								</label>
 
-							<label class="ctrl">
-								<span>Architectural Scale</span>
-								<select
-									value={store.plan.scale}
-									onchange={(e) =>
-										store.setPlanSettings({ scale: e.currentTarget.value as ArchitecturalScale })}
-								>
-									{#each SCALE_OPTIONS as sc}
-										<option value={sc}>{sc}</option>
-									{/each}
-								</select>
-							</label>
+								<label class="ctrl">
+									<span>Architectural Scale</span>
+									<select
+										value={store.plan.scale}
+										onchange={(e) =>
+											store.setPlanSettings({ scale: e.currentTarget.value as ArchitecturalScale })}
+									>
+										{#each SCALE_OPTIONS as sc}
+											<option value={sc}>{sc}</option>
+										{/each}
+									</select>
+								</label>
 
-							<label class="check-ctrl">
-								<input type="checkbox" bind:checked={fitToSheet} />
-								<span>Fit to sheet</span>
-							</label>
+								<label class="check-ctrl">
+									<input type="checkbox" bind:checked={fitToSheet} />
+									<span>Fit to sheet</span>
+								</label>
 
-							<label class="check-ctrl">
-								<input type="checkbox" bind:checked={includeScheduleSheet} />
-								<span>Include Sheet A2.0 Schedules</span>
-							</label>
-						</div>
+								<label class="check-ctrl">
+									<input type="checkbox" bind:checked={includeScheduleSheet} />
+									<span>Include Sheet A2.0 Schedules</span>
+								</label>
+							</div>
 
-							<!-- Direct Export Buttons Grid -->
-							<div class="export-grid">
-								<button
-									type="button"
-									class="export-tile primary-tile"
-									class:locked={!pdfUnlocked}
-									onclick={handleExportPdf}
-								>
-									<div class="tile-top">
-										<span class="tile-title">Blueprint PDF</span>
-										<span class="tile-badge" class:unlocked={pdfUnlocked}>
-											{pdfUnlocked ? 'A1.0 + A2.0' : 'Pro $29'}
+							{@render scopeSelector()}
+							{@render titleBlockPanel()}
+
+								<!-- Direct Export Buttons Grid -->
+								<div class="export-grid">
+									<button
+										type="button"
+										class="export-tile primary-tile"
+										class:locked={!pdfUnlocked || (useAllLevels && !multiFloorUnlocked)}
+										onclick={handleExportPdf}
+									>
+										<div class="tile-top">
+											<span class="tile-title">Blueprint PDF</span>
+											<span class="tile-badge" class:unlocked={pdfUnlocked && (!useAllLevels || multiFloorUnlocked)}>
+												{#if useAllLevels && !multiFloorUnlocked}
+													Pro $29
+												{:else if pdfUnlocked}
+													{useAllLevels ? `${store.levels.length} Floors` : 'A1.0 + A2.0'}
+												{:else}
+													Pro $29
+												{/if}
+											</span>
+										</div>
+										<span class="tile-desc">
+											{useAllLevels
+												? `Multi-sheet ${store.levels.length}-floor blueprint packet.`
+												: pdfUnlocked
+													? 'Clean scaled PDF with schedules.'
+													: 'Upgrade to Pro for unlimited projects.'}
 										</span>
-									</div>
-									<span class="tile-desc">
-										{pdfUnlocked
-											? 'Clean scaled PDF with schedules.'
-											: 'Upgrade to Pro for unlimited projects.'}
-									</span>
-								</button>
+									</button>
 
 								<button
 									type="button"
@@ -502,20 +684,30 @@
 									<span class="tile-desc">Layered R12 vector CAD (A-WALL/DOOR).</span>
 								</button>
 
-								<button
-									type="button"
-									class="export-tile"
-									class:locked={!objUnlocked}
-									onclick={handleExportObj}
-								>
-									<div class="tile-top">
-										<span class="tile-title">3D .OBJ Mesh</span>
-										<span class="tile-badge" class:unlocked={objUnlocked}>
-												{objUnlocked ? '3D Mesh' : 'Pro $29'}
+									<button
+										type="button"
+										class="export-tile"
+										class:locked={!objUnlocked || (useAllLevels && !multiFloorUnlocked)}
+										onclick={handleExportObj}
+									>
+										<div class="tile-top">
+											<span class="tile-title">3D .OBJ Mesh</span>
+											<span class="tile-badge" class:unlocked={objUnlocked && (!useAllLevels || multiFloorUnlocked)}>
+												{#if useAllLevels && !multiFloorUnlocked}
+													Pro $29
+												{:else if objUnlocked}
+													{useAllLevels ? `${store.levels.length}-Floor 3D` : '3D Mesh'}
+												{:else}
+													Pro $29
+												{/if}
+											</span>
+										</div>
+										<span class="tile-desc">
+											{useAllLevels
+												? `Stacked ${store.levels.length}-story 3D mesh for SketchUp/Blender.`
+												: '3D walls & openings for SketchUp/Blender.'}
 										</span>
-									</div>
-									<span class="tile-desc">3D walls &amp; openings for SketchUp/Blender.</span>
-								</button>
+									</button>
 
 								<button
 									type="button"
@@ -562,20 +754,30 @@
 									<span class="tile-desc">Scalable vector sheet with title block.</span>
 								</button>
 
-							<button
-								type="button"
-								class="export-tile"
-								class:locked={!csvUnlocked}
-								onclick={handleExportCsv}
-							>
-								<div class="tile-top">
-									<span class="tile-title">Takeoff .CSV</span>
-										<span class="tile-badge" class:unlocked={csvUnlocked}>
-												{csvUnlocked ? 'Excel Ready' : 'Pro $29'}
-										</span>
-								</div>
-								<span class="tile-desc">Room sq ft, wall LF, drywall &amp; schedules.</span>
-							</button>
+								<button
+									type="button"
+									class="export-tile"
+									class:locked={!csvUnlocked || (useAllLevels && !multiFloorUnlocked)}
+									onclick={handleExportCsv}
+								>
+									<div class="tile-top">
+										<span class="tile-title">Takeoff .CSV</span>
+											<span class="tile-badge" class:unlocked={csvUnlocked && (!useAllLevels || multiFloorUnlocked)}>
+												{#if useAllLevels && !multiFloorUnlocked}
+													Pro $29
+												{:else if csvUnlocked}
+													{useAllLevels ? 'All Floors' : 'Excel Ready'}
+												{:else}
+													Pro $29
+												{/if}
+											</span>
+									</div>
+									<span class="tile-desc">
+										{useAllLevels
+											? `Combined ${store.levels.length}-floor takeoff & per-level summary.`
+											: 'Room sq ft, wall LF, drywall & schedules.'}
+									</span>
+								</button>
 
 							<button type="button" class="export-tile" onclick={handleExportJson}>
 								<div class="tile-top">
@@ -1268,9 +1470,186 @@
 		color: var(--td-ink);
 	}
 
-	.key-error {
-		margin-top: 6px;
-		font-size: 12px;
-		color: var(--td-danger);
-	}
-</style>
+		.key-error {
+			margin-top: 6px;
+			font-size: 12px;
+			color: var(--td-danger);
+		}
+
+			.tb-panel {
+				flex-shrink: 0;
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-sm);
+				background: var(--td-bg);
+				overflow: hidden;
+			}
+
+		.tb-toggle {
+			width: 100%;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 9px 12px;
+			border: none;
+			background: transparent;
+			color: var(--td-ink);
+			font-size: 12.5px;
+			font-weight: 600;
+			cursor: pointer;
+			text-align: left;
+		}
+
+		.tb-toggle:hover {
+			background: rgba(17, 20, 24, 0.03);
+		}
+
+		.tb-toggle-title {
+			flex-shrink: 0;
+		}
+
+		.tb-toggle-summary {
+			flex: 1;
+			font-size: 11px;
+			font-weight: 500;
+			color: var(--td-ink-secondary);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			text-align: right;
+		}
+
+		.tb-chevron {
+			flex-shrink: 0;
+			color: var(--td-ink-secondary);
+			transition: transform 150ms ease;
+		}
+
+		.tb-chevron.rotated {
+			transform: rotate(180deg);
+		}
+
+		.tb-grid {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 10px;
+			padding: 10px 12px 12px;
+			border-top: 1px solid var(--td-line);
+			background: var(--td-surface);
+		}
+
+		.tb-field {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+
+		.tb-field span {
+			font-size: 11px;
+			font-weight: 600;
+			color: var(--td-ink-secondary);
+		}
+
+		.tb-field input {
+			width: 100%;
+			padding: 6px 8px;
+			font-size: 12.5px;
+			color: var(--td-ink);
+			background: var(--td-surface);
+			border: 1px solid var(--td-line-strong);
+			border-radius: var(--radius-sm);
+		}
+
+		.tb-field input:focus {
+			outline: none;
+			border-color: var(--td-accent);
+			box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
+		}
+
+			.scope-box {
+				flex-shrink: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				padding: 10px 12px;
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-sm);
+				background: var(--td-bg);
+			}
+
+		.scope-label {
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+			color: var(--td-ink-secondary);
+		}
+
+		.scope-options {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
+		}
+
+		.scope-opt {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 3px;
+			padding: 8px 10px;
+			border: 1px solid var(--td-line-strong);
+			border-radius: var(--radius-sm);
+			background: var(--td-surface);
+			color: var(--td-ink);
+			text-align: left;
+			cursor: pointer;
+			transition: border-color 120ms ease, background 120ms ease;
+		}
+
+		.scope-opt:hover {
+			border-color: var(--td-accent);
+		}
+
+		.scope-opt.active {
+			border-color: var(--td-accent);
+			background: #f0f4ff;
+			box-shadow: inset 0 0 0 1px var(--td-accent);
+		}
+
+		.scope-opt-head {
+			display: flex;
+			align-items: center;
+			gap: 6px;
+			flex-wrap: wrap;
+		}
+
+		.scope-opt-title {
+			font-size: 12.5px;
+			font-weight: 600;
+			color: var(--td-ink);
+		}
+
+		.scope-opt-meta {
+			font-size: 10.5px;
+			color: var(--td-ink-secondary);
+		}
+
+		.scope-pro-pill {
+			font-size: 10px;
+			font-weight: 600;
+			padding: 1px 6px;
+			border-radius: 3px;
+			background: #111418;
+			color: #ffffff;
+		}
+
+		@media (max-width: 680px) {
+			.tb-grid {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+
+			.scope-options {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>

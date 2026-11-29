@@ -1,9 +1,11 @@
+import { DEFAULT_CEILING_HEIGHT_M, DEFAULT_SLAB_THICKNESS_M } from './levels';
 import { getSymbolById } from './symbols';
 import {
 	DEFAULT_LAYERS,
 	METERS_PER_FOOT,
 	type CustomDimension,
 	type Fixture,
+	type FloorLevel,
 	type FloorMaterial,
 	type FloorPlan,
 	type Opening,
@@ -833,6 +835,202 @@ function buildAdu2BR960(): FloorPlan {
 	return plan;
 }
 
+// ======================== TEMPLATE 10: 2-STORY MODERN HOUSE — 1,840 SQ FT ========================
+
+function buildTwoStoryHouse1840(): FloorPlan {
+	const plan = createBlankPlan('2-Story Modern House — 1,904 sq ft');
+	plan.id = 'tpl_two_story_house_1840';
+	plan.sheetSize = 'tabloid';
+	plan.projectMeta.sheetNumber = 'A1.1';
+	plan.projectMeta.notes =
+		'2-Story Modern House (34\'-0" x 28\'-0" footprint) — 1,904 sq ft combined net living area across 2 stories.';
+
+	// ---- LEVEL 1 · GROUND (elevation 0.00m) ----
+	const l1Walls: Wall[] = [
+		// Exterior shell: 34'-0" x 28'-0" (10.3632m x 8.5344m)
+		makeWall('l1_ext_n', 0, 0, 34, 0, true),
+		makeWall('l1_ext_e', 34, 0, 34, 28, true),
+		makeWall('l1_ext_s', 34, 28, 0, 28, true),
+		makeWall('l1_ext_w', 0, 28, 0, 0, true),
+		// Interior partitions
+		makeWall('l1_int_core_w', 15, 0, 15, 28, false),
+		makeWall('l1_int_mid', 15, 16, 34, 16, false),
+		makeWall('l1_int_bath', 26, 16, 26, 28, false)
+	];
+
+	const l1Openings: Opening[] = [
+		// Exterior doors
+		makeOpening('l1_d1', 'l1_ext_s', 'door_single', 0.36, 3.0, { tag: 'D1', swingSide: -1 }),
+		makeOpening('l1_d2', 'l1_ext_n', 'door_sliding', 0.72, 6.0, { tag: 'D2' }),
+		// Interior doors / cased openings
+		makeOpening('l1_d3', 'l1_int_core_w', 'opening_arch', 0.32, 8.0, { tag: 'D3' }),
+		makeOpening('l1_d4', 'l1_int_core_w', 'opening_arch', 0.78, 4.0, { tag: 'D4' }),
+		makeOpening('l1_d5', 'l1_int_mid', 'opening_arch', 0.32, 5.0, { tag: 'D5' }),
+		makeOpening('l1_d6', 'l1_int_bath', 'door_single', 0.5, 2.5, { tag: 'D6', swingSide: 1 }),
+		// Exterior windows
+		makeOpening('l1_w1', 'l1_ext_n', 'window_picture', 0.22, 6.0, { tag: 'W1' }),
+		makeOpening('l1_w2', 'l1_ext_w', 'window_double', 0.3, 4.0, { tag: 'W2' }),
+		makeOpening('l1_w3', 'l1_ext_w', 'window_double', 0.72, 4.0, { tag: 'W3' }),
+		makeOpening('l1_w4', 'l1_ext_e', 'window_double', 0.28, 4.0, { tag: 'W4' }),
+		makeOpening('l1_w5', 'l1_ext_s', 'window_double', 0.78, 4.0, { tag: 'W5' }),
+		makeOpening('l1_w6', 'l1_ext_e', 'window_single', 0.78, 2.5, { tag: 'W6' })
+	];
+
+	const l1Fixtures: Fixture[] = [
+		// Living Room
+		makeFixture('l1_sofa', 'sofa_sectional_l', 6.5, 12, 0),
+		makeFixture('l1_ctable', 'coffee_table', 7.5, 16.5, 0),
+		makeFixture('l1_media', 'media_console', 7.5, 25.5, 0),
+		makeFixture('l1_fp', 'fireplace', 7.5, 1.4, 0),
+		makeFixture('l1_chair', 'armchair', 3, 20.5, 90),
+		// Kitchen & Dining
+		makeFixture('l1_fridge', 'fridge_36', 17.5, 1.6, 0),
+		makeFixture('l1_range', 'range_30', 21.5, 1.4, 0),
+		makeFixture('l1_sink', 'kitchen_sink_double', 29.5, 1.4, 0),
+		makeFixture('l1_dw', 'dishwasher', 32, 1.4, 0),
+		makeFixture('l1_island', 'island_6ft', 22.5, 7, 0),
+		makeFixture('l1_dining', 'dining_table_6', 29.5, 10.5, 90),
+		// Entry / Stair Hall (staircase aligned with Level 2)
+		makeFixture('l1_stairs', 'stairs_straight', 18.5, 22, 0),
+		// Half Bath
+		makeFixture('l1_wc', 'toilet', 31.8, 20.5, 270),
+		makeFixture('l1_vanity', 'pedestal_sink', 28.5, 26, 180),
+		// Electrical & MEP
+		makeFixture('l1_smoke', 'elec_smoke_detector', 20.5, 18, 0),
+		makeFixture('l1_panel', 'elec_panel_200a', 16, 26.8, 0)
+	];
+
+	const l1Rooms: RoomOverride[] = [
+		makeRoom('l1_living', 7.5, 14, 'Living Room', 'hardwood'),
+		makeRoom('l1_kitchen', 24.5, 8, 'Kitchen & Dining', 'hardwood'),
+		makeRoom('l1_entry', 20.5, 22, 'Entry & Stair Hall', 'tile'),
+		makeRoom('l1_half_bath', 30, 22, 'Half Bath', 'tile')
+	];
+
+	const l1Dimensions: CustomDimension[] = [
+		makeDim('l1_dim_n', 0, 0, 34, 0, -2.5),
+		makeDim('l1_dim_e', 34, 0, 34, 28, -2.5),
+		makeDim('l1_dim_s', 34, 28, 0, 28, -2.5),
+		makeDim('l1_dim_w', 0, 28, 0, 0, -2.5)
+	];
+
+	const level1: FloorLevel = {
+		id: 'level_1',
+		name: 'Level 1 · Ground',
+		elevationM: 0,
+		slabThicknessM: DEFAULT_SLAB_THICKNESS_M,
+		ceilingHeightM: DEFAULT_CEILING_HEIGHT_M,
+		walls: l1Walls,
+		openings: l1Openings,
+		fixtures: l1Fixtures,
+		rooms: l1Rooms,
+		dimensions: l1Dimensions,
+		annotations: [],
+		underlay: null
+	};
+
+	// ---- LEVEL 2 · UPPER (elevation 2.9972m = 9'-0" ceiling + 10" floor slab) ----
+	const l2Walls: Wall[] = [
+		// Identical 34'-0" x 28'-0" exterior shell
+		makeWall('l2_ext_n', 0, 0, 34, 0, true),
+		makeWall('l2_ext_e', 34, 0, 34, 28, true),
+		makeWall('l2_ext_s', 34, 28, 0, 28, true),
+		makeWall('l2_ext_w', 0, 28, 0, 0, true),
+		// Interior partitions (6 enclosed rooms)
+		makeWall('l2_int_west', 15, 0, 15, 28, false),
+		makeWall('l2_int_pbath', 0, 18, 15, 18, false),
+		makeWall('l2_int_hall_n', 15, 12, 34, 12, false),
+		makeWall('l2_int_bed_div', 24, 0, 24, 12, false),
+		makeWall('l2_int_hbath', 26, 12, 26, 28, false)
+	];
+
+	const l2Openings: Opening[] = [
+		// Interior doors
+		makeOpening('l2_d1', 'l2_int_west', 'door_single', 0.54, 2.67, { tag: 'D7', swingSide: 1 }),
+		makeOpening('l2_d2', 'l2_int_pbath', 'door_pocket', 0.72, 2.5, { tag: 'D8' }),
+		makeOpening('l2_d3', 'l2_int_hall_n', 'door_single', 0.24, 2.67, { tag: 'D9', swingSide: -1 }),
+		makeOpening('l2_d4', 'l2_int_hall_n', 'door_single', 0.62, 2.67, { tag: 'D10', swingSide: -1 }),
+		makeOpening('l2_d5', 'l2_int_hbath', 'door_single', 0.3, 2.5, { tag: 'D11', swingSide: 1 }),
+		// Exterior windows
+		makeOpening('l2_w1', 'l2_ext_n', 'window_double', 0.22, 5.0, { tag: 'W7' }),
+		makeOpening('l2_w2', 'l2_ext_n', 'window_double', 0.57, 4.0, { tag: 'W8' }),
+		makeOpening('l2_w3', 'l2_ext_n', 'window_double', 0.85, 4.0, { tag: 'W9' }),
+		makeOpening('l2_w4', 'l2_ext_w', 'window_double', 0.32, 4.0, { tag: 'W10' }),
+		makeOpening('l2_w5', 'l2_ext_s', 'window_double', 0.78, 3.5, { tag: 'W11' }),
+		makeOpening('l2_w6', 'l2_ext_e', 'window_single', 0.72, 2.5, { tag: 'W12' })
+	];
+
+	const l2Fixtures: Fixture[] = [
+		// Primary Bedroom
+		makeFixture('l2_bed_king', 'bed_king', 6.5, 8.5, 90),
+		makeFixture('l2_ns1', 'nightstand', 2.2, 4, 90),
+		makeFixture('l2_ns2', 'nightstand', 2.2, 13, 90),
+		makeFixture('l2_dresser', 'dresser_6drawer', 13, 8.5, 270),
+		// Primary Bath
+		makeFixture('l2_vanity_p', 'vanity_double_60', 6.5, 26.2, 180),
+		makeFixture('l2_shower_p', 'shower_60x36', 3, 20.5, 0),
+		makeFixture('l2_wc_p', 'toilet', 12.8, 25.5, 270),
+		// Bedroom 2
+		makeFixture('l2_bed2', 'bed_queen', 19.5, 5, 0),
+		makeFixture('l2_desk2', 'desk_60', 19.5, 10.5, 180),
+		// Bedroom 3
+		makeFixture('l2_bed3', 'bed_full', 29.5, 5, 0),
+		makeFixture('l2_dress3', 'dresser_6drawer', 32, 10, 270),
+		// Stair Landing (aligned right above Level 1 staircase)
+		makeFixture('l2_stairs', 'stairs_straight', 18.5, 22, 0),
+		// Hall Bath
+		makeFixture('l2_tub_h', 'bathtub_60', 30, 26, 0),
+		makeFixture('l2_vanity_h', 'vanity_single_36', 28.5, 14, 0),
+		makeFixture('l2_wc_h', 'toilet', 32, 18.5, 270),
+		// Electrical & MEP
+		makeFixture('l2_smoke_hall', 'elec_smoke_detector', 21, 15, 0),
+		makeFixture('l2_fan_p', 'elec_ceiling_fan', 7.5, 9, 0)
+	];
+
+	const l2Rooms: RoomOverride[] = [
+		makeRoom('l2_primary_bed', 7.5, 9, 'Primary Bedroom', 'carpet'),
+		makeRoom('l2_primary_bath', 7.5, 23, 'Primary Bath', 'tile'),
+		makeRoom('l2_bed2', 19.5, 6, 'Bedroom 2', 'carpet'),
+		makeRoom('l2_bed3', 29, 6, 'Bedroom 3', 'carpet'),
+		makeRoom('l2_landing', 20.5, 20, 'Stair Landing', 'hardwood'),
+		makeRoom('l2_hall_bath', 30, 20, 'Hall Bath', 'tile')
+	];
+
+	const l2Dimensions: CustomDimension[] = [
+		makeDim('l2_dim_n', 0, 0, 34, 0, -2.5),
+		makeDim('l2_dim_e', 34, 0, 34, 28, -2.5),
+		makeDim('l2_dim_s', 34, 28, 0, 28, -2.5),
+		makeDim('l2_dim_w', 0, 28, 0, 0, -2.5)
+	];
+
+	const level2: FloorLevel = {
+		id: 'level_2',
+		name: 'Level 2 · Upper',
+		elevationM: Math.round((DEFAULT_CEILING_HEIGHT_M + DEFAULT_SLAB_THICKNESS_M) * 1e6) / 1e6,
+		slabThicknessM: DEFAULT_SLAB_THICKNESS_M,
+		ceilingHeightM: DEFAULT_CEILING_HEIGHT_M,
+		walls: l2Walls,
+		openings: l2Openings,
+		fixtures: l2Fixtures,
+		rooms: l2Rooms,
+		dimensions: l2Dimensions,
+		annotations: [],
+		underlay: null
+	};
+
+	plan.levels = [level1, level2];
+	plan.activeLevelId = level1.id;
+	plan.walls = level1.walls;
+	plan.openings = level1.openings;
+	plan.fixtures = level1.fixtures;
+	plan.rooms = level1.rooms;
+	plan.dimensions = level1.dimensions;
+	plan.annotations = level1.annotations;
+	plan.underlay = level1.underlay;
+
+	return plan;
+}
+
 export const STARTER_TEMPLATES: Array<{
 	id: string;
 	name: string;
@@ -912,5 +1110,13 @@ export const STARTER_TEMPLATES: Array<{
 		approxSqFt: 352,
 		category: 'Room Layout',
 		build: buildLivingRoom
+	},
+	{
+		id: 'two-story-house-1840',
+		name: '2-Story Modern House — 1,904 sq ft',
+		subtitle: '34ft x 28ft 2-story residence with aligned stairs, 3 bedrooms, 2.5 baths & full ground floor',
+		approxSqFt: 1904,
+		category: 'Multi-Story',
+		build: buildTwoStoryHouse1840
 	}
 ];

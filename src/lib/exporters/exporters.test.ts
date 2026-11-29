@@ -437,4 +437,77 @@ describe('TrueDraft CAD Exporters', () => {
 		const header = new TextDecoder().decode(new Uint8Array(buf.slice(0, 8)));
 		expect(header.startsWith('%PDF-1.')).toBe(true);
 	});
+
+	it('exports multi-story PDF packet (N floors + 1 schedule sheet), stacked 3D OBJ, and combined CSV', () => {
+		const tpl = STARTER_TEMPLATES.find((t) => t.id === 'two-story-house-1840');
+		expect(tpl).toBeDefined();
+		const plan = tpl!.build();
+		const computed = computePlan(plan);
+
+		// 1. Multi-level PDF packet: 2 floor sheets (A1.1, A1.2) + 1 schedule sheet (A2.0) = 3 pages
+		const pdfWithSchedule = compilePlanToPdf(plan, computed, {
+			sheetSize: 'tabloid',
+			scale: '1/8"=1\'',
+			includeScheduleSheet: true,
+			allLevels: true
+		});
+		expect(pdfWithSchedule.pdf.getNumberOfPages()).toBe(3);
+		const buf = pdfWithSchedule.pdf.output('arraybuffer');
+		const header = new TextDecoder().decode(new Uint8Array(buf.slice(0, 8)));
+		expect(header.startsWith('%PDF-1.')).toBe(true);
+
+		const pdfFloorsOnly = compilePlanToPdf(plan, computed, {
+			sheetSize: 'tabloid',
+			scale: '1/8"=1\'',
+			includeScheduleSheet: false,
+			allLevels: true
+		});
+		expect(pdfFloorsOnly.pdf.getNumberOfPages()).toBe(2);
+
+		// 2. Multi-level stacked 3D OBJ: group names per level, valid 1-indexed faces, Y > 3.0m on Level 2
+		const obj = compilePlanToObj(plan, computed, { allLevels: true });
+		expect(obj).toContain('g Level_1_Walls');
+		expect(obj).toContain('g Level_2_Walls');
+		expect(obj).toContain('g Level_2_Floor_Slabs');
+		expect(obj).not.toContain('NaN');
+		expect(obj).not.toContain('Infinity');
+
+		const lines = obj.split('\n');
+		const vertexLines = lines.filter((l) => l.startsWith('v '));
+		const faceLines = lines.filter((l) => l.startsWith('f '));
+		expect(vertexLines.length).toBeGreaterThan(200);
+		expect(faceLines.length).toBeGreaterThan(200);
+
+		let maxY = -Infinity;
+		for (const vLine of vertexLines) {
+			const parts = vLine.trim().split(/\s+/);
+			const y = Number(parts[2]);
+			expect(Number.isFinite(y)).toBe(true);
+			if (y > maxY) maxY = y;
+		}
+		// Level 2 sits at elevation ~2.9972m with 2.7432m walls -> maxY ~5.74m (> 3.0m)
+		expect(maxY).toBeGreaterThan(5.0);
+
+		for (const fLine of faceLines) {
+			const parts = fLine.trim().split(/\s+/).slice(1);
+			expect(parts.length).toBe(3);
+			for (const p of parts) {
+				const idx = Number(p);
+				expect(Number.isInteger(idx)).toBe(true);
+				expect(idx).toBeGreaterThanOrEqual(1);
+				expect(idx).toBeLessThanOrEqual(vertexLines.length);
+			}
+		}
+
+		// 3. Multi-level CSV: per-level summary, both floors' rooms, and combined takeoff totals
+		const csv = compileTakeoffToCsv(plan, computed, { allLevels: true });
+		expect(csv).toContain('Stories / Levels,2');
+		expect(csv).toContain('LEVEL SUMMARY');
+		expect(csv).toContain('Level 1 · Ground');
+		expect(csv).toContain('Level 2 · Upper');
+		expect(csv).toContain('Living Room');
+		expect(csv).toContain('Primary Bedroom');
+		expect(csv).toContain('MATERIAL TAKEOFF ESTIMATE');
+		expect(csv).toContain('Combined includes 10% cutting waste');
+	});
 });

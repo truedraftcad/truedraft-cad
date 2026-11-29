@@ -11,6 +11,11 @@ import {
 	openingWorldGeometry,
 	wallLength
 } from '#lib/cad/geometry.js';
+import { computeAllLevels, getPlanLevels } from '#lib/cad/levels.js';
+
+export interface ObjExportOptions {
+	allLevels?: boolean;
+}
 
 function safeNum(n: number): number {
 	return Number.isFinite(n) ? n : 0;
@@ -139,6 +144,10 @@ class ObjBuilder {
 		this.lines.push(`o ${name}`);
 	}
 
+	group(name: string): void {
+		this.lines.push(`g ${name}`);
+	}
+
 	addVertex(x: number, y: number, z: number): number {
 		this.vertexCount += 1;
 		this.lines.push(`v ${fmt(x)} ${fmt(y)} ${fmt(z)}`);
@@ -256,13 +265,19 @@ interface WallOpeningSlice {
 	opening: Opening;
 }
 
-function emitWallWithCutouts(builder: ObjBuilder, wall: Wall, wallOpenings: Opening[]): void {
+function emitWallWithCutouts(
+	builder: ObjBuilder,
+	wall: Wall,
+	wallOpenings: Opening[],
+	yOffset = 0
+): void {
 	const len = wallLength(wall);
 	if (len <= 1e-4) return;
 	const ux = (wall.x2 - wall.x1) / len;
 	const uy = (wall.y2 - wall.y1) / len;
 	const halfT = Math.max(0.01, safeNum(wall.thickness) / 2);
 	const wallH = Math.max(0.1, safeNum(wall.height));
+	const y0 = safeNum(yOffset);
 
 	const ptAt = (s: number): Point2D => ({
 		x: wall.x1 + ux * s,
@@ -270,7 +285,7 @@ function emitWallWithCutouts(builder: ObjBuilder, wall: Wall, wallOpenings: Open
 	});
 
 	if (wallOpenings.length === 0) {
-		builder.addSegmentPrism(ptAt(0), ptAt(len), halfT, 0, wallH);
+		builder.addSegmentPrism(ptAt(0), ptAt(len), halfT, y0, y0 + wallH);
 		return;
 	}
 
@@ -293,7 +308,7 @@ function emitWallWithCutouts(builder: ObjBuilder, wall: Wall, wallOpenings: Open
 		const segStart = Math.max(cursor, slice.s0);
 		if (segStart > cursor + 1e-4) {
 			// Full-height solid wall segment before opening
-			builder.addSegmentPrism(ptAt(cursor), ptAt(segStart), halfT, 0, wallH);
+			builder.addSegmentPrism(ptAt(cursor), ptAt(segStart), halfT, y0, y0 + wallH);
 		}
 
 		const segEnd = Math.max(segStart, slice.s1);
@@ -303,11 +318,11 @@ function emitWallWithCutouts(builder: ObjBuilder, wall: Wall, wallOpenings: Open
 
 			// Sill segment below windows
 			if (sillH > 1e-3) {
-				builder.addSegmentPrism(ptAt(segStart), ptAt(segEnd), halfT, 0, sillH);
+				builder.addSegmentPrism(ptAt(segStart), ptAt(segEnd), halfT, y0, y0 + sillH);
 			}
 			// Header/lintel segment above doors & windows
 			if (wallH - headH > 1e-3) {
-				builder.addSegmentPrism(ptAt(segStart), ptAt(segEnd), halfT, headH, wallH);
+				builder.addSegmentPrism(ptAt(segStart), ptAt(segEnd), halfT, y0 + headH, y0 + wallH);
 			}
 		}
 
@@ -316,24 +331,58 @@ function emitWallWithCutouts(builder: ObjBuilder, wall: Wall, wallOpenings: Open
 
 	// Trailing solid wall segment
 	if (len > cursor + 1e-4) {
-		builder.addSegmentPrism(ptAt(cursor), ptAt(len), halfT, 0, wallH);
+		builder.addSegmentPrism(ptAt(cursor), ptAt(len), halfT, y0, y0 + wallH);
 	}
 }
 
-/**
- * Compile a TrueDraft FloorPlan and ComputedPlan into a watertight triangulated Wavefront 3D .OBJ mesh.
- * Coordinates are in meters, Y-up right-handed: (x, y_up, z_plan).
- */
-export function compilePlanToObj(plan: FloorPlan, computed: ComputedPlan): string {
-	const builder = new ObjBuilder();
+function emitPolygonSlabPlate(
+	builder: ObjBuilder,
+	rawPts: Point2D[],
+	yBottom: number,
+	yTop: number
+): void {
+	const { pts, tris } = triangulatePolygon(rawPts);
+	if (tris.length === 0) return;
+	const y0 = safeNum(yBottom);
+	const y1 = safeNum(yTop);
+	if (y1 - y0 <= 1e-5) {
+		const vertIds = pts.map((p) => builder.addVertex(p.x, y1, p.y));
+		for (const [a, b, c] of tris) {
+			builder.addFace(vertIds[a], vertIds[b], vertIds[c]);
+		}
+		return;
+	}
 
-	builder.comment('Exported by TrueDraft CAD — www.truedraftcad.com');
-	builder.comment(`Project: ${plan.name || 'Untitled Floor Plan'}`);
-	builder.comment('Scale: 1.0 unit = 1.0 meter (Y-up right-handed)');
-	builder.comment(
-		`Counts: ${plan.walls.length} walls, ${computed.rooms.length} rooms, ${plan.openings.length} openings, ${plan.fixtures.length} fixtures`
-	);
+	const botIds = pts.map((p) => builder.addVertex(p.x, y0, p.y));
+	const topIds = pts.map((p) => builder.addVertex(p.x, y1, p.y));
 
+	// Top (+Y)
+	for (const [a, b, c] of tris) {
+		builder.addFace(topIds[a], topIds[b], topIds[c]);
+	}
+	// Bottom (-Y)
+	for (const [a, b, c] of tris) {
+		builder.addFace(botIds[a], botIds[c], botIds[b]);
+	}
+	// Perimeter rim
+	const n = pts.length;
+	for (let i = 0; i < n; i++) {
+		const j = (i + 1) % n;
+		builder.addFace(botIds[i], botIds[j], topIds[j]);
+		builder.addFace(botIds[i], topIds[j], topIds[i]);
+	}
+}
+
+function emitLevelGeometry(
+	builder: ObjBuilder,
+	plan: FloorPlan,
+	computed: ComputedPlan,
+	yOffset: number,
+	slabThicknessM: number,
+	groupPrefix: string | null,
+	addUnderSlab = false
+): void {
+	const y0 = safeNum(yOffset);
 	const wallMap = new Map<string, Wall>();
 	for (const w of plan.walls) wallMap.set(w.id, w);
 
@@ -344,34 +393,47 @@ export function compilePlanToObj(plan: FloorPlan, computed: ComputedPlan): strin
 		openingsByWall.set(op.wallId, list);
 	}
 
-	// 1. Exterior Walls
-	builder.object('Exterior_Walls');
+	// 1. Exterior Walls & 2. Interior Walls
+	if (groupPrefix) {
+		builder.group(`${groupPrefix}_Walls`);
+	}
+	builder.object(groupPrefix ? `${groupPrefix}_Exterior_Walls` : 'Exterior_Walls');
 	for (const wall of plan.walls) {
 		if (!wall.exterior) continue;
-		emitWallWithCutouts(builder, wall, openingsByWall.get(wall.id) ?? []);
+		emitWallWithCutouts(builder, wall, openingsByWall.get(wall.id) ?? [], y0);
 	}
 
-	// 2. Interior Walls
-	builder.object('Interior_Walls');
+	builder.object(groupPrefix ? `${groupPrefix}_Interior_Walls` : 'Interior_Walls');
 	for (const wall of plan.walls) {
 		if (wall.exterior) continue;
-		emitWallWithCutouts(builder, wall, openingsByWall.get(wall.id) ?? []);
+		emitWallWithCutouts(builder, wall, openingsByWall.get(wall.id) ?? [], y0);
 	}
 
-	// 3. Floor Slabs (ear-clipping triangulation at y = 0)
-	builder.object('Floor_Slabs');
+	// 3. Floor Slabs (inter-story slab plate when yOffset > 0 in multi-level mode)
+	if (groupPrefix) {
+		builder.group(`${groupPrefix}_Floor_Slabs`);
+	}
+	builder.object(groupPrefix ? `${groupPrefix}_Floor_Slabs` : 'Floor_Slabs');
+	const useThickSlab = groupPrefix !== null && addUnderSlab && slabThicknessM > 1e-4;
 	for (const room of computed.rooms) {
 		if (room.polygon.length < 3) continue;
-		const { pts, tris } = triangulatePolygon(room.polygon);
-		if (tris.length === 0) continue;
-		const vertIds = pts.map((p) => builder.addVertex(p.x, 0, p.y));
-		for (const [a, b, c] of tris) {
-			builder.addFace(vertIds[a], vertIds[b], vertIds[c]);
+		if (useThickSlab) {
+			emitPolygonSlabPlate(builder, room.polygon, y0 - slabThicknessM, y0);
+		} else {
+			const { pts, tris } = triangulatePolygon(room.polygon);
+			if (tris.length === 0) continue;
+			const vertIds = pts.map((p) => builder.addVertex(p.x, y0, p.y));
+			for (const [a, b, c] of tris) {
+				builder.addFace(vertIds[a], vertIds[b], vertIds[c]);
+			}
 		}
 	}
 
 	// 4. Doors (door leaf slab rotated 35 deg open inside each door opening)
-	builder.object('Doors');
+	if (groupPrefix) {
+		builder.group(`${groupPrefix}_Doors`);
+	}
+	builder.object(groupPrefix ? `${groupPrefix}_Doors` : 'Doors');
 	const DOOR_OPEN_ANGLE_RAD = (35 * Math.PI) / 180;
 	const DOOR_LEAF_HALF_T = 0.022; // 44mm door slab
 
@@ -400,7 +462,7 @@ export function compilePlanToObj(plan: FloorPlan, computed: ComputedPlan): strin
 				x: hinge.x + (ux * cosA + sx * sinA) * leafLen,
 				y: hinge.y + (uy * cosA + sy * sinA) * leafLen
 			};
-			builder.addSegmentPrism(hinge, tip, DOOR_LEAF_HALF_T, sillH, sillH + doorH);
+			builder.addSegmentPrism(hinge, tip, DOOR_LEAF_HALF_T, y0 + sillH, y0 + sillH + doorH);
 		};
 
 		if (op.kind === 'door_double') {
@@ -420,7 +482,7 @@ export function compilePlanToObj(plan: FloorPlan, computed: ComputedPlan): strin
 				x: mid.x + ux * 0.04 + geom.normal.x * off,
 				y: mid.y + uy * 0.04 + geom.normal.y * off
 			};
-			builder.addSegmentPrism(p1, p2, DOOR_LEAF_HALF_T * 0.8, sillH, sillH + doorH);
+			builder.addSegmentPrism(p1, p2, DOOR_LEAF_HALF_T * 0.8, y0 + sillH, y0 + sillH + doorH);
 		} else {
 			const hinge = op.swingDir === 1 ? geom.start : geom.end;
 			const latch = op.swingDir === 1 ? geom.end : geom.start;
@@ -429,7 +491,10 @@ export function compilePlanToObj(plan: FloorPlan, computed: ComputedPlan): strin
 	}
 
 	// 5. Windows (thin glass pane centered inside each window opening)
-	builder.object('Windows');
+	if (groupPrefix) {
+		builder.group(`${groupPrefix}_Windows`);
+	}
+	builder.object(groupPrefix ? `${groupPrefix}_Windows` : 'Windows');
 	const GLASS_HALF_T = 0.01; // 20mm insulated glazing unit
 
 	for (const op of plan.openings) {
@@ -439,16 +504,62 @@ export function compilePlanToObj(plan: FloorPlan, computed: ComputedPlan): strin
 		const geom = openingWorldGeometry(wall, op);
 		const sillH = Math.max(0, safeNum(op.sillHeight));
 		const topH = Math.min(wall.height, sillH + Math.max(0.1, safeNum(op.height)));
-		builder.addSegmentPrism(geom.start, geom.end, GLASS_HALF_T, sillH, topH);
+		builder.addSegmentPrism(geom.start, geom.end, GLASS_HALF_T, y0 + sillH, y0 + topH);
 	}
 
 	// 6. Fixtures (3D oriented boxes matching width, depth, height, elevation)
-	builder.object('Fixtures');
+	if (groupPrefix) {
+		builder.group(`${groupPrefix}_Fixtures`);
+	}
+	builder.object(groupPrefix ? `${groupPrefix}_Fixtures` : 'Fixtures');
 	for (const fix of plan.fixtures) {
 		const elev = Math.max(0, safeNum(fix.elevation ?? 0));
 		const rotRad = (safeNum(fix.rotationDeg) * Math.PI) / 180;
-		builder.addBox(fix.x, elev, fix.y, fix.width, fix.height, fix.depth, rotRad);
+		builder.addBox(fix.x, y0 + elev, fix.y, fix.width, fix.height, fix.depth, rotRad);
+	}
+}
+
+/**
+ * Compile a TrueDraft FloorPlan and ComputedPlan into a watertight triangulated Wavefront 3D .OBJ mesh.
+ * Coordinates are in meters, Y-up right-handed: (x, y_up, z_plan).
+ */
+export function compilePlanToObj(
+	plan: FloorPlan,
+	computed: ComputedPlan,
+	opts?: ObjExportOptions
+): string {
+	const builder = new ObjBuilder();
+	const planLevels = getPlanLevels(plan);
+	const isMultiLevel = opts?.allLevels === true && planLevels.length > 1;
+
+	builder.comment('Exported by TrueDraft CAD — www.truedraftcad.com');
+	builder.comment(`Project: ${plan.name || 'Untitled Floor Plan'}`);
+	builder.comment('Scale: 1.0 unit = 1.0 meter (Y-up right-handed)');
+
+	if (isMultiLevel) {
+		const entries = computeAllLevels(plan);
+		builder.comment(`Multi-story stacked building: ${entries.length} levels`);
+		entries.forEach((entry, idx) => {
+			const prefix = `Level_${idx + 1}`;
+			builder.comment(
+				`${prefix}: ${entry.level.name} (elevation ${fmt(entry.level.elevationM)}m, slab ${fmt(entry.level.slabThicknessM)}m)`
+			);
+			emitLevelGeometry(
+				builder,
+				entry.floorPlan,
+				entry.computed,
+				entry.level.elevationM,
+				entry.level.slabThicknessM,
+				prefix,
+				idx > 0
+			);
+		});
+		return builder.toString();
 	}
 
+	builder.comment(
+		`Counts: ${plan.walls.length} walls, ${computed.rooms.length} rooms, ${plan.openings.length} openings, ${plan.fixtures.length} fixtures`
+	);
+	emitLevelGeometry(builder, plan, computed, 0, 0, null);
 	return builder.toString();
 }

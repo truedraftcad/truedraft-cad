@@ -20,6 +20,11 @@ import {
 	openingWorldGeometry,
 	wallLength
 } from '#lib/cad/geometry.js';
+import {
+	computeAllLevels,
+	computeCombinedBuildingTakeoff,
+	getPlanLevels
+} from '#lib/cad/levels.js';
 
 export interface PdfExportOptions {
 	watermarked?: boolean;
@@ -27,6 +32,7 @@ export interface PdfExportOptions {
 	fitToSheet?: boolean;
 	sheetSize?: SheetSize;
 	scale?: ArchitecturalScale;
+	allLevels?: boolean;
 }
 
 const DISCLAIMER_TEXT =
@@ -501,57 +507,29 @@ function drawScheduleTable(
 	return curY;
 }
 
-/**
- * Compile a TrueDraft FloorPlan and ComputedPlan into a pure-vector, true-to-scale architectural PDF.
- */
-export function compilePlanToPdf(
+function drawFloorPlanSheet(
+	pdf: jsPDF,
+	spec: SheetSpec,
 	plan: FloorPlan,
 	computed: ComputedPlan,
-	opts: PdfExportOptions = {}
-): { pdf: jsPDF; actualScaleLabel: string; scaleFitted: boolean } {
-	const sheetSize = opts.sheetSize ?? plan.sheetSize;
-	const reqScale = opts.scale ?? plan.scale;
-	const fitToSheet = opts.fitToSheet === true;
-	const includeScheduleSheet = opts.includeScheduleSheet !== false;
-	const watermarked = opts.watermarked === true;
-	const spec = SHEET_SPECS[sheetSize];
+	sheetNumber: string,
+	sheetTitle: string,
+	inPerMeter: number,
+	actualScaleLabel: string,
+	watermarked: boolean,
+	padX: number,
+	padTop: number,
+	availW: number,
+	availH: number
+): void {
 	const fs = spec.fontScale;
-
-	const pdf = new jsPDF({
-		orientation: 'landscape',
-		unit: 'in',
-		format: [spec.widthIn, spec.heightIn],
-		compress: true
-	});
-
-	// Compute viewport geometry to determine exact scale fit
-	const gap = 0.055;
-	const vpW = spec.widthIn - (spec.marginIn + gap) * 2 - spec.titleBlockW;
-	const vpH = spec.heightIn - (spec.marginIn + gap) * 2;
-	const padX = 0.68 * fs;
-	const padTop = 0.68 * fs;
-	const padBottom = 0.88 * fs;
-	const availW = Math.max(1.5, vpW - padX * 2);
-	const availH = Math.max(1.5, vpH - padTop - padBottom);
-
-	const { inPerMeter, actualScaleLabel, scaleFitted } = resolveScale(
-		reqScale,
-		fitToSheet,
-		computed.bounds.width,
-		computed.bounds.height,
-		availW,
-		availH,
-		spec.label
-	);
-
-	// ==================== SHEET 1: A1.0 — FLOOR PLAN ====================
 	const vp = drawFrameAndTitleBlock(
 		pdf,
 		spec,
 		plan,
 		computed,
-		plan.projectMeta.sheetNumber || 'A1.0',
-		'FLOOR PLAN',
+		sheetNumber,
+		sheetTitle,
 		actualScaleLabel
 	);
 
@@ -1099,6 +1077,290 @@ export function compilePlanToPdf(
 	if (watermarked) {
 		drawWatermark(pdf, vp.vpX, vp.vpY, vp.vpW, vp.vpH, fs);
 	}
+}
+
+/**
+ * Compile a TrueDraft FloorPlan and ComputedPlan into a pure-vector, true-to-scale architectural PDF.
+ */
+export function compilePlanToPdf(
+	plan: FloorPlan,
+	computed: ComputedPlan,
+	opts: PdfExportOptions = {}
+): { pdf: jsPDF; actualScaleLabel: string; scaleFitted: boolean } {
+	const sheetSize = opts.sheetSize ?? plan.sheetSize;
+	const reqScale = opts.scale ?? plan.scale;
+	const fitToSheet = opts.fitToSheet === true;
+	const includeScheduleSheet = opts.includeScheduleSheet !== false;
+	const watermarked = opts.watermarked === true;
+	const spec = SHEET_SPECS[sheetSize];
+	const fs = spec.fontScale;
+	const isImp = plan.units === 'imperial';
+
+	const pdf = new jsPDF({
+		orientation: 'landscape',
+		unit: 'in',
+		format: [spec.widthIn, spec.heightIn],
+		compress: true
+	});
+
+	// Compute viewport geometry to determine exact scale fit
+	const gap = 0.055;
+	const vpW = spec.widthIn - (spec.marginIn + gap) * 2 - spec.titleBlockW;
+	const vpH = spec.heightIn - (spec.marginIn + gap) * 2;
+	const padX = 0.68 * fs;
+	const padTop = 0.68 * fs;
+	const padBottom = 0.88 * fs;
+	const availW = Math.max(1.5, vpW - padX * 2);
+	const availH = Math.max(1.5, vpH - padTop - padBottom);
+
+	const planLevels = getPlanLevels(plan);
+	const isMultiLevel = opts.allLevels === true && planLevels.length > 1;
+
+	if (isMultiLevel) {
+		const entries = computeAllLevels(plan);
+		const maxW = Math.max(...entries.map((e) => safeNum(e.computed.bounds.width)), 0.1);
+		const maxH = Math.max(...entries.map((e) => safeNum(e.computed.bounds.height)), 0.1);
+		const { inPerMeter, actualScaleLabel, scaleFitted } = resolveScale(
+			reqScale,
+			fitToSheet,
+			maxW,
+			maxH,
+			availW,
+			availH,
+			spec.label
+		);
+
+		entries.forEach((entry, idx) => {
+			if (idx > 0) {
+				pdf.addPage([spec.widthIn, spec.heightIn], 'landscape');
+			}
+			const sheetNo = `A1.${idx + 1}`;
+			const sheetTitle = `FLOOR PLAN — ${entry.level.name.toUpperCase()}`;
+			drawFloorPlanSheet(
+				pdf,
+				spec,
+				entry.floorPlan,
+				entry.computed,
+				sheetNo,
+				sheetTitle,
+				inPerMeter,
+				actualScaleLabel,
+				watermarked,
+				padX,
+				padTop,
+				availW,
+				availH
+			);
+		});
+
+		if (includeScheduleSheet) {
+			const combined = computeCombinedBuildingTakeoff(entries);
+			const combinedComputed: ComputedPlan = {
+				...computed,
+				takeoff: {
+					...computed.takeoff,
+					totalNetAreaSqM: combined.floorAreaSqM,
+					totalGrossAreaSqM: combined.grossAreaSqM,
+					exteriorWallLengthM: combined.exteriorWallLengthM,
+					interiorWallLengthM: combined.interiorWallLengthM,
+					totalWallLengthM: combined.totalWallLengthM,
+					drywallAreaSqM: combined.drywallAreaSqM,
+					drywallSheets4x8: combined.drywallSheets4x8,
+					paintGallonsTwoCoats: combined.paintGallons2Coats,
+					baseboardLengthM: combined.baseboardLinearM,
+					flooringSqMWithWaste: combined.flooringSqMWith10PctWaste,
+					roomCount: combined.roomCount,
+					doorCount: combined.doorCount,
+					windowCount: combined.windowCount,
+					fixtureCount: combined.fixtureCount
+				}
+			};
+
+			pdf.addPage([spec.widthIn, spec.heightIn], 'landscape');
+			const vp2 = drawFrameAndTitleBlock(
+				pdf,
+				spec,
+				plan,
+				combinedComputed,
+				'A2.0',
+				'BUILDING SCHEDULES & TAKEOFF',
+				'N.T.S.'
+			);
+
+			const tPad = 0.26 * fs;
+			const colGap = 0.26 * fs;
+			const leftW = (vp2.vpW - tPad * 2 - colGap) * 0.52;
+			const rightW = vp2.vpW - tPad * 2 - colGap - leftW;
+			const leftX = vp2.vpX + tPad;
+			const rightX = leftX + leftW + colGap;
+
+			const titleY = vp2.vpY + tPad;
+			pdf.setFont('courier', 'bold');
+			pdf.setFontSize(11 * fs);
+			pdf.setTextColor(17, 20, 24);
+			pdf.text('MULTI-STORY AREA, SCHEDULES & MATERIAL TAKEOFF', leftX, titleY + 0.12 * fs);
+			pdf.setFont('helvetica', 'normal');
+			pdf.setFontSize(7 * fs);
+			pdf.setTextColor(107, 114, 128);
+			pdf.text(
+				`Project: ${plan.name || 'Untitled Project'}  ·  ${entries.length} Stories  ·  Units: ${isImp ? 'Imperial (ft / sq ft)' : 'Metric (m / m²)'}`,
+				leftX,
+				titleY + 0.28 * fs
+			);
+
+			const tablesTopY = titleY + 0.44 * fs;
+
+			// Table 1 (Left Top): Per-Level Area Breakdown
+			const levelRows: string[][] = combined.levels.map((lvl) => [
+				lvl.levelName,
+				formatLength(lvl.elevationM, plan.units),
+				`${lvl.roomCount}`,
+				formatArea(lvl.areaSqM, plan.units)
+			]);
+			levelRows.push([
+				'TOTAL BUILDING NET AREA',
+				`${entries.length} Levels`,
+				`${combined.roomCount}`,
+				formatArea(combined.floorAreaSqM, plan.units)
+			]);
+			levelRows.push([
+				'TOTAL BUILDING GROSS',
+				'Incl. Walls',
+				'—',
+				formatArea(combined.grossAreaSqM, plan.units)
+			]);
+
+			let leftCurY = drawScheduleTable(
+				pdf,
+				leftX,
+				tablesTopY,
+				leftW,
+				'1. Building Area Summary by Level',
+				['Floor Level', 'Elevation', 'Rooms', 'Net Area'],
+				[0.42, 0.2, 0.14, 0.24],
+				levelRows,
+				fs
+			);
+
+			// Table 4 (Left Bottom): Combined Construction Material Takeoff
+			leftCurY += 0.24 * fs;
+			const lenUnit = isImp ? 'LF' : 'm';
+			const areaUnit = isImp ? 'sq ft' : 'm²';
+			const fmtQtyLen = (m: number) =>
+				isImp ? `${metersToFeet(m).toFixed(1)} ${lenUnit}` : `${m.toFixed(1)} ${lenUnit}`;
+			const fmtQtyArea = (sqm: number) =>
+				isImp ? `${Math.round(sqMetersToSqFeet(sqm)).toLocaleString()} ${areaUnit}` : `${sqm.toFixed(1)} ${areaUnit}`;
+
+			const takeoffRows: string[][] = [
+				['Exterior Walls', fmtQtyLen(combined.exteriorWallLengthM), 'All levels structural framing'],
+				['Interior Partitions', fmtQtyLen(combined.interiorWallLengthM), 'All levels interior stud walls'],
+				['4×8 Drywall Sheets', `${combined.drywallSheets4x8} sheets`, 'Combined + 10% cutting waste'],
+				['Interior Paint (2 Coats)', `${combined.paintGallons2Coats} gal`, 'Est. 350 sq ft / gal per coat'],
+				['Baseboard Trim', fmtQtyLen(combined.baseboardLinearM), 'All room perimeters less doors'],
+				['Flooring Material', fmtQtyArea(combined.flooringSqMWith10PctWaste), 'Combined + 10% waste allowance']
+			];
+
+			drawScheduleTable(
+				pdf,
+				leftX,
+				leftCurY,
+				leftW,
+				'4. Combined Building Material Takeoff',
+				['Material Item', 'Estimated Qty', 'Basis / Notes'],
+				[0.34, 0.24, 0.42],
+				takeoffRows,
+				fs
+			);
+
+			// Table 2 (Right Top): Combined Door Schedule
+			const doorRows: string[][] = [];
+			for (const entry of entries) {
+				for (const d of entry.computed.takeoff.doorSchedule) {
+					doorRows.push([
+						entry.level.name.split('·')[0].trim(),
+						d.tag,
+						d.typeLabel,
+						formatLength(d.widthM, plan.units, 'fine'),
+						formatLength(d.heightM, plan.units, 'fine')
+					]);
+				}
+			}
+
+			let rightCurY = drawScheduleTable(
+				pdf,
+				rightX,
+				tablesTopY,
+				rightW,
+				'2. Combined Door Schedule',
+				['Level', 'Tag', 'Type', 'Width', 'Height'],
+				[0.18, 0.12, 0.34, 0.18, 0.18],
+				doorRows,
+				fs
+			);
+
+			// Table 3 (Right Bottom): Combined Window Schedule
+			rightCurY += 0.24 * fs;
+			const winRows: string[][] = [];
+			for (const entry of entries) {
+				for (const w of entry.computed.takeoff.windowSchedule) {
+					winRows.push([
+						entry.level.name.split('·')[0].trim(),
+						w.tag,
+						w.typeLabel,
+						formatLength(w.widthM, plan.units, 'fine'),
+						formatLength(w.heightM, plan.units, 'fine'),
+						formatLength(w.sillHeightM, plan.units, 'fine')
+					]);
+				}
+			}
+
+			drawScheduleTable(
+				pdf,
+				rightX,
+				rightCurY,
+				rightW,
+				'3. Combined Window Schedule',
+				['Level', 'Tag', 'Type', 'W', 'H', 'Sill'],
+				[0.18, 0.1, 0.27, 0.15, 0.15, 0.15],
+				winRows,
+				fs
+			);
+
+			if (watermarked) {
+				drawWatermark(pdf, vp2.vpX, vp2.vpY, vp2.vpW, vp2.vpH, fs);
+			}
+		}
+
+		return { pdf, actualScaleLabel, scaleFitted };
+	}
+
+	// ==================== SINGLE-FLOOR MODE (EXISTING BEHAVIOR) ====================
+	const { inPerMeter, actualScaleLabel, scaleFitted } = resolveScale(
+		reqScale,
+		fitToSheet,
+		computed.bounds.width,
+		computed.bounds.height,
+		availW,
+		availH,
+		spec.label
+	);
+
+	// ==================== SHEET 1: A1.0 — FLOOR PLAN ====================
+	drawFloorPlanSheet(
+		pdf,
+		spec,
+		plan,
+		computed,
+		plan.projectMeta.sheetNumber || 'A1.0',
+		'FLOOR PLAN',
+		inPerMeter,
+		actualScaleLabel,
+		watermarked,
+		padX,
+		padTop,
+		availW,
+		availH
+	);
 
 	// ==================== SHEET 2: A2.0 — AREA, SCHEDULES & MATERIAL TAKEOFF ====================
 	if (includeScheduleSheet) {

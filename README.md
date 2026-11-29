@@ -8,15 +8,16 @@
 
 ## Key Engineering Highlights
 
-- **Parametric 2D CAD Drafting Engine (`src/lib/cad/geometry.ts`, `src/lib/studio/Canvas2D.svelte`):** Wall chaining with live orthogonal/endpoint/grid snapping, exact keyboard dimension entry (`14'6"` + Enter), mitered corner joins, 76 scale-accurate US architectural & Electrical/MEP symbols, 9 starter floor plan templates (including 2-Car Garage Conversion ADU and 960 sq ft Backyard ADU), and 2-point image underlay calibration.
+- **Parametric 2D CAD Drafting Engine (`src/lib/cad/geometry.ts`, `src/lib/studio/Canvas2D.svelte`):** Wall chaining with live orthogonal/endpoint/grid snapping, exact keyboard dimension entry (`14'6"` + Enter), mitered corner joins, 76 scale-accurate US architectural & Electrical/MEP symbols, 10 starter floor plan templates (including a 1,904 sq ft 2-Story Modern House, 2-Car Garage Conversion ADU, and 960 sq ft Backyard ADU), and 2-point image underlay calibration.
+- **Multi-Story CAD & Onion-Skin Ghost Alignment (`src/lib/cad/levels.ts`):** Unlimited-feel multi-level building support (up to 6 stories + Basement below grade) with exterior-wall copying, 2D dashed reference ghosting of the floor below (walls & stair alignment), stacked 3D multi-story cutaways with structural inter-story slabs, and multi-floor area totals.
 - **AutoCAD `.DXF` Floor Plan Importer (`src/lib/cad/dxfImport.ts`):** Pure TypeScript client-side ASCII DXF (R12–R2018) parser with automatic `$INSUNITS` / span unit inference, AIA wall-layer filtering, parallel double-line wall shell collapse, endpoint snapping, collinear wall merging, and `TEXT` / `MTEXT` room label extraction.
 - **Planar Half-Edge Room Solver (`src/lib/cad/geometry.ts`):** Splits walls at T-junctions and intersections, extracts bounded minimal interior cycles automatically, computes exact shoelace sq ft / m² & perimeters, and calculates live construction material takeoffs (4×8 drywall sheets, 2-coat paint gallons, baseboard LF, flooring +10% waste, Door & Window schedules).
-- **Real-Time 3D Cutaway & Walkthrough (`src/lib/studio/Viewport3D.svelte`):** Three.js WebGL renderer with true door/window wall cutouts, procedural floor finishes, 3D furniture & MEP fixtures, doll-house cutaway mode, and eye-level WASD walkthrough.
+- **Real-Time Stacked 3D Cutaway & Walkthrough (`src/lib/studio/Viewport3D.svelte`):** Three.js WebGL renderer with true door/window wall cutouts, stacked multi-story building view with inter-story floor slabs (`All Floors` / `Current Floor` scope), procedural floor finishes, 3D furniture & fixtures, doll-house cutaway mode, and eye-level WASD walkthrough.
 - **Deterministic Architectural Compilers (`src/lib/exporters/`):**
-  - `pdf.ts` — Pure vector `jsPDF` compiler with true physical architectural scale (`1/4"=1'`, `3/16"=1'`, `1/8"=1'`, `1:50`, `1:100`) on Letter, Tabloid 11×17, and Arch D 24×36 sheets + Sheet A2.0 Schedules & Material Takeoff.
+  - `pdf.ts` — Pure vector `jsPDF` compiler with true physical architectural scale (`1/4"=1'`, `3/16"=1'`, `1/8"=1'`, `1:50`, `1:100`) on Letter, Tabloid 11×17, and Arch D 24×36 sheets, multi-sheet multi-story blueprint packets (`A1.1`, `A1.2`, … + Sheet A2.0 Combined Schedules & Material Takeoff), and custom title block metadata.
   - `dxf.ts` — AutoCAD DXF R12 (`AC1009`) writer with standard AIA layers (`A-WALL`, `A-WALL-INTR`, `A-DOOR`, `A-GLAZ`, `A-ELEC`, `A-PLMB`, `A-FURN`, `A-AREA`, `A-ANNO-DIMS`).
-  - `obj.ts` — Watertight triangulated Wavefront 3D `.OBJ` mesh exporter with real wall openings and ear-clipped floor slabs.
-  - `svg.ts` & `csv.ts` — Clean vector architectural SVG sheets and Excel-ready takeoff CSVs.
+  - `obj.ts` — Watertight triangulated Wavefront 3D `.OBJ` mesh exporter with real wall openings, ear-clipped floor slabs, and multi-story stacked level groups (`Level_1_*`, `Level_2_*`).
+  - `svg.ts` & `csv.ts` — Clean vector architectural SVG sheets and Excel-ready single-floor or combined multi-story takeoff CSVs.
 - **AI Sketch-to-CAD Trace (`src/lib/server/trace.ts`):** Vision-assisted floor plan wall extraction paired with deterministic CAD orthogonalization and endpoint clustering (supports photos, screenshots, and multi-page PDF uploads).
 
 ## Local Development
