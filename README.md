@@ -4,7 +4,11 @@
 
 **[Launch Live Studio →](https://www.truedraftcad.com/studio)** · [2-Story House Plan Maker](https://www.truedraftcad.com/two-story-house-plan-maker) · [Sketch / Photo / PDF to CAD](https://www.truedraftcad.com/sketch-to-cad) · [AutoCAD .DXF Export & Import](https://www.truedraftcad.com/floor-plan-to-dxf) · [ADU Floor Plan Maker](https://www.truedraftcad.com/adu-floor-plan-maker) · [2D Blueprint to 3D .OBJ](https://www.truedraftcad.com/blueprint-to-3d) · [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator)
 
-![TrueDraft CAD — Live 2D Floor Plan CAD and 3D WebGL Cutaway Studio](static/studio-split-3d.webp)
+![TrueDraft CAD v1.3 — Split 2D Floor Plan CAD and Stacked Multi-Story 3D WebGL Cutaway](docs/screenshots/split-2d-3d-2story.png)
+
+| Multi-Story `Ghost Below` Alignment & Live Takeoff | True-to-Scale Vector Blueprint Sheet (`1/4"=1'`) |
+| :---: | :---: |
+| ![Level 2 Upper Floor with Ghost Below Alignment and Live Material Takeoff](docs/screenshots/level2-ghost-takeoff.png) | ![True-to-Scale Architectural Blueprint Sheet A1.0 on Tabloid 11x17](docs/screenshots/blueprint-sheet-a1.png) |
 
 ## Key Engineering Highlights
 
