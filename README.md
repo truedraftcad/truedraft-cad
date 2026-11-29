@@ -2,7 +2,7 @@
 
 **Open-source browser-native 2D/3D Floor Plan CAD, AutoCAD `.DXF` Importer, Sketch-to-CAD Trace, Real-Time 3D Walkthrough, and True-to-Scale Architectural Blueprint PDF + AutoCAD DXF R12 + 3D OBJ Studio.**
 
-**[Launch Live Studio →](https://www.truedraftcad.com/studio)** · [Sketch / Photo / PDF to CAD](https://www.truedraftcad.com/sketch-to-cad) · [AutoCAD .DXF Export & Import](https://www.truedraftcad.com/floor-plan-to-dxf) · [ADU Floor Plan Maker](https://www.truedraftcad.com/adu-floor-plan-maker) · [2D Blueprint to 3D .OBJ](https://www.truedraftcad.com/blueprint-to-3d)
+**[Launch Live Studio →](https://www.truedraftcad.com/studio)** · [2-Story House Plan Maker](https://www.truedraftcad.com/two-story-house-plan-maker) · [Sketch / Photo / PDF to CAD](https://www.truedraftcad.com/sketch-to-cad) · [AutoCAD .DXF Export & Import](https://www.truedraftcad.com/floor-plan-to-dxf) · [ADU Floor Plan Maker](https://www.truedraftcad.com/adu-floor-plan-maker) · [2D Blueprint to 3D .OBJ](https://www.truedraftcad.com/blueprint-to-3d) · [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator)
 
 ![TrueDraft CAD — Live 2D Floor Plan CAD and 3D WebGL Cutaway Studio](static/studio-split-3d.webp)
 
@@ -29,6 +29,18 @@ pnpm test
 pnpm run check
 pnpm run dev
 ```
+
+## Hosted Studio & One-Time Licenses
+
+Try the full 2D/3D multi-story CAD studio free in your browser with zero signup at **[www.truedraftcad.com/studio](https://www.truedraftcad.com/studio)** (including client-side AutoCAD `.DXF` import, stacked 3D cutaway & WASD walkthrough, live material takeoff, and 1 free AI sketch trace), or self-host anytime from this repository.
+
+If you prefer zero local setup, managed AI sketch tracing, cloud project sync, and instant unwatermarked production exports (supporting open-source development), hosted licenses are **one-time with zero subscriptions** and a **14-day easy refund guarantee**:
+
+- **Single Project Pack (`$9` one-time):** Clean Scaled PDF, AutoCAD `.DXF`, 3D `.OBJ`, 4K PNG, SVG & CSV + 5 AI traces
+- **Pro Lifetime (`$29` one-time):** Unlimited projects forever, Multi-Story PDF packets & Stacked 3D `.OBJ` + 25 AI traces + commercial use
+- **Studio & Contractor (`$79` one-time):** 5 seats, 500 AI traces, custom firm branding
+
+**[Compare Hosted Licenses →](https://www.truedraftcad.com/#pricing)**
 
 ## License
 
