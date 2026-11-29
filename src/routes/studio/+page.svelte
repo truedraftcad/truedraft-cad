@@ -40,6 +40,7 @@
 	import ExportModal from '#lib/studio/ExportModal.svelte';
 	import TraceModal from '#lib/studio/TraceModal.svelte';
 	import QuickRoomModal from '#lib/studio/QuickRoomModal.svelte';
+	import DxfImportModal from '#lib/studio/DxfImportModal.svelte';
 
 	const store = studio;
 
@@ -51,6 +52,7 @@
 		let exportModalOpen = $state(false);
 		let traceModalOpen = $state(false);
 		let quickRoomModalOpen = $state(false);
+		let dxfImportModalOpen = $state(false);
 		let plansMenuOpen = $state(false);
 		let savingCloud = $state(false);
 
@@ -299,12 +301,14 @@
 				}
 			}
 
-		// Handle ?modal=trace or ?modal=quickroom
+		// Handle ?modal=trace, ?modal=quickroom, or ?modal=dxf
 		const modalParam = params.get('modal');
 		if (modalParam === 'trace') {
 			traceModalOpen = true;
 		} else if (modalParam === 'quickroom') {
 			quickRoomModalOpen = true;
+		} else if (modalParam === 'dxf') {
+			dxfImportModalOpen = true;
 		}
 
 		// Handle ?view=2d|3d|split|blueprint
@@ -735,6 +739,18 @@
 								>
 									<span>Trace Sketch or Photo</span>
 									<span class="plans-meta mono">AI CAD</span>
+								</button>
+								<button
+									type="button"
+									class="plans-item"
+									role="menuitem"
+									onclick={() => {
+										plansMenuOpen = false;
+										dxfImportModalOpen = true;
+									}}
+								>
+									<span>Import AutoCAD .DXF</span>
+									<span class="plans-meta mono">R12–2018</span>
 								</button>
 
 								<div class="plans-sep"></div>
@@ -1972,7 +1988,7 @@
 						<input
 							type="search"
 							class="lib-search"
-							placeholder="Search 66 fixtures & furniture…"
+							placeholder={`Search ${ARCHITECTURAL_SYMBOLS.length} fixtures & symbols…`}
 							bind:value={symbolSearch}
 						/>
 
@@ -2208,6 +2224,15 @@
 							</button>
 						</div>
 
+						<button
+							type="button"
+							class="btn btn-sm"
+							style="width: 100%;"
+							onclick={() => (dxfImportModalOpen = true)}
+						>
+							Import AutoCAD .DXF
+						</button>
+
 						<a href="/account" class="account-card">
 							<div>
 								<div class="acc-title">
@@ -2255,6 +2280,17 @@
 	onClose={() => (quickRoomModalOpen = false)}
 	onGenerated={async () => {
 		if (store.viewMode === 'blueprint') store.viewMode = '2d';
+		await tick();
+		canvas2dRef?.fitToPlan();
+	}}
+/>
+
+<DxfImportModal
+	{store}
+	open={dxfImportModalOpen}
+	onClose={() => (dxfImportModalOpen = false)}
+	onImported={async () => {
+		store.viewMode = '2d';
 		await tick();
 		canvas2dRef?.fitToPlan();
 	}}

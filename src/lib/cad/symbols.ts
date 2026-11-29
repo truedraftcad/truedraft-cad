@@ -9,7 +9,8 @@ export const SYMBOL_CATEGORIES: SymbolCategory[] = [
 	'Bedroom',
 	'Dining & Office',
 	'Structural & Stairs',
-	'Garage & Outdoor'
+	'Garage & Outdoor',
+	'Electrical & MEP'
 ];
 
 // --- 2D Canvas Drawing Helpers (local space centered at 0,0, -w/2..w/2 x -d/2..d/2) ---
@@ -1449,6 +1450,270 @@ export const ARCHITECTURAL_SYMBOLS: ArchitecturalSymbol[] = [
 		draw2d: (ctx, w, d) => drawPlant(ctx, w, d, true),
 		svgPath:
 			'<circle cx="50" cy="50" r="42" fill="none"/><circle cx="50" cy="50" r="6" fill="none"/><line x1="50" y1="14" x2="50" y2="44"/><line x1="50" y1="56" x2="50" y2="86"/><line x1="14" y1="50" x2="44" y2="50"/><line x1="56" y1="50" x2="86" y2="50"/><line x1="24" y1="24" x2="46" y2="46"/><line x1="54" y1="54" x2="76" y2="76"/><line x1="76" y1="24" x2="54" y2="46"/><line x1="46" y1="54" x2="24" y2="76"/>'
+	},
+
+	// ======================== ELECTRICAL & MEP (10) ========================
+	{
+		id: 'elec_duplex_outlet',
+		name: 'Duplex Outlet (120V)',
+		category: 'Electrical & MEP',
+		defaultWidth: 6 * IN,
+		defaultDepth: 6 * IN,
+		defaultHeight: 5 * IN,
+		defaultElevation: 16 * IN,
+		color3d: '#f8fafc',
+		meshKind: 'box',
+		draw2d: (ctx, w, d) => {
+			const r = Math.min(w, d) * 0.28;
+			drawCircle(ctx, 0, 0, r);
+			// Two parallel ANSI duplex receptacle prongs extending from circle
+			drawLine(ctx, -r * 0.42, -r * 1.45, -r * 0.42, r * 1.45);
+			drawLine(ctx, r * 0.42, -r * 1.45, r * 0.42, r * 1.45);
+		},
+		svgPath:
+			'<circle cx="50" cy="50" r="24" fill="none"/><line x1="40" y1="16" x2="40" y2="84"/><line x1="60" y1="16" x2="60" y2="84"/>'
+	},
+	{
+		id: 'elec_gfci_outlet',
+		name: 'GFCI Outlet',
+		category: 'Electrical & MEP',
+		defaultWidth: 7 * IN,
+		defaultDepth: 6 * IN,
+		defaultHeight: 5 * IN,
+		defaultElevation: 42 * IN,
+		color3d: '#f8fafc',
+		meshKind: 'box',
+		draw2d: (ctx, w, d) => {
+			const r = Math.min(w, d) * 0.25;
+			const cx = -w * 0.14;
+			drawCircle(ctx, cx, 0, r);
+			drawLine(ctx, cx - r * 0.42, -r * 1.4, cx - r * 0.42, r * 1.4);
+			drawLine(ctx, cx + r * 0.42, -r * 1.4, cx + r * 0.42, r * 1.4);
+			// Crisp vector 'G' mark to the right
+			const gx = w * 0.26;
+			const gr = r * 0.65;
+			ctx.beginPath();
+			ctx.arc(gx, 0, gr, -Math.PI * 0.25, Math.PI * 1.85, true);
+			ctx.lineTo(gx + gr, 0);
+			ctx.lineTo(gx + gr * 0.15, 0);
+			ctx.stroke();
+		},
+		svgPath:
+			'<circle cx="38" cy="50" r="20" fill="none"/><line x1="30" y1="22" x2="30" y2="78"/><line x1="46" y1="22" x2="46" y2="78"/><path d="M84 40 A13 13 0 1 0 86 52 H74" fill="none"/>'
+	},
+	{
+		id: 'elec_switch',
+		name: 'Wall Light Switch',
+		category: 'Electrical & MEP',
+		defaultWidth: 6 * IN,
+		defaultDepth: 6 * IN,
+		defaultHeight: 5 * IN,
+		defaultElevation: 44 * IN,
+		color3d: '#f8fafc',
+		meshKind: 'box',
+		draw2d: (ctx, w, d) => {
+			const s = Math.min(w, d) * 0.36;
+			// Architectural 'S' switch symbol
+			ctx.beginPath();
+			ctx.moveTo(s * 0.55, -s * 0.65);
+			ctx.bezierCurveTo(s * 0.55, -s * 1.1, -s * 0.6, -s * 1.05, -s * 0.55, -s * 0.42);
+			ctx.bezierCurveTo(-s * 0.5, 0.05 * s, s * 0.55, -0.05 * s, s * 0.55, s * 0.45);
+			ctx.bezierCurveTo(s * 0.55, s * 1.05, -s * 0.55, s * 1.1, -s * 0.6, s * 0.62);
+			ctx.stroke();
+			// Subtle vertical stem accent
+			drawLine(ctx, 0, -s * 1.05, 0, s * 1.05);
+		},
+		svgPath:
+			'<path d="M68 28 C68 14 32 14 32 34 C32 52 68 48 68 68 C68 86 32 86 32 72" fill="none"/><line x1="50" y1="12" x2="50" y2="88"/>'
+	},
+	{
+		id: 'elec_recessed_light',
+		name: 'Recessed Can Light',
+		category: 'Electrical & MEP',
+		defaultWidth: 8 * IN,
+		defaultDepth: 8 * IN,
+		defaultHeight: 2 * IN,
+		defaultElevation: 2.7,
+		color3d: '#fef08a',
+		meshKind: 'column',
+		draw2d: (ctx, w, d) => {
+			const r = Math.min(w, d) * 0.44;
+			drawCircle(ctx, 0, 0, r);
+			drawCircle(ctx, 0, 0, r * 0.62);
+			drawLine(ctx, -r, 0, r, 0);
+			drawLine(ctx, 0, -r, 0, r);
+		},
+		svgPath:
+			'<circle cx="50" cy="50" r="38" fill="none"/><circle cx="50" cy="50" r="22" fill="none"/><line x1="12" y1="50" x2="88" y2="50"/><line x1="50" y1="12" x2="50" y2="88"/>'
+	},
+	{
+		id: 'elec_ceiling_fan',
+		name: 'Ceiling Fan (52")',
+		category: 'Electrical & MEP',
+		defaultWidth: 52 * IN,
+		defaultDepth: 52 * IN,
+		defaultHeight: 12 * IN,
+		defaultElevation: 2.5,
+		color3d: '#cbd5e1',
+		meshKind: 'column',
+		draw2d: (ctx, w, d) => {
+			const r = Math.min(w, d) * 0.46;
+			const hub = r * 0.18;
+			drawCircle(ctx, 0, 0, hub);
+			// 4 swept blades
+			for (let i = 0; i < 4; i++) {
+				const a = (i * Math.PI) / 2 + Math.PI / 4;
+				const ca = Math.cos(a);
+				const sa = Math.sin(a);
+				const px = -sa;
+				const py = ca;
+				const bw = r * 0.14;
+				ctx.beginPath();
+				ctx.moveTo(ca * hub + px * bw * 0.45, sa * hub + py * bw * 0.45);
+				ctx.lineTo(ca * r + px * bw, sa * r + py * bw);
+				ctx.lineTo(ca * r - px * bw, sa * r - py * bw);
+				ctx.lineTo(ca * hub - px * bw * 0.45, sa * hub - py * bw * 0.45);
+				ctx.closePath();
+				ctx.stroke();
+			}
+		},
+		svgPath:
+			'<circle cx="50" cy="50" r="9" fill="none"/><path d="M56 44 L82 14 L90 22 L56 48 Z" fill="none"/><path d="M56 56 L86 82 L78 90 L52 56 Z" fill="none"/><path d="M44 56 L18 86 L10 78 L44 52 Z" fill="none"/><path d="M44 44 L14 18 L22 10 L48 44 Z" fill="none"/>'
+	},
+	{
+		id: 'elec_smoke_detector',
+		name: 'Smoke / CO Detector',
+		category: 'Electrical & MEP',
+		defaultWidth: 8 * IN,
+		defaultDepth: 8 * IN,
+		defaultHeight: 2 * IN,
+		defaultElevation: 2.7,
+		color3d: '#f8fafc',
+		meshKind: 'column',
+		draw2d: (ctx, w, d) => {
+			const r = Math.min(w, d) * 0.44;
+			drawCircle(ctx, 0, 0, r);
+			// Crisp vector 'S' on left half
+			const h = r * 0.42;
+			const sx = -r * 0.3;
+			ctx.beginPath();
+			ctx.moveTo(sx + h * 0.45, -h * 0.65);
+			ctx.lineTo(sx - h * 0.35, -h * 0.65);
+			ctx.lineTo(sx - h * 0.35, 0);
+			ctx.lineTo(sx + h * 0.45, 0);
+			ctx.lineTo(sx + h * 0.45, h * 0.65);
+			ctx.lineTo(sx - h * 0.45, h * 0.65);
+			ctx.stroke();
+			// Crisp vector 'D' on right half
+			const dx = r * 0.14;
+			ctx.beginPath();
+			ctx.moveTo(dx, -h * 0.65);
+			ctx.lineTo(dx, h * 0.65);
+			ctx.lineTo(dx + h * 0.42, h * 0.65);
+			ctx.arc(dx + h * 0.42, 0, h * 0.65, Math.PI / 2, -Math.PI / 2, true);
+			ctx.closePath();
+			ctx.stroke();
+		},
+		svgPath:
+			'<circle cx="50" cy="50" r="38" fill="none"/><path d="M44 38 H32 V50 H44 V62 H30" fill="none"/><path d="M54 38 V62 H62 A12 12 0 0 0 62 38 Z" fill="none"/>'
+	},
+	{
+		id: 'elec_panel_200a',
+		name: '200A Breaker Panel',
+		category: 'Electrical & MEP',
+		defaultWidth: 16 * IN,
+		defaultDepth: 6 * IN,
+		defaultHeight: 36 * IN,
+		defaultElevation: 48 * IN,
+		color3d: '#64748b',
+		meshKind: 'box',
+		draw2d: (ctx, w, d) => {
+			ctx.strokeRect(-w / 2, -d / 2, w, d);
+			// Diagonal ANSI panelboard division + hatch lines in one half
+			drawLine(ctx, -w / 2, -d / 2, w / 2, d / 2);
+			for (let i = 1; i <= 5; i++) {
+				const t = i / 6;
+				const x = -w / 2 + w * t;
+				const yDiag = -d / 2 + d * t;
+				drawLine(ctx, x, yDiag, x, d / 2);
+			}
+		},
+		svgPath:
+			'<rect x="8" y="30" width="84" height="40" fill="none"/><line x1="8" y1="30" x2="92" y2="70"/><line x1="22" y1="37" x2="22" y2="70"/><line x1="36" y1="43" x2="36" y2="70"/><line x1="50" y1="50" x2="50" y2="70"/><line x1="64" y1="57" x2="64" y2="70"/><line x1="78" y1="63" x2="78" y2="70"/>'
+	},
+	{
+		id: 'mep_water_heater',
+		name: 'Water Heater (22")',
+		category: 'Electrical & MEP',
+		defaultWidth: 22 * IN,
+		defaultDepth: 22 * IN,
+		defaultHeight: 60 * IN,
+		color3d: '#94a3b8',
+		meshKind: 'column',
+		draw2d: (ctx, w, d) => {
+			const r = Math.min(w, d) * 0.46;
+			drawCircle(ctx, 0, 0, r);
+			drawCircle(ctx, 0, 0, r * 0.8);
+			// Vector 'W' on left
+			const h = r * 0.34;
+			ctx.beginPath();
+			ctx.moveTo(-r * 0.56, -h);
+			ctx.lineTo(-r * 0.42, h);
+			ctx.lineTo(-r * 0.28, -h * 0.2);
+			ctx.lineTo(-r * 0.14, h);
+			ctx.lineTo(0, -h);
+			ctx.stroke();
+			// Vector 'H' on right
+			drawLine(ctx, r * 0.14, -h, r * 0.14, h);
+			drawLine(ctx, r * 0.52, -h, r * 0.52, h);
+			drawLine(ctx, r * 0.14, 0, r * 0.52, 0);
+		},
+		svgPath:
+			'<circle cx="50" cy="50" r="40" fill="none"/><circle cx="50" cy="50" r="32" fill="none"/><polyline points="24,38 30,62 37,46 44,62 50,38" fill="none"/><line x1="58" y1="38" x2="58" y2="62"/><line x1="74" y1="38" x2="74" y2="62"/><line x1="58" y1="50" x2="74" y2="50"/>'
+	},
+	{
+		id: 'mep_minisplit',
+		name: 'Mini-Split AC Unit',
+		category: 'Electrical & MEP',
+		defaultWidth: 36 * IN,
+		defaultDepth: 10 * IN,
+		defaultHeight: 12 * IN,
+		defaultElevation: 2.2,
+		color3d: '#f1f5f9',
+		meshKind: 'box',
+		draw2d: (ctx, w, d) => {
+			roundedRect(ctx, -w / 2, -d / 2, w, d, Math.min(w, d) * 0.12);
+			// Supply louver lines
+			drawLine(ctx, -w * 0.42, d * 0.12, w * 0.42, d * 0.12);
+			drawLine(ctx, -w * 0.42, d * 0.3, w * 0.42, d * 0.3);
+			// Airflow directional ticks
+			for (let i = -2; i <= 2; i++) {
+				const x = i * w * 0.16;
+				drawLine(ctx, x, -d * 0.25, x, -d * 0.05);
+			}
+		},
+		svgPath:
+			'<rect x="6" y="30" width="88" height="40" rx="5" fill="none"/><line x1="14" y1="54" x2="86" y2="54"/><line x1="14" y1="62" x2="86" y2="62"/><line x1="22" y1="38" x2="22" y2="46"/><line x1="36" y1="38" x2="36" y2="46"/><line x1="50" y1="38" x2="50" y2="46"/><line x1="64" y1="38" x2="64" y2="46"/><line x1="78" y1="38" x2="78" y2="46"/>'
+	},
+	{
+		id: 'mep_floor_drain',
+		name: 'Floor Drain',
+		category: 'Electrical & MEP',
+		defaultWidth: 8 * IN,
+		defaultDepth: 8 * IN,
+		defaultHeight: 1 * IN,
+		color3d: '#64748b',
+		meshKind: 'box',
+		draw2d: (ctx, w, d) => {
+			const s = Math.min(w, d) * 0.44;
+			ctx.strokeRect(-s, -s, s * 2, s * 2);
+			drawCircle(ctx, 0, 0, s * 0.72);
+			// Grate FD cross
+			drawLine(ctx, -s * 0.72, -s * 0.72, s * 0.72, s * 0.72);
+			drawLine(ctx, s * 0.72, -s * 0.72, -s * 0.72, s * 0.72);
+		},
+		svgPath:
+			'<rect x="14" y="14" width="72" height="72" fill="none"/><circle cx="50" cy="50" r="26" fill="none"/><line x1="28" y1="28" x2="72" y2="72"/><line x1="72" y1="28" x2="28" y2="72"/>'
 	}
 ];
 

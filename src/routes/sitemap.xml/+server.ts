@@ -1,6 +1,17 @@
 import type { RequestHandler } from './$types';
 
-const ROUTES = ['/', '/studio', '/open-source', '/refunds', '/account', '/legal'];
+const ROUTES = [
+	'/',
+	'/studio',
+	'/sketch-to-cad',
+	'/floor-plan-to-dxf',
+	'/adu-floor-plan-maker',
+	'/blueprint-to-3d',
+	'/open-source',
+	'/refunds',
+	'/account',
+	'/legal'
+];
 
 export const GET: RequestHandler = () => {
 	const urls = ROUTES.map(

@@ -233,6 +233,8 @@ describe('STARTER_TEMPLATES end-to-end verification', () => {
 		'kitchen-remodel': 4,
 		'primary-bath': 4,
 		'backyard-adu': 4,
+		'garage-conversion-adu': 2,
+		'adu-2br-960': 6,
 		'ranch-3br': 9,
 		'studio-office': 5,
 		'living-room': 1

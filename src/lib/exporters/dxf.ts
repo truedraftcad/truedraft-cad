@@ -31,6 +31,8 @@ const AIA_LAYERS: DxfLayerDef[] = [
 	{ name: 'A-DOOR', color: 30, ltype: 'CONTINUOUS' },
 	{ name: 'A-GLAZ', color: 5, ltype: 'CONTINUOUS' },
 	{ name: 'A-FURN', color: 9, ltype: 'CONTINUOUS' },
+	{ name: 'A-ELEC', color: 2, ltype: 'CONTINUOUS' },
+	{ name: 'A-PLMB', color: 4, ltype: 'CONTINUOUS' },
 	{ name: 'A-AREA', color: 3, ltype: 'CONTINUOUS' },
 	{ name: 'A-ANNO-DIMS', color: 1, ltype: 'CONTINUOUS' },
 	{ name: 'A-ANNO-TEXT', color: 7, ltype: 'CONTINUOUS' }
@@ -617,8 +619,13 @@ export function compilePlanToDxf(plan: FloorPlan, computed: ComputedPlan): strin
 		}
 	}
 
-	// 3. Fixtures (A-FURN)
+	// 3. Fixtures (A-FURN / A-ELEC / A-PLMB)
 	for (const fix of plan.fixtures) {
+		const layer = fix.symbolId.startsWith('elec_')
+			? 'A-ELEC'
+			: fix.symbolId.startsWith('mep_') || fix.symbolId === 'water_heater'
+				? 'A-PLMB'
+				: 'A-FURN';
 		const rad = (safeNum(fix.rotationDeg) * Math.PI) / 180;
 		const cos = Math.cos(rad);
 		const sin = Math.sin(rad);
@@ -631,11 +638,11 @@ export function compilePlanToDxf(plan: FloorPlan, computed: ComputedPlan): strin
 		});
 
 		const corners = [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
-		emitClosedPolyline('A-FURN', corners);
+		emitClosedPolyline(layer, corners);
 
 		const sym = getSymbolById(fix.symbolId);
 		const label = fix.label || sym?.name || fix.symbolId;
-		emitText('A-FURN', fix.x, fix.y, Math.min(0.12, Math.max(0.06, Math.min(hw, hd) * 0.45)), label, -fix.rotationDeg, true);
+		emitText(layer, fix.x, fix.y, Math.min(0.12, Math.max(0.06, Math.min(hw, hd) * 0.45)), label, -fix.rotationDeg, true);
 	}
 
 	// 4. Detected rooms (A-AREA)

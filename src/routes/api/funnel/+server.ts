@@ -33,8 +33,9 @@ const ALLOWED_EVENTS = new Set([
 		'view_3d_toggle',
 		'view_blueprint_toggle',
 		'quick_room_open',
+		'dxf_import',
 		'refund_request'
-]);
+	]);
 
 interface FunnelBody {
 	sessionId?: unknown;

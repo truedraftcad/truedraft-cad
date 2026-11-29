@@ -678,6 +678,161 @@ function buildLivingRoom(): FloorPlan {
 	return plan;
 }
 
+// ======================== TEMPLATE 8: 2-CAR GARAGE CONVERSION ADU ========================
+
+function buildGarageConversionADU(): FloorPlan {
+	const plan = createBlankPlan('2-Car Garage Conversion ADU');
+	plan.id = 'tpl_garage_conversion_adu';
+	plan.projectMeta.sheetNumber = 'A1.8';
+	plan.projectMeta.notes = '2-Car Garage Conversion ADU (20ft x 22ft, approx. 440 sq ft) with full bath & galley kitchen.';
+
+	plan.walls = [
+		// Exterior 20' x 22' garage shell
+		makeWall('w_ext_n', 0, 0, 20, 0, true),
+		makeWall('w_ext_e', 20, 0, 20, 22, true),
+		makeWall('w_ext_s', 20, 22, 0, 22, true),
+		makeWall('w_ext_w', 0, 22, 0, 0, true),
+		// Interior full bath (6' x 9' in NW corner) + shared plumbing wall
+		makeWall('w_int_bath_e', 6, 0, 6, 9, false),
+		makeWall('w_int_bath_s', 0, 9, 6, 9, false)
+	];
+
+	plan.openings = [
+		// Entry door & 2 front windows replacing garage opening on south wall
+		makeOpening('op_d1', 'w_ext_s', 'door_single', 0.16, 3.0, { tag: 'D1' }),
+		makeOpening('op_d2', 'w_int_bath_e', 'door_single', 0.74, 2.5, { tag: 'D2' }),
+		makeOpening('op_w1', 'w_ext_s', 'window_double', 0.48, 4.0, { tag: 'W1' }),
+		makeOpening('op_w2', 'w_ext_s', 'window_double', 0.78, 4.0, { tag: 'W2' }),
+		makeOpening('op_w3', 'w_ext_e', 'window_double', 0.55, 4.0, { tag: 'W3' })
+	];
+
+	plan.fixtures = [
+		// Full Bath (6' x 9')
+		makeFixture('fx_tub', 'bathtub_60', 3.0, 1.5, 0),
+		makeFixture('fx_wc', 'toilet', 1.3, 4.8, 90),
+		makeFixture('fx_van', 'vanity_single_36', 3.2, 7.8, 180),
+		// Galley Kitchen along plumbing wall & north wall
+		makeFixture('fx_ksink', 'kitchen_sink_single', 7.3, 2.8, 270),
+		makeFixture('fx_kcab1', 'cabinet_base_36', 7.3, 5.6, 270),
+		makeFixture('fx_krange', 'range_30', 11.5, 1.4, 0),
+		makeFixture('fx_kcab2', 'cabinet_base_36', 14.5, 1.3, 0),
+		makeFixture('fx_kfridge', 'fridge_30', 17.8, 1.6, 0),
+		makeFixture('fx_dining', 'dining_table_round', 14.5, 6.2, 0),
+		// Open Studio Living / Sleeping Zone
+		makeFixture('fx_bed', 'bed_queen', 4.5, 16.0, 90),
+		makeFixture('fx_ns', 'nightstand', 1.5, 12.2, 90),
+		makeFixture('fx_sofa', 'sofa_3seat', 16.5, 14.5, 270),
+		makeFixture('fx_ct', 'coffee_table', 13.2, 14.5, 90),
+		makeFixture('fx_desk', 'desk_60', 10.5, 20.4, 180),
+		makeFixture('fx_ochair', 'office_chair', 10.5, 18.2, 0)
+	];
+
+	plan.rooms = [
+		makeRoom('bath', 3.0, 4.5, 'Full Bath', 'tile'),
+		makeRoom('studio', 12.0, 13.0, 'Studio Living & Kitchen', 'hardwood')
+	];
+
+	plan.dimensions = [
+		makeDim('dim_n', 0, 0, 20, 0, -2.0),
+		makeDim('dim_w', 0, 22, 0, 0, -2.0)
+	];
+
+	return plan;
+}
+
+// ======================== TEMPLATE 9: 2-BEDROOM BACKYARD ADU (960 SQ FT) ========================
+
+function buildAdu2BR960(): FloorPlan {
+	const plan = createBlankPlan('2-Bedroom Backyard ADU');
+	plan.id = 'tpl_adu_2br_960';
+	plan.projectMeta.sheetNumber = 'A1.9';
+	plan.projectMeta.notes = '2-Bedroom Detached Backyard ADU (32ft x 30ft, approx. 960 sq ft) with central living core & split bedrooms.';
+
+	plan.walls = [
+		// Exterior perimeter (32' x 30')
+		makeWall('w_ext_n', 0, 0, 32, 0, true),
+		makeWall('w_ext_e', 32, 0, 32, 30, true),
+		makeWall('w_ext_s', 32, 30, 0, 30, true),
+		makeWall('w_ext_w', 0, 30, 0, 0, true),
+		// Left wing: Primary Bedroom (11' x 14'), Walk-In Closet (11' x 4'), Full Bath (9' x 8')
+		makeWall('w_int_pb_e', 11, 0, 11, 18, false),
+		makeWall('w_int_pb_s', 0, 14, 11, 14, false),
+		makeWall('w_int_cl_s', 0, 18, 11, 18, false),
+		makeWall('w_int_bath_n', 0, 22, 9, 22, false),
+		makeWall('w_int_bath_e', 9, 22, 9, 30, false),
+		// Right wing: Bedroom 2 (11' x 12'), Laundry / Utility Alcove (9' x 6'), Entry
+		makeWall('w_int_b2_w', 21, 0, 21, 12, false),
+		makeWall('w_int_b2_s', 21, 12, 32, 12, false),
+		makeWall('w_int_lau_n', 23, 18, 32, 18, false),
+		makeWall('w_int_lau_w', 23, 18, 23, 24, false),
+		makeWall('w_int_lau_s', 23, 24, 32, 24, false)
+	];
+
+	plan.openings = [
+		// Patio slider & front entry
+		makeOpening('op_d1', 'w_ext_n', 'door_sliding', 0.5, 6.0, { tag: 'D1' }),
+		makeOpening('op_d2', 'w_ext_s', 'door_single', 0.15, 3.0, { tag: 'D2' }),
+		// Interior doors
+		makeOpening('op_d3', 'w_int_pb_e', 'door_single', 0.65, 2.67, { tag: 'D3' }),
+		makeOpening('op_d4', 'w_int_pb_s', 'door_bifold', 0.5, 5.0, { tag: 'D4' }),
+		makeOpening('op_d5', 'w_int_bath_e', 'door_single', 0.3, 2.5, { tag: 'D5' }),
+		makeOpening('op_d6', 'w_int_b2_w', 'door_single', 0.78, 2.67, { tag: 'D6' }),
+		makeOpening('op_d7', 'w_int_lau_w', 'door_bifold', 0.5, 4.0, { tag: 'D7' }),
+		// Exterior windows
+		makeOpening('op_w1', 'w_ext_n', 'window_double', 0.17, 4.0, { tag: 'W1' }),
+		makeOpening('op_w2', 'w_ext_n', 'window_double', 0.83, 4.0, { tag: 'W2' }),
+		makeOpening('op_w3', 'w_ext_w', 'window_double', 0.77, 4.0, { tag: 'W3' }),
+		makeOpening('op_w4', 'w_ext_e', 'window_double', 0.2, 4.0, { tag: 'W4' }),
+		makeOpening('op_w5', 'w_ext_s', 'window_picture', 0.5, 5.0, { tag: 'W5' })
+	];
+
+	plan.fixtures = [
+		// Central Kitchen / Living / Dining Core
+		makeFixture('fx_fridge', 'fridge_30', 12.6, 5.5, 270),
+		makeFixture('fx_ksink', 'kitchen_sink_double', 12.4, 8.8, 270),
+		makeFixture('fx_krange', 'range_30', 12.5, 11.8, 270),
+		makeFixture('fx_island', 'island_6ft', 16.5, 8.8, 90),
+		makeFixture('fx_dining', 'dining_table_6', 16.0, 16.5, 0),
+		makeFixture('fx_sofa', 'sofa_3seat', 16.0, 23.5, 0),
+		makeFixture('fx_ct', 'coffee_table', 16.0, 26.2, 0),
+		makeFixture('fx_media', 'media_console', 16.0, 28.8, 180),
+		// Primary Bedroom
+		makeFixture('fx_bed1', 'bed_queen', 4.5, 6.5, 90),
+		makeFixture('fx_ns1', 'nightstand', 1.5, 3.0, 90),
+		makeFixture('fx_ns2', 'nightstand', 1.5, 10.0, 90),
+		makeFixture('fx_dresser', 'dresser_6drawer', 9.6, 4.5, 270),
+		// Full Bath
+		makeFixture('fx_tub', 'bathtub_60', 3.0, 28.5, 180),
+		makeFixture('fx_van', 'vanity_single_36', 4.0, 23.3, 0),
+		makeFixture('fx_wc', 'toilet', 7.3, 28.0, 180),
+		// Bedroom 2
+		makeFixture('fx_bed2', 'bed_full', 27.5, 5.5, 270),
+		makeFixture('fx_ns3', 'nightstand', 30.5, 2.2, 270),
+		makeFixture('fx_desk', 'desk_60', 25.0, 10.6, 180),
+		// Laundry & Utility Alcove
+		makeFixture('fx_wash', 'washer', 26.0, 19.6, 0),
+		makeFixture('fx_dry', 'dryer', 28.8, 19.6, 0),
+		makeFixture('fx_wh', 'mep_water_heater', 30.6, 22.5, 0),
+		makeFixture('fx_panel', 'elec_panel_200a', 31.3, 19.5, 270)
+	];
+
+	plan.rooms = [
+		makeRoom('core', 16.0, 20.0, 'Kitchen / Living / Dining', 'hardwood'),
+		makeRoom('primary_bed', 5.5, 7.0, 'Primary Bedroom', 'carpet'),
+		makeRoom('primary_closet', 5.5, 16.0, 'Walk-In Closet', 'carpet'),
+		makeRoom('full_bath', 4.5, 26.0, 'Full Bath', 'tile'),
+		makeRoom('bed2', 26.5, 6.0, 'Bedroom 2', 'carpet'),
+		makeRoom('laundry', 27.5, 21.0, 'Laundry & Utility', 'tile')
+	];
+
+	plan.dimensions = [
+		makeDim('dim_n', 0, 0, 32, 0, -2.5),
+		makeDim('dim_w', 0, 30, 0, 0, -2.5)
+	];
+
+	return plan;
+}
+
 export const STARTER_TEMPLATES: Array<{
 	id: string;
 	name: string;
@@ -717,6 +872,22 @@ export const STARTER_TEMPLATES: Array<{
 		approxSqFt: 540,
 		category: 'ADU',
 		build: buildBackyardADU
+	},
+	{
+		id: 'garage-conversion-adu',
+		name: '2-Car Garage Conversion ADU',
+		subtitle: '20ft x 22ft studio ADU with full bath, galley kitchen & front windows',
+		approxSqFt: 440,
+		category: 'ADU',
+		build: buildGarageConversionADU
+	},
+	{
+		id: 'adu-2br-960',
+		name: '2-Bedroom Backyard ADU',
+		subtitle: '32ft x 30ft detached 2BR ADU with central living core, bath & laundry',
+		approxSqFt: 960,
+		category: 'ADU',
+		build: buildAdu2BR960
 	},
 	{
 		id: 'ranch-3br',

@@ -238,7 +238,8 @@ export type SymbolCategory =
 	| 'Bedroom'
 	| 'Dining & Office'
 	| 'Structural & Stairs'
-	| 'Garage & Outdoor';
+	| 'Garage & Outdoor'
+	| 'Electrical & MEP';
 
 export interface ArchitecturalSymbol {
 	id: string;

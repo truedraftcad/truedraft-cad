@@ -12,13 +12,21 @@
 				</p>
 			</div>
 
-			<div class="td-footer-col">
-				<div class="td-footer-head">Product</div>
-				<a href="/studio">Open CAD Studio</a>
-				<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
-				<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
-				<a href="/#pricing">One-Time Pricing</a>
-			</div>
+				<div class="td-footer-col">
+					<div class="td-footer-head">Product</div>
+					<a href="/studio">Open CAD Studio</a>
+					<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
+					<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
+					<a href="/#pricing">One-Time Pricing</a>
+				</div>
+
+				<div class="td-footer-col">
+					<div class="td-footer-head">Workflows</div>
+					<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
+					<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
+					<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
+					<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+				</div>
 
 			<div class="td-footer-col">
 				<div class="td-footer-head">Transparency</div>
@@ -60,8 +68,8 @@
 
 	.td-footer-grid {
 		display: grid;
-		grid-template-columns: 2fr 1fr 1fr 1fr;
-		gap: 32px;
+		grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+		gap: 28px;
 		padding-bottom: 32px;
 		border-bottom: 1px solid var(--td-line);
 	}
@@ -127,7 +135,7 @@
 		color: var(--td-ink-muted);
 	}
 
-	@media (max-width: 820px) {
+	@media (max-width: 960px) {
 		.td-footer-grid {
 			grid-template-columns: 1fr 1fr;
 		}
