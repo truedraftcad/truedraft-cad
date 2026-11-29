@@ -21,11 +21,11 @@
 	}
 
 	const DEFAULT_QUICK_LINKS = [
+		{ label: '2-Story Modern House', href: '/studio?template=two-story-house-1840' },
 		{ label: '2-Bed Craftsman', href: '/studio?template=craftsman-2br' },
-		{ label: 'Living Room', href: '/studio?template=living-room' },
+		{ label: 'Garage Conversion ADU', href: '/studio?template=garage-conversion-adu' },
 		{ label: 'Kitchen Remodel', href: '/studio?template=kitchen-remodel' },
-		{ label: 'Primary Bath', href: '/studio?template=primary-bath' },
-		{ label: 'Backyard ADU', href: '/studio?template=backyard-adu' }
+		{ label: 'Primary Bath', href: '/studio?template=primary-bath' }
 	];
 
 	const HERO_VARIANTS: Record<string, HeroVariant> = {
@@ -67,7 +67,7 @@
 		room_planner: {
 			headlineLines: ['Arrange rooms in 2D.', 'Walk through in 3D.'],
 			subcopy:
-				'Lay out living rooms, dining spaces, kitchens, and bedrooms with 60+ scaled architectural fixtures and furniture blocks. Switch to live 3D walkthrough anytime and export clean scaled sheets with a one-time license.',
+				'Lay out living rooms, dining spaces, kitchens, and bedrooms with 76 scaled architectural and MEP symbols. Switch to stacked 3D walkthrough anytime and export clean scaled sheets with a one-time license.',
 			primaryLabel: 'Open Room Planner',
 			primaryHref: '/studio?template=living-room',
 			secondaryLabel: 'Quick Room Wizard',
@@ -152,7 +152,10 @@
 		'@context': 'https://schema.org',
 		'@type': 'SoftwareApplication',
 		name: 'TrueDraft CAD',
+		softwareVersion: '1.3.0',
 		url: 'https://www.truedraftcad.com',
+		description:
+			'Open-source browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement), bidirectional AutoCAD .DXF import and AIA-layered export, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDF (A1.1, A1.2, A2.0).',
 		applicationCategory: 'DesignApplication',
 		operatingSystem: 'Web',
 		license: 'https://www.truedraftcad.com/open-source',
@@ -194,16 +197,28 @@
 
 	const templates = [
 		{
+			id: 'two-story-house-1840',
+			name: '2-Story Modern House',
+			area: '1,904 sq ft',
+			details: '34ft × 28ft 2-story residence with aligned stairs, 3 beds, 2.5 baths & full ground floor'
+		},
+		{
 			id: 'craftsman-2br',
 			name: '2-Bedroom Craftsman Cottage',
 			area: '1,180 sq ft',
 			details: 'Open living/kitchen, 2 beds, 2 baths, hallway & closets'
 		},
 		{
-			id: 'living-room',
-			name: 'Living & Dining Room Layout',
-			area: '352 sq ft',
-			details: '22ft x 16ft open living/dining with sectional, media console, dining table & patio slider'
+			id: 'garage-conversion-adu',
+			name: '2-Car Garage Conversion ADU',
+			area: '440 sq ft',
+			details: '20ft × 22ft studio ADU with galley kitchen, full bath & front windows'
+		},
+		{
+			id: 'adu-2br-960',
+			name: 'Backyard 2-Bedroom ADU',
+			area: '960 sq ft',
+			details: '32ft × 30ft detached 2BR ADU with central living core, bath & laundry'
 		},
 		{
 			id: 'kitchen-remodel',
@@ -230,10 +245,43 @@
 			details: 'Great room, primary suite, 2 beds, 2 baths & attached garage'
 		},
 		{
-			id: 'studio-office',
-			name: 'Open Studio / Small Office',
-			area: '1,250 sq ft',
-			details: 'Reception, conference room, 6 desks, kitchenette & restroom'
+			id: 'living-room',
+			name: 'Living & Dining Room Layout',
+			area: '352 sq ft',
+			details: '22ft × 16ft open living/dining with sectional, media console, dining table & patio slider'
+		}
+	];
+
+	const workflowTools = [
+		{
+			href: '/sketch-to-cad',
+			title: 'Sketch, Photo & PDF to CAD Trace',
+			desc: 'Convert hand sketches, listing photos, or scanned PDFs into scaled 2D CAD walls and editable openings.'
+		},
+		{
+			href: '/floor-plan-to-dxf',
+			title: 'AutoCAD .DXF Importer & AIA-Layered Exporter',
+			desc: 'Import existing .DXF drawings or export clean AIA layers (A-WALL, A-DOOR, A-GLAZ, A-ELEC, A-PLMB).'
+		},
+		{
+			href: '/two-story-house-plan-maker',
+			title: 'Multi-Story & 2-Story House Floor Plan Maker',
+			desc: 'Draft up to 6 floors + Basement with 2D Ghost Below stair alignment and an IRC stair run calculator.'
+		},
+		{
+			href: '/adu-floor-plan-maker',
+			title: 'ADU & Garage Conversion Floor Plan Maker',
+			desc: 'Launch 2-car garage conversion and detached backyard ADU templates dimensioned to US clearances.'
+		},
+		{
+			href: '/blueprint-to-3d',
+			title: '2D Blueprint to Stacked 3D Cutaway & .OBJ',
+			desc: 'Walk through stacked multi-story rooms in real-time WebGL 3D and export triangulated .OBJ meshes.'
+		},
+		{
+			href: '/material-takeoff-calculator',
+			title: 'Room Drywall, Paint, Baseboard & Flooring Takeoff Calculator',
+			desc: 'Free multi-room takeoff estimator for 4×8 & 4×12 drywall sheets, 2-coat paint, baseboard LF & CSV export.'
 		}
 	];
 
@@ -248,11 +296,11 @@
 		},
 		{
 			q: 'Will my PDF print to exact 1/4" = 1\'-0" architectural scale?',
-			a: 'Yes. Our vector PDF compiler draws true physical dimensions on Letter (8.5×11), Tabloid (11×17), and Arch D (24×36) sheets at 1/4"=1\', 3/16"=1\', 1/8"=1\', 1:50, or 1:100 — print at 100% scale and measure directly with an architect\'s scale ruler.'
+			a: 'Yes. Our vector PDF compiler draws true physical dimensions on Letter (8.5×11), Tabloid (11×17), and Arch D (24×36) sheets at 1/4"=1\', 3/16"=1\', 1/8"=1\', 1:50, or 1:100 — including multi-story packets (A1.1, A1.2, A2.0) you can measure directly with an architect\'s scale ruler.'
 		},
 		{
 			q: 'What CAD software opens TrueDraft .DXF and .OBJ files?',
-			a: 'Our AutoCAD DXF R12 compiler emits standard AIA layers (A-WALL, A-WALL-INTR, A-DOOR, A-GLAZ, A-FURN, A-AREA, A-ANNO-DIMS) compatible with AutoCAD, LibreCAD, QCAD, Revit, Chief Architect, and SketchUp. 3D .OBJ models open cleanly in SketchUp, Blender, and Rhino.'
+			a: 'TrueDraft supports both AutoCAD .DXF import and DXF R12 export on standard AIA layers (A-WALL, A-WALL-INTR, A-DOOR, A-GLAZ, A-ELEC, A-PLMB, A-FURN, A-AREA, A-ANNO-DIMS) compatible with AutoCAD, LibreCAD, QCAD, Revit, Chief Architect, and SketchUp. Stacked 3D .OBJ models open cleanly in SketchUp, Blender, and Rhino.'
 		},
 		{
 			q: 'Can I submit TrueDraft plans for a building permit?',
@@ -266,12 +314,13 @@
 </script>
 
 <svelte:head>
-	<title>TrueDraft CAD — Open-Source 2D/3D Floor Plan &amp; Blueprint Maker (No Subscription)</title>
+	<title>TrueDraft CAD — Open-Source Multi-Story 2D/3D Floor Plan &amp; Blueprint Maker</title>
 	<meta
 		name="description"
-		content="Draw exact 2D & 3D floor plans in your browser, trace sketches to CAD, walk through in 3D, and export true-to-scale Architectural Blueprint PDFs, AutoCAD DXF & Material Takeoffs. Open-source, pay once."
+		content="Open-source browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement). Import & export AIA-layered AutoCAD .DXF, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDFs (A1.1, A1.2, A2.0)."
 	/>
-	{@html `<script type="application/ld+json">${softwareAppJsonLd}</script>`}
+	<link rel="canonical" href="https://www.truedraftcad.com/" />
+	{@html `<script type="application/ld+json">${softwareAppJsonLd.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 
 <SiteHeader />
@@ -542,40 +591,41 @@
 		<div class="td-container">
 			<div class="spec-grid">
 				<div class="spec-cell">
-					<div class="mono spec-num">01 — Vector Blueprint PDF</div>
-					<h3>True physical architectural scale</h3>
+					<div class="mono spec-num">01 — Multi-Story CAD &amp; PDF</div>
+					<h3>Up to 6 floors + Basement</h3>
 					<p>
-						Print at exact 1/4"=1', 3/16"=1', 1/8"=1', 1:50, or 1:100 on Letter, Tabloid 11×17, or
-						Arch D 24×36 sheets — complete with title block, north arrow, dimension chains, and
-						Sheet A2.0 Room &amp; Material Takeoff schedules.
+						Draft multi-story residences with 2D <span class="mono">Ghost Below</span> onion-skin
+						stair &amp; wall alignment. Compile true-to-scale Multi-Sheet PDF packets (<span
+							class="mono">A1.1, A1.2, A2.0</span
+						>) on Letter, Tabloid 11×17, or Arch D 24×36.
 					</p>
 				</div>
 				<div class="spec-cell">
-					<div class="mono spec-num">02 — AutoCAD DXF &amp; 3D OBJ</div>
-					<h3>Layered CAD your contractor opens</h3>
+					<div class="mono spec-num">02 — AutoCAD .DXF Import &amp; Export</div>
+					<h3>AIA layers &amp; 76 MEP symbols</h3>
 					<p>
-						Export clean AutoCAD DXF R12 organized on AIA layers (<span class="mono">A-WALL</span>,
-						<span class="mono">A-DOOR</span>, <span class="mono">A-GLAZ</span>,
-						<span class="mono">A-AREA</span>) plus triangulated 3D <span class="mono">.OBJ</span>
-						models for SketchUp, LibreCAD, Blender, and Revit.
+						Import existing <span class="mono">.DXF</span> plans or export clean AutoCAD DXF R12 on
+						standard AIA layers (<span class="mono">A-WALL</span>, <span class="mono">A-DOOR</span>,
+						<span class="mono">A-GLAZ</span>, <span class="mono">A-ELEC</span>,
+						<span class="mono">A-PLMB</span>) with 76 architectural &amp; MEP symbols.
 					</p>
 				</div>
 				<div class="spec-cell">
 					<div class="mono spec-num">03 — Sketch-to-CAD Trace</div>
 					<h3>Start from paper or a listing image</h3>
 					<p>
-						Upload a phone photo of your hand sketch or a listing floor plan. Trace walls
-						automatically with AI Sketch-to-CAD or calibrate any image with 2-point true scale
-						calibration and trace accurately on top.
+						Upload a phone photo of your hand sketch or a PDF floor plan. Trace walls automatically
+						with AI Sketch-to-CAD or calibrate any image with 2-point true scale calibration and
+						draft directly on top.
 					</p>
 				</div>
 				<div class="spec-cell">
-					<div class="mono spec-num">04 — Real-Time 3D Walkthrough</div>
-					<h3>Inspect proportions before you build</h3>
+					<div class="mono spec-num">04 — Stacked 3D Cutaway &amp; Walkthrough</div>
+					<h3>Walk every story before you build</h3>
 					<p>
-						Switch instantly between 2D plan, Split 2D+3D cutaway, and eye-level first-person WASD
-						walkthrough with real door &amp; window cutouts, 60+ architectural fixtures, and
-						automatic drywall, paint &amp; flooring estimates.
+						Switch instantly between 2D plan, Stacked 3D Multi-Story Cutaway with inter-story slabs,
+						and first-person WASD walkthrough. Export triangulated 3D <span class="mono">.OBJ</span>
+						models and combined room material takeoffs.
 					</p>
 				</div>
 			</div>
@@ -596,20 +646,47 @@
 				<a href="/studio?template=blank" class="btn">Open Blank Grid</a>
 			</div>
 
-			<div class="template-grid">
-				{#each templates as tpl}
-					<a href="/studio?template={tpl.id}" class="tpl-card">
-						<div class="tpl-top">
-							<span class="tpl-name">{tpl.name}</span>
-							<span class="mono tpl-area">{tpl.area}</span>
-						</div>
-						<p class="tpl-desc">{tpl.details}</p>
-						<span class="tpl-open">Open in CAD Studio →</span>
-					</a>
-				{/each}
+				<div class="template-grid">
+					{#each templates as tpl}
+						<a href="/studio?template={tpl.id}" class="tpl-card">
+							<div class="tpl-top">
+								<span class="tpl-name">{tpl.name}</span>
+								<span class="mono tpl-area">{tpl.area}</span>
+							</div>
+							<p class="tpl-desc">{tpl.details}</p>
+							<span class="tpl-open">Open in CAD Studio →</span>
+						</a>
+					{/each}
+				</div>
 			</div>
-		</div>
-	</section>
+		</section>
+
+		<!-- ARCHITECTURAL WORKFLOWS & FREE TOOLS -->
+		<section class="section workflows-band">
+			<div class="td-container">
+				<div class="section-head">
+					<div>
+						<h2>Architectural Workflows &amp; Free Tools</h2>
+						<p class="section-sub">
+							Dedicated browser drafting workflows, multi-story elevation &amp; stair calculators,
+							and free material takeoff estimators built on the TrueDraft CAD engine.
+						</p>
+					</div>
+				</div>
+
+				<div class="workflow-grid">
+					{#each workflowTools as tool}
+						<a href={tool.href} class="wf-card">
+							<div>
+								<h3 class="wf-title">{tool.title}</h3>
+								<p class="wf-desc">{tool.desc}</p>
+							</div>
+							<span class="wf-link">Open guide &amp; tool →</span>
+						</a>
+					{/each}
+				</div>
+			</div>
+		</section>
 
 	<!-- COMPARISON TABLE -->
 	<section class="section surface-band">
@@ -1076,6 +1153,50 @@
 		color: var(--td-ink);
 	}
 
+	.workflows-band {
+		border-top: 1px solid var(--td-line);
+	}
+
+	.workflow-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 16px;
+	}
+
+	.wf-card {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: 20px;
+		background: var(--td-surface);
+		border: 1px solid var(--td-line);
+		transition: border-color 120ms ease;
+	}
+
+	.wf-card:hover {
+		border-color: var(--td-accent);
+	}
+
+	.wf-title {
+		font-size: 16px;
+		line-height: 1.3;
+		margin-bottom: 8px;
+		color: var(--td-ink);
+	}
+
+	.wf-desc {
+		margin: 0 0 14px;
+		font-size: 13.5px;
+		line-height: 1.55;
+		color: var(--td-ink-secondary);
+	}
+
+	.wf-link {
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--td-accent);
+	}
+
 	.table-scroll {
 		overflow-x: auto;
 	}
@@ -1295,6 +1416,7 @@
 			grid-template-columns: repeat(2, 1fr);
 		}
 		.template-grid,
+		.workflow-grid,
 		.pricing-grid {
 			grid-template-columns: 1fr;
 		}

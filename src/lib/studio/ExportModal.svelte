@@ -465,38 +465,40 @@
 							<!-- Checkout-First Layout for Unlicensed Visitors -->
 							<section class="unlock-section unlock-hero" bind:this={unlockSectionEl}>
 								<div class="sheet-preview-banner">
-									<div class="sheet-thumb-col">
-										<div class="sheet-thumb-box" aria-hidden="true">
-											{@html liveSheetPreviewSvg}
+										<div class="sheet-thumb-col">
+											<div class="sheet-thumb-box" aria-hidden="true">
+												{@html liveSheetPreviewSvg}
+											</div>
+											<div class="sheet-thumb-caption mono">
+												{store.isMultiLevel ? `Sheet A1.1–A1.${store.levels.length} · Clean on unlock` : 'Your Sheet A1.0 · Clean on unlock'}
+											</div>
 										</div>
-										<div class="sheet-thumb-caption mono">Your Sheet A1.0 · Clean on unlock</div>
-									</div>
-									<div class="sheet-banner-copy">
-										<h3>Your Blueprint &amp; CAD Files Are Ready — Unlock from $9</h3>
-										<div class="sheet-spec mono">
-											{formatArea(store.computed.takeoff.totalNetAreaSqM, store.plan.units)} ·
-											{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
-											{store.plan.walls.length} walls · {store.plan.scale} true scale
+										<div class="sheet-banner-copy">
+											<h3>Your Blueprint &amp; CAD Files Are Ready — Unlock from $9</h3>
+											<div class="sheet-spec mono">
+												{formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
+												{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
+												{store.plan.walls.length} walls · {store.plan.scale} true scale
+											</div>
+											<p>
+												<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
+												Checkout, you return straight to this exact plan with clean {#if store.isMultiLevel}Multi-Story Sheet A1.1–A1.{store.levels.length} + A2.0 PDF, Stacked 3D .OBJ, Combined CSV{:else}Sheet A1.0 + A2.0 PDF, 3D .OBJ, Takeoff CSV{/if},
+												AutoCAD .DXF, 4K PNG &amp; SVG unlocked immediately.
+											</p>
 										</div>
-										<p>
-											<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
-											Checkout, you return straight to this exact plan with clean Sheet A1.0 + A2.0 PDF,
-											AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG &amp; Takeoff CSV unlocked immediately.
-										</p>
 									</div>
-								</div>
 
-							{#if checkoutError}
-								<div class="error-box">{checkoutError}</div>
-							{/if}
+								{#if checkoutError}
+									<div class="error-box">{checkoutError}</div>
+								{/if}
 
-							<div class="tier-grid">
-								{#each PRICING_TIERS as t}
-									<div
-										class="tier-card"
-										class:featured={t.tier === 'single'}
-										class:highlighted={highlightedTier === t.tier}
-									>
+								<div class="tier-grid">
+									{#each PRICING_TIERS as t}
+										<div
+											class="tier-card"
+											class:featured={t.tier === 'pro'}
+											class:highlighted={highlightedTier === t.tier}
+										>
 										<div class="tier-top">
 											<div class="tier-name">{t.name}</div>
 											{#if t.badge}
@@ -523,14 +525,14 @@
 											{/each}
 										</ul>
 
-										<button
-											type="button"
-											class="btn tier-cta"
-											class:btn-primary={t.tier === 'single' || t.tier === 'pro'}
-											class:btn-dark={t.tier === 'studio'}
-											disabled={checkoutLoadingTier !== null}
-											onclick={() => startCheckout(t.tier, t.priceUsd)}
-										>
+											<button
+												type="button"
+												class="btn tier-cta"
+												class:btn-primary={t.tier === 'pro'}
+												class:btn-dark={t.tier === 'single' || t.tier === 'studio'}
+												disabled={checkoutLoadingTier !== null}
+												onclick={() => startCheckout(t.tier, t.priceUsd)}
+											>
 													{#if checkoutLoadingTier === t.tier}
 														Redirecting to Checkout…
 													{:else}

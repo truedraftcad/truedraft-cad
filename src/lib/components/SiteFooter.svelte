@@ -20,13 +20,15 @@
 					<a href="/#pricing">One-Time Pricing</a>
 				</div>
 
-				<div class="td-footer-col">
-					<div class="td-footer-head">Workflows</div>
-					<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
-					<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
-					<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
-					<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
-				</div>
+					<div class="td-footer-col">
+						<div class="td-footer-head">Workflows &amp; Tools</div>
+						<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
+						<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
+						<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
+						<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
+						<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+						<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
+					</div>
 
 			<div class="td-footer-col">
 				<div class="td-footer-head">Transparency</div>

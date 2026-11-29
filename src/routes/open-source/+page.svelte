@@ -7,8 +7,12 @@
 			path: 'src/lib/cad/geometry.ts',
 			role: 'Planar half-edge minimal cycle room detector, T-junction wall splitter, corner mitering solver, magnetic snapping, and construction material takeoff engine.'
 		},
-		{
-			path: 'src/lib/cad/symbols.ts',
+			{
+				path: 'src/lib/cad/levels.ts',
+				role: 'Multi-story building data model supporting up to 6 stories plus Basement, elevation stacking, floor-to-floor slab offsets, and seamless single-floor to multi-story migration.'
+			},
+			{
+				path: 'src/lib/cad/symbols.ts',
 			role: '76 scale-accurate architectural & MEP symbols (Kitchen, Bath, Living, Bedroom, Dining/Office, Electrical, Plumbing, Stairs/Mechanical, Garage/Outdoor) with procedural 3D mesh specs.'
 		},
 		{
@@ -33,12 +37,14 @@
 		}
 	];
 
-	const workflows = [
-		{ href: '/sketch-to-cad', label: 'Sketch, Photo & PDF to CAD' },
-		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
-		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
-		{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' }
-	];
+		const workflows = [
+			{ href: '/sketch-to-cad', label: 'Sketch, Photo & PDF to CAD' },
+			{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
+			{ href: '/two-story-house-plan-maker', label: '2-Story House Plan Maker' },
+			{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
+			{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },
+			{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
+		];
 
 	const SCHEMA_JSON = JSON.stringify({
 		'@context': 'https://schema.org',
@@ -137,9 +143,13 @@ pnpm run dev</pre>
 					<li>Instant browser access at <strong>www.truedraftcad.com</strong> with zero local setup</li>
 					<li>Managed AI Sketch, Photo, and PDF floor plan tracing included</li>
 					<li>Cloud project storage across devices with passwordless sign-in</li>
-					<li>Commercial deliverable rights and funding for ongoing open-source CAD development</li>
-				</ul>
-			</div>
+						<li>Commercial deliverable rights and funding for ongoing open-source CAD development</li>
+					</ul>
+					<div class="box-actions">
+						<a href="/#pricing" class="btn btn-primary">Compare One-Time Licenses ($9–$79)</a>
+						<a href="/studio?template=two-story-house-1840" class="btn">Try 2-Story Demo Free</a>
+					</div>
+				</div>
 		</section>
 
 		<section class="section">
@@ -248,21 +258,28 @@ pnpm run dev</pre>
 		line-height: 1.65;
 	}
 
-	.list {
-		margin: 0;
-		padding-left: 18px;
-		color: var(--td-ink-secondary);
-		font-size: 14px;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
+		.list {
+			margin: 0;
+			padding-left: 18px;
+			color: var(--td-ink-secondary);
+			font-size: 14px;
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
 
-	.workflow-links {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 12px;
-	}
+		.box-actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 10px;
+			margin-top: 18px;
+		}
+
+		.workflow-links {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 12px;
+		}
 
 	.workflow-link {
 		display: block;
