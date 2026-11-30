@@ -234,12 +234,15 @@
 			</div>
 		</section>
 
-		<section class="section">
-			<h2>One-Time CAD Ownership vs. Subscription Tools</h2>
-			<p class="section-sub">
-				Keep permanent access to your drawings in open formats without paying a recurring seat fee
-				every year.
-			</p>
+			<section class="section">
+				<h2>One-Time CAD Ownership vs. Subscription Tools</h2>
+				<p class="section-sub">
+					Keep permanent access to your drawings in open formats without paying a recurring seat fee
+					every year. Compare multi-year costs in our
+					<a href="/floor-plan-software-no-subscription" class="inline-link"
+						>No-Subscription Floor Plan CAD Calculator</a
+					>.
+				</p>
 			<div class="table-scroll">
 				<table class="spec-table">
 					<thead>

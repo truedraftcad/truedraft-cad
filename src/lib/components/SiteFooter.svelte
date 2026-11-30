@@ -26,8 +26,9 @@
 						<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
 						<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
 						<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
-						<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
-						<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
+							<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+							<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
+							<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>
 					</div>
 
 			<div class="td-footer-col">
