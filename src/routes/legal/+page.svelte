@@ -5,6 +5,7 @@
 
 <svelte:head>
 	<title>Terms, Privacy &amp; Architectural Notice — TrueDraft CAD</title>
+	<link rel="canonical" href="https://www.truedraftcad.com/legal" />
 </svelte:head>
 
 <SiteHeader />

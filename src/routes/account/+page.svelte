@@ -26,7 +26,7 @@
 	let projects = $state<ProjectRow[]>([]);
 	let loading = $state(true);
 
-	// Passwordless email code sign-in
+	// Stytch email code sign-in
 	let emailInput = $state('');
 	let codeInput = $state('');
 	let challenge = $state('');
@@ -159,6 +159,7 @@
 
 <svelte:head>
 	<title>Account &amp; Licenses — TrueDraft CAD</title>
+	<link rel="canonical" href="https://www.truedraftcad.com/account" />
 </svelte:head>
 
 <SiteHeader active="account" />

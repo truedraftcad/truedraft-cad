@@ -723,6 +723,7 @@
 
 <svelte:head>
 	<title>{store.plan.name || 'Studio'} — TrueDraft CAD</title>
+	<link rel="canonical" href="https://www.truedraftcad.com/studio" />
 </svelte:head>
 
 <div class="studio-shell">
