@@ -7,6 +7,7 @@ import { runAiFloorPlanTrace } from '#lib/server/trace.js';
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)$/;
 const FEET_TO_METERS = 0.3048;
+const FREE_TRACES_PER_DAY = 2;
 
 interface TraceRequestBody {
 	imageDataUrl?: unknown;
@@ -43,6 +44,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	const { license } = await resolveLicenseStatus(request);
 	const clientHash = await getClientHash(request);
 	const database = db();
+	let freeTracesUsedToday = 0;
 
 	if (license.licensed && license.licenseKey) {
 		if (license.aiTracesUsed >= license.aiTracesLimit) {
@@ -57,13 +59,17 @@ export const POST: RequestHandler = async ({ request }) => {
 		}
 	} else {
 		const row = await database
-			.prepare("SELECT count(*) AS cnt FROM ai_trace_logs WHERE client_hash = ? AND status = 'ok'")
+			.prepare(
+				"SELECT count(*) AS cnt FROM ai_trace_logs WHERE client_hash = ? AND status = 'ok' AND created_at >= datetime('now', '-24 hours')"
+			)
 			.bind(clientHash)
 			.first<{ cnt: number }>();
-		if ((row?.cnt ?? 0) >= 1) {
+		freeTracesUsedToday = row?.cnt ?? 0;
+		if (freeTracesUsedToday >= FREE_TRACES_PER_DAY) {
 			return Response.json(
 				{
-					error: 'Free AI trace limit reached. Unlock a license for more AI sketch traces.',
+					error:
+						'Daily free AI trace limit reached (2/2). Unlock a one-time license for 5 or 25 AI traces plus clean PDF/DXF/OBJ exports.',
 					code: 'QUOTA_EXCEEDED'
 				},
 				{ status: 402 }
@@ -123,7 +129,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 		const remainingTraces = license.licensed
 			? Math.max(0, license.aiTracesLimit - (license.aiTracesUsed + 1))
-			: 0;
+			: Math.max(0, FREE_TRACES_PER_DAY - (freeTracesUsedToday + 1));
 
 			return Response.json({
 				ok: true,

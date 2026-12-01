@@ -25,16 +25,26 @@
 	let widthInput = $state('36 ft');
 	let replaceExisting = $state(true);
 	let tracing = $state(false);
-	const FREE_TRACE_USED_KEY = 'truedraft_free_trace_used';
+	const FREE_TRACE_EXHAUSTED_KEY = 'truedraft_free_trace_exhausted_at';
+	const FREE_TRACE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 	let checkoutBusyTier = $state<'single' | 'pro' | null>(null);
 	let errorMsg = $state<string | null>(null);
+	let errorBoxEl = $state<HTMLDivElement | null>(null);
 	let quotaExceeded = $state(false);
 	let freeTraceUsed = $state(false);
 
 	function readFreeTraceUsed(): boolean {
 		try {
-			return typeof localStorage !== 'undefined' && localStorage.getItem(FREE_TRACE_USED_KEY) === '1';
+			if (typeof localStorage === 'undefined') return false;
+			const raw = localStorage.getItem(FREE_TRACE_EXHAUSTED_KEY);
+			if (!raw) return false;
+			const ts = Number.parseInt(raw, 10);
+			if (!Number.isFinite(ts) || Date.now() - ts >= FREE_TRACE_WINDOW_MS) {
+				localStorage.removeItem(FREE_TRACE_EXHAUSTED_KEY);
+				return false;
+			}
+			return true;
 		} catch {
 			return false;
 		}
@@ -45,9 +55,9 @@
 		try {
 			if (typeof localStorage === 'undefined') return;
 			if (used) {
-				localStorage.setItem(FREE_TRACE_USED_KEY, '1');
+				localStorage.setItem(FREE_TRACE_EXHAUSTED_KEY, String(Date.now()));
 			} else {
-				localStorage.removeItem(FREE_TRACE_USED_KEY);
+				localStorage.removeItem(FREE_TRACE_EXHAUSTED_KEY);
 			}
 		} catch {
 			// Ignore storage errors in private mode
@@ -342,8 +352,9 @@
 					if (res.status === 402 || data.code === 'QUOTA_EXCEEDED') {
 						quotaExceeded = true;
 						if (!store.license.licensed) writeFreeTraceUsed(true);
-						errorMsg = data.error || 'Free AI trace used. Unlock 5 or 25 AI traces + clean blueprint exports (one-time payment):';
+						errorMsg = data.error || 'Daily free AI trace limit reached (2/2). Unlock 5 or 25 AI traces + clean blueprint exports (one-time payment):';
 						trackEvent('ai_trace_quota_hit', { tier: store.license.tier, meta: { planId: store.plan.id } });
+						requestAnimationFrame(() => errorBoxEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 						return;
 					}
 
@@ -384,7 +395,7 @@
 				});
 
 				store.trackFunnel('ai_trace', { wallCount: walls.length, openingCount: openings.length });
-				if (!store.license.licensed) writeFreeTraceUsed(true);
+				if (!store.license.licensed && (data.remainingTraces ?? 0) <= 0) writeFreeTraceUsed(true);
 				void store.refreshLicense();
 
 				store.showToast(
@@ -534,24 +545,24 @@
 					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
 						<div class="free-used-banner">
 								<div class="free-used-copy">
-									<strong>Free AI trace used (1/1)</strong> — Unlock 5 AI traces + clean PDF, AutoCAD .DXF &amp; 3D .OBJ downloads ($9 once) or 25 traces + unlimited projects ($29 lifetime). Manual scale underlay remains free below.
+									<strong>Daily free AI traces used (2/2)</strong>: Unlock 25 AI traces + unlimited clean PDF, AutoCAD .DXF &amp; 3D .OBJ exports ($29 lifetime) or 5 traces ($9 once). Manual scale underlay remains free below.
 								</div>
 							<div class="quota-checkout-row">
 								<button
 									type="button"
 									class="btn btn-primary btn-sm"
 									disabled={checkoutBusyTier !== null}
-									onclick={() => startTraceCheckout('single', 9)}
+									onclick={() => startTraceCheckout('pro', 29)}
 								>
-									{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Unlock 5 AI Traces ($9)'}
+									{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · 25 Traces ($29)'}
 								</button>
 								<button
 									type="button"
 									class="btn btn-sm"
 									disabled={checkoutBusyTier !== null}
-									onclick={() => startTraceCheckout('pro', 29)}
+									onclick={() => startTraceCheckout('single', 9)}
 								>
-									{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · 25 Traces ($29)'}
+									{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Single Project · 5 Traces ($9)'}
 								</button>
 							</div>
 						</div>
@@ -673,16 +684,16 @@
 								{#if remainingAiTraces !== null}
 									{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license
 								{:else if freeTraceUsed}
-									Free AI trace used (0/1 left) · Manual scale underlay is free &amp; unlimited
+									Daily free AI traces used (0/2 left today) · Manual scale underlay is free &amp; unlimited
 								{:else}
-									1 free AI trace included · Unlimited manual underlay
+									2 free AI traces/day included · Unlimited manual underlay
 								{/if}
 							</small>
 					</div>
 				</div>
 
 					{#if errorMsg}
-						<div class="error-box">
+						<div class="error-box" bind:this={errorBoxEl}>
 							<div>{errorMsg}</div>
 							{#if quotaExceeded}
 								<div class="quota-checkout-row">
@@ -690,17 +701,17 @@
 											type="button"
 											class="btn btn-primary btn-sm"
 											disabled={checkoutBusyTier !== null}
-											onclick={() => startTraceCheckout('single', 9)}
+											onclick={() => startTraceCheckout('pro', 29)}
 										>
-											{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Unlock 5 AI Traces + PDF/DXF ($9)'}
+											{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · Unlimited + 25 Traces ($29)'}
 										</button>
 										<button
 											type="button"
 											class="btn btn-sm"
 											disabled={checkoutBusyTier !== null}
-											onclick={() => startTraceCheckout('pro', 29)}
+											onclick={() => startTraceCheckout('single', 9)}
 										>
-											{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · Unlimited + 25 Traces ($29)'}
+											{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Single Project · 5 Traces + PDF/DXF ($9)'}
 										</button>
 								</div>
 								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>
@@ -709,18 +720,20 @@
 					{/if}
 
 					<div class="actions-stack">
-						<button
-							type="button"
-							class="btn btn-primary action-btn"
-							disabled={!imageDataUrl || tracing || pdfRendering}
-							onclick={handleAiTrace}
-						>
-							<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-								<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
-								<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
-							</svg>
-							<span>{tracing ? 'Tracing Walls & Openings…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
-						</button>
+						{#if !quotaExceeded}
+							<button
+								type="button"
+								class="btn btn-primary action-btn"
+								disabled={!imageDataUrl || tracing || pdfRendering}
+								onclick={handleAiTrace}
+							>
+								<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+									<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
+									<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
+								</svg>
+								<span>{tracing ? 'Tracing Walls & Openings…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
+							</button>
+						{/if}
 
 						<button
 							type="button"
