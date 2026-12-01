@@ -25,9 +25,12 @@
 						<div class="td-footer-head">Workflows &amp; Tools</div>
 						<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
 						<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
-						<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
-						<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
-							<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+							<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
+							<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
+							<a href="/barndominium-floor-plan-maker">Barndominium Plan Maker</a>
+							<a href="/basement-floor-plan-maker">Finished Basement Maker</a>
+							<a href="/garage-floor-plan-maker">Detached Garage Maker</a>
+								<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
 							<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
 							<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>
 					</div>

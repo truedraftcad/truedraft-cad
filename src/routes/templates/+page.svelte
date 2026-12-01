@@ -38,6 +38,14 @@
 		'Room Layout'
 	];
 
+	const TEMPLATE_GUIDE_URLS: Record<string, string> = {
+		'barndominium-3br': '/barndominium-floor-plan-maker',
+		'finished-basement-suite': '/basement-floor-plan-maker',
+		'detached-garage-workshop': '/garage-floor-plan-maker',
+		'two-story-house-1840': '/two-story-house-plan-maker',
+		'adu-2br-960': '/adu-floor-plan-maker'
+	};
+
 	const FEATURED_ORDER = [
 		'two-story-house-1840',
 		'barndominium-3br',
@@ -172,7 +180,7 @@
 		'@graph': [
 			{
 				'@type': 'CollectionPage',
-				name: 'Editable Architectural Floor Plan Templates — TrueDraft CAD',
+				name: 'Editable Architectural Floor Plan Templates | TrueDraft CAD',
 				url: 'https://www.truedraftcad.com/templates',
 				description:
 					'Browse 14 editable US architectural floor plan templates including 2-story homes, ADUs, finished basements, detached garages, barndominiums, duplexes, and kitchen remodels. Customize free in 2D/3D with no signup.',
@@ -374,14 +382,19 @@
 								</div>
 							</dl>
 
-							<div class="card-actions">
-								<a href="/studio?template={entry.id}" class="btn btn-primary btn-sm">
-									Open in Studio
-								</a>
-								<a href="/studio?template={entry.id}&view=3d" class="btn btn-sm">
-									Inspect 3D
-								</a>
-							</div>
+								<div class="card-actions">
+									<a href="/studio?template={entry.id}" class="btn btn-primary btn-sm">
+										Open in Studio
+									</a>
+									<a href="/studio?template={entry.id}&view=3d" class="btn btn-sm">
+										Inspect 3D
+									</a>
+									{#if TEMPLATE_GUIDE_URLS[entry.id]}
+										<a href={TEMPLATE_GUIDE_URLS[entry.id]} class="guide-link">
+											Guide &amp; Calculator →
+										</a>
+									{/if}
+								</div>
 						</div>
 					</article>
 				{/each}
@@ -718,8 +731,22 @@
 	.card-actions {
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		gap: 10px;
 		padding-top: 2px;
+	}
+
+	.guide-link {
+		margin-left: auto;
+		font-size: 12.5px;
+		font-weight: 600;
+		color: var(--td-accent);
+		white-space: nowrap;
+	}
+
+	.guide-link:hover {
+		text-decoration: underline;
+		text-underline-offset: 2px;
 	}
 
 	/* Empty state */
