@@ -29,8 +29,9 @@
 							<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
 							<a href="/barndominium-floor-plan-maker">Barndominium Plan Maker</a>
 							<a href="/basement-floor-plan-maker">Finished Basement Maker</a>
-							<a href="/garage-floor-plan-maker">Detached Garage Maker</a>
-								<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+								<a href="/garage-floor-plan-maker">Detached Garage Maker</a>
+								<a href="/kitchen-floor-plan-maker">Kitchen Remodel Maker</a>
+									<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
 							<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
 							<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>
 					</div>

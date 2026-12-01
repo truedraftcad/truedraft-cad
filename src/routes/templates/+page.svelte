@@ -42,6 +42,7 @@
 		'barndominium-3br': '/barndominium-floor-plan-maker',
 		'finished-basement-suite': '/basement-floor-plan-maker',
 		'detached-garage-workshop': '/garage-floor-plan-maker',
+		'kitchen-remodel': '/kitchen-floor-plan-maker',
 		'two-story-house-1840': '/two-story-house-plan-maker',
 		'adu-2br-960': '/adu-floor-plan-maker'
 	};
