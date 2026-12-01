@@ -32,6 +32,9 @@
 - [Finished Basement Floor Plan Maker](https://www.truedraftcad.com/basement-floor-plan-maker): Plan finished basement suites with an IRC R310 egress window and R305 ceiling height calculator.
 - [Detached Garage & Workshop Floor Plan Maker](https://www.truedraftcad.com/garage-floor-plan-maker): Design 2-car, 3-car, and workshop garages with vehicle bay clearance and slab volume calculators.
 - [Kitchen Floor Plan Maker](https://www.truedraftcad.com/kitchen-floor-plan-maker): Plan kitchen remodels with an NKBA work triangle, island aisle clearance, and countertop takeoff calculator.
+- [Bathroom Floor Plan Maker](https://www.truedraftcad.com/bathroom-floor-plan-maker): Design primary and hall bathrooms with an IRC and NKBA clearance checker, exhaust fan CFM sizer, and wet-zone tile and backer board takeoff calculator.
+- [Duplex Floor Plan Maker](https://www.truedraftcad.com/duplex-floor-plan-maker): Plan side-by-side and two-story duplexes with a buildable lot coverage, IRC R302 party-wall separation, and combined two-unit material takeoff calculator.
+- [Office Floor Plan Maker](https://www.truedraftcad.com/office-floor-plan-maker): Lay out small commercial office suites with a desk density, IBC Business Group B occupancy load, ADA aisle clearance, and workstation circuit calculator.
 - [2D Blueprint to 3D](https://www.truedraftcad.com/blueprint-to-3d): Turn 2D floor plans and blueprints into real-time 3D cutaways, walkthroughs, and .OBJ meshes.
 - [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator): Estimate drywall sheets, interior paint gallons, baseboard linear feet, and flooring square footage directly from room dimensions.
 - [No-Subscription Floor Plan Software](https://www.truedraftcad.com/floor-plan-software-no-subscription): Compare one-time CAD licensing against recurring monthly floor plan software subscriptions.
