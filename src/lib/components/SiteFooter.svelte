@@ -34,8 +34,9 @@
 				<a href="/bathroom-floor-plan-maker">Bathroom Floor Plan Maker</a>
 				<a href="/duplex-floor-plan-maker">Duplex Floor Plan Maker</a>
 				<a href="/office-floor-plan-maker">Small Office Plan Maker</a>
-				<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
-				<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
+					<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+					<a href="/floor-plan-to-stl">Floor Plan to 3D Print .STL</a>
+					<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
 				<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>
 			</div>
 

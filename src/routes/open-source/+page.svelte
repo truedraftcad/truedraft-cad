@@ -27,10 +27,14 @@
 			path: 'src/lib/exporters/dxf.ts',
 			role: 'Deterministic AutoCAD DXF R12 (AC1009) ASCII writer emitting AIA-standard CAD layers (A-WALL, A-WALL-INTR, A-DOOR, A-GLAZ, A-ELEC, A-PLMB, A-FURN, A-AREA, A-ANNO-DIMS, A-ANNO-TEXT).'
 		},
-		{
-			path: 'src/lib/exporters/obj.ts',
-			role: 'Watertight Wavefront 3D .OBJ triangulator with true door/window wall cutouts (lintels & sills), ear-clipped concave floor slabs, and rotated 3D fixture prisms.'
-		},
+			{
+				path: 'src/lib/exporters/obj.ts',
+				role: 'Watertight Wavefront 3D .OBJ triangulator with true door/window wall cutouts (lintels & sills), ear-clipped concave floor slabs, and rotated 3D fixture prisms.'
+			},
+			{
+				path: 'src/lib/exporters/stl.ts',
+				role: 'Watertight Little-Endian binary .STL architectural 3D-print exporter with 1:50 to 1:200 scaling, automatic 1.2 mm FDM minimum wall enforcement, 1.6 mm bed-aligned baseplates, and Split-by-Floor multi-story exports.'
+			},
 		{
 			path: 'src/lib/studio/Canvas2D.svelte & Viewport3D.svelte',
 			role: 'High-DPI 60fps HTML5 2D drafting engine with direct keyboard length input plus real-time Three.js WebGL 3D cutaway and first-person WASD walkthrough renderer.'
@@ -42,8 +46,9 @@
 			{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
 			{ href: '/two-story-house-plan-maker', label: '2-Story House Plan Maker' },
 			{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
-			{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },
-			{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
+				{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },
+				{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
+				{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
 		];
 
 	const SCHEMA_JSON = JSON.stringify({

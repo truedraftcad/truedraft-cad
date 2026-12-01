@@ -55,8 +55,9 @@
 	];
 
 	const relatedLinks = [
-		{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
-		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
+			{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
+			{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
+			{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
 		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
 		{ href: '/open-source', label: 'Open-Source CAD (AGPL-3.0)' }
 	];

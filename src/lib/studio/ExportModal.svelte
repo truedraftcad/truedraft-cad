@@ -9,6 +9,13 @@
 	import { compilePlanToPdf, downloadBlob } from '#lib/exporters/pdf.js';
 	import { compilePlanToDxf } from '#lib/exporters/dxf.js';
 	import { compilePlanToObj } from '#lib/exporters/obj.js';
+	import {
+		compilePlanLevelsToStl,
+		compilePlanToStl,
+		estimateStlFootprintMm,
+		STL_SCALE_OPTIONS,
+		type StlScaleDenominator
+	} from '#lib/exporters/stl.js';
 	import { compilePlanToSvg } from '#lib/exporters/svg.js';
 	import { compileTakeoffToCsv } from '#lib/exporters/csv.js';
 	import {
@@ -46,6 +53,7 @@
 		let fitToSheet = $state(false);
 		let includeScheduleSheet = $state(true);
 		let exportScope = $state<'active' | 'all'>('active');
+		let stlScale = $state<StlScaleDenominator>(100);
 		let showTitleBlockEditor = $state(false);
 		let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
 		let checkoutError = $state<string | null>(null);
@@ -65,6 +73,14 @@
 		let pngUnlocked = $derived(store.isProjectUnlocked('png4k'));
 		let svgUnlocked = $derived(store.isProjectUnlocked('svg'));
 		let csvUnlocked = $derived(store.isProjectUnlocked('csv'));
+		let stlUnlocked = $derived(objUnlocked);
+		let stlFootprint = $derived.by(() => {
+			if (!open) return null;
+			return estimateStlFootprintMm(store.plan, {
+				scaleDenominator: stlScale,
+				allLevels: useAllLevels
+			});
+		});
 
 	let showPricingSection = $derived(
 		!store.license.licensed || store.license.tier === 'free' || store.license.tier === 'single'
@@ -184,6 +200,85 @@
 					? `Downloaded stacked ${store.levels.length}-floor 3D .OBJ architectural mesh.`
 					: 'Downloaded 3D .OBJ architectural mesh.',
 				'success'
+			);
+		}
+
+		function handleExportStl(): void {
+			if (!requireMultiFloorPro()) return;
+			if (!stlUnlocked) {
+				focusTier(store.license.licensed ? 'pro' : 'single');
+				return;
+			}
+			const stl = compilePlanToStl(store.plan, store.computed, {
+				scaleDenominator: stlScale,
+				allLevels: useAllLevels
+			});
+			const fp = estimateStlFootprintMm(store.plan, {
+				scaleDenominator: stlScale,
+				allLevels: useAllLevels
+			});
+			const blob = new Blob([stl.buffer as ArrayBuffer], { type: 'model/stl' });
+			downloadBlob(
+				blob,
+				`${slugName()}-1-${stlScale}${useAllLevels ? '-stacked' : ''}.stl`,
+				'model/stl'
+			);
+			store.trackFunnel('export_stl', {
+				scaleDenominator: stlScale,
+				allLevels: useAllLevels,
+				mode: useAllLevels ? 'stacked' : 'single'
+			});
+			trackEvent('export_stl', {
+				meta: {
+					scaleDenominator: stlScale,
+					allLevels: useAllLevels,
+					mode: useAllLevels ? 'stacked' : 'single'
+				}
+			});
+			store.showToast(
+				`Downloaded ${useAllLevels ? `stacked ${store.levels.length}-floor ` : ''}3D-print .STL (1:${stlScale}, ${Math.round(fp.widthMm)}×${Math.round(fp.depthMm)}×${Math.round(fp.heightMm)} mm).`,
+				'success',
+				4200
+			);
+		}
+
+		function handleExportStlSplitFloors(): void {
+			if (!multiFloorUnlocked || !stlUnlocked) {
+				focusTier('pro');
+				store.showToast(
+					'Split-by-Floor multi-story .STL export is included in Pro Lifetime ($29). Active-floor .STL is included in Single Project ($9).',
+					'info',
+					4600
+				);
+				return;
+			}
+			const floorExports = compilePlanLevelsToStl(store.plan, {
+				scaleDenominator: stlScale
+			});
+			floorExports.forEach((item, idx) => {
+				const blob = new Blob([item.stl.buffer as ArrayBuffer], { type: 'model/stl' });
+				const filename = `${slugName()}-floor-${item.floorIndex}-${item.slug}-1-${stlScale}.stl`;
+				setTimeout(() => {
+					downloadBlob(blob, filename, 'model/stl');
+				}, idx * 180);
+			});
+			store.trackFunnel('export_stl', {
+				scaleDenominator: stlScale,
+				allLevels: true,
+				mode: 'split_floors',
+				floors: floorExports.length
+			});
+			trackEvent('export_stl', {
+				meta: {
+					scaleDenominator: stlScale,
+					mode: 'split_floors',
+					floors: floorExports.length
+				}
+			});
+			store.showToast(
+				`Downloaded ${floorExports.length} bed-aligned floor .STL files (1:${stlScale}) for lift-off assembly.`,
+				'success',
+				4600
 			);
 		}
 
@@ -419,12 +514,94 @@
 							<span class="scope-pro-pill mono">Pro $29</span>
 						{/if}
 					</span>
-					<span class="scope-opt-meta mono">Multi-Sheet PDF · Stacked 3D .OBJ · Combined CSV</span>
+						<span class="scope-opt-meta mono">Multi-Sheet PDF · Stacked 3D .OBJ &amp; .STL · Combined CSV</span>
+					</button>
+				</div>
+			</div>
+		{/if}
+	{/snippet}
+
+	{#snippet stlExportPanel()}
+		{@const stlActiveLocked = !stlUnlocked || (useAllLevels && !multiFloorUnlocked)}
+		{@const fitsStandardBed =
+			stlFootprint !== null && stlFootprint.widthMm <= 256 && stlFootprint.depthMm <= 256}
+		<div class="stl-panel" class:locked={stlActiveLocked}>
+			<div class="stl-head">
+				<div class="stl-title-wrap">
+					<span class="tile-title">3D Print .STL (Watertight FDM)</span>
+					<span class="tile-badge" class:unlocked={!stlActiveLocked}>
+						{#if useAllLevels && !multiFloorUnlocked}
+							Pro $29
+						{:else if stlUnlocked}
+							{useAllLevels ? `${store.levels.length}-Floor STL` : `1:${stlScale} Ready`}
+						{:else}
+							{store.license.licensed ? 'Pro $29' : 'Single $9'}
+						{/if}
+					</span>
+				</div>
+				<div class="stl-scale-group" role="radiogroup" aria-label="3D print architectural scale">
+					{#each STL_SCALE_OPTIONS as opt}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={stlScale === opt.scale}
+							class="stl-scale-btn mono"
+							class:active={stlScale === opt.scale}
+							onclick={() => (stlScale = opt.scale)}
+						>
+							{opt.label}
+						</button>
+					{/each}
+				</div>
+			</div>
+
+			<div class="stl-meta-row">
+				{#if stlFootprint}
+					<span class="stl-dims mono">
+						{Math.round(stlFootprint.widthMm)} × {Math.round(stlFootprint.depthMm)} × {Math.round(stlFootprint.heightMm)} mm
+					</span>
+					<span class="stl-spec-note">
+						Z-up · 1.6 mm baseplate · walls &gt;= 1.2 mm ·
+						<span class:stl-fit-ok={fitsStandardBed} class:stl-fit-warn={!fitsStandardBed}>
+							{fitsStandardBed ? 'Fits 256×256 mm bed' : 'Exceeds 256 mm bed (try 1:150 or 1:200)'}
+						</span>
+					</span>
+				{/if}
+			</div>
+
+			<div class="stl-actions">
+				<button
+					type="button"
+					class="btn stl-dl-btn"
+					class:btn-primary={!stlActiveLocked}
+					onclick={handleExportStl}
+				>
+					{#if useAllLevels}
+						Download Stacked {store.levels.length}-Floor .STL (1:{stlScale})
+					{:else}
+						Download 3D Print .STL (1:{stlScale})
+					{/if}
 				</button>
+
+				{#if store.isMultiLevel}
+					<button
+						type="button"
+						class="btn stl-split-btn"
+						onclick={handleExportStlSplitFloors}
+					>
+						<span>Split by Floor ({store.levels.length} .STL files)</span>
+						{#if !multiFloorUnlocked || !stlUnlocked}
+							<span class="scope-pro-pill mono">Pro $29</span>
+						{/if}
+					</button>
+				{/if}
+
+				<a href="/floor-plan-to-stl" target="_blank" rel="noopener noreferrer" class="stl-calc-link">
+					Bed Fit Calculator →
+				</a>
 			</div>
 		</div>
-	{/if}
-{/snippet}
+	{/snippet}
 
 {#if open}
 	<div class="modal-backdrop" role="presentation" onclick={onClose}>
@@ -554,15 +731,16 @@
 								<div class="preview-strip">
 								<div class="preview-strip-head">
 									<span class="preview-strip-label">All formats unlocked immediately after checkout:</span>
-									<div class="deliverable-chips mono">
-										<span>Sheet A1.0 + A2.0 PDF</span>
-										<span>AutoCAD .DXF</span>
-										<span>3D .OBJ Mesh</span>
-										<span>4K 2D &amp; 3D PNG</span>
-										<span>Vector SVG</span>
-										<span>Takeoff CSV</span>
-										<span>5 AI Traces</span>
-									</div>
+										<div class="deliverable-chips mono">
+											<span>Sheet A1.0 + A2.0 PDF</span>
+											<span>AutoCAD .DXF</span>
+											<span>3D .OBJ Mesh</span>
+											<span>3D Print .STL</span>
+											<span>4K 2D &amp; 3D PNG</span>
+											<span>Vector SVG</span>
+											<span>Takeoff CSV</span>
+											<span>5 AI Traces</span>
+										</div>
 								</div>
 								<div class="sheet-controls compact-controls">
 									<label class="ctrl">
@@ -593,13 +771,14 @@
 										<input type="checkbox" bind:checked={fitToSheet} />
 										<span>Fit to sheet</span>
 									</label>
-									<label class="check-ctrl">
-										<input type="checkbox" bind:checked={includeScheduleSheet} />
-										<span>Sheet A2.0 Schedules</span>
-									</label>
+										<label class="check-ctrl">
+											<input type="checkbox" bind:checked={includeScheduleSheet} />
+											<span>Sheet A2.0 Schedules</span>
+										</label>
+									</div>
 								</div>
-							</div>
-					{:else}
+								{@render stlExportPanel()}
+						{:else}
 							<!-- Blueprint PDF Controls (Licensed View) -->
 							<div class="sheet-controls">
 								<label class="ctrl">
@@ -781,14 +960,16 @@
 									</span>
 								</button>
 
-							<button type="button" class="export-tile" onclick={handleExportJson}>
-								<div class="tile-top">
-									<span class="tile-title">Backup .JSON</span>
-									<span class="tile-badge unlocked">Free</span>
-								</div>
-								<span class="tile-desc">Portable open JSON project file.</span>
-							</button>
-						</div>
+								<button type="button" class="export-tile" onclick={handleExportJson}>
+									<div class="tile-top">
+										<span class="tile-title">Backup .JSON</span>
+										<span class="tile-badge unlocked">Free</span>
+									</div>
+									<span class="tile-desc">Portable open JSON project file.</span>
+								</button>
+							</div>
+
+							{@render stlExportPanel()}
 
 						<!-- Upgrade Section (for Single license holders wanting DXF/OBJ) -->
 						{#if showPricingSection}
@@ -1636,22 +1817,145 @@
 			color: var(--td-ink-secondary);
 		}
 
-		.scope-pro-pill {
-			font-size: 10px;
-			font-weight: 600;
-			padding: 1px 6px;
-			border-radius: 3px;
-			background: #111418;
-			color: #ffffff;
-		}
-
-		@media (max-width: 680px) {
-			.tb-grid {
-				grid-template-columns: repeat(2, minmax(0, 1fr));
+			.scope-pro-pill {
+				font-size: 10px;
+				font-weight: 600;
+				padding: 1px 6px;
+				border-radius: 3px;
+				background: #111418;
+				color: #ffffff;
 			}
 
-			.scope-options {
-				grid-template-columns: 1fr;
+			.stl-panel {
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-sm);
+				background: var(--td-surface);
+				padding: 10px 12px;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
 			}
-		}
-	</style>
+
+			.stl-panel.locked {
+				background: #fafaf8;
+			}
+
+			.stl-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				flex-wrap: wrap;
+			}
+
+			.stl-title-wrap {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+
+			.stl-scale-group {
+				display: inline-flex;
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-sm);
+				overflow: hidden;
+				background: var(--td-bg);
+			}
+
+			.stl-scale-btn {
+				border: none;
+				border-right: 1px solid var(--td-line);
+				background: transparent;
+				color: var(--td-ink-secondary);
+				font-size: 11px;
+				font-weight: 600;
+				padding: 4px 9px;
+				cursor: pointer;
+				transition: background 110ms ease, color 110ms ease;
+			}
+
+			.stl-scale-btn:last-child {
+				border-right: none;
+			}
+
+			.stl-scale-btn:hover {
+				background: var(--td-surface);
+				color: var(--td-ink);
+			}
+
+			.stl-scale-btn.active {
+				background: var(--td-accent);
+				color: #ffffff;
+			}
+
+			.stl-meta-row {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				flex-wrap: wrap;
+				font-size: 11.5px;
+				color: var(--td-ink-secondary);
+			}
+
+			.stl-dims {
+				font-weight: 700;
+				color: var(--td-ink);
+				background: var(--td-bg);
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-sm);
+				padding: 2px 7px;
+			}
+
+			.stl-fit-ok {
+				color: var(--td-success);
+				font-weight: 600;
+			}
+
+			.stl-fit-warn {
+				color: #b45309;
+				font-weight: 600;
+			}
+
+			.stl-actions {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
+
+			.stl-dl-btn,
+			.stl-split-btn {
+				font-size: 12px;
+				padding: 6px 11px;
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.stl-calc-link {
+				margin-left: auto;
+				font-size: 11.5px;
+				font-weight: 600;
+				color: var(--td-accent);
+				text-decoration: none;
+			}
+
+			.stl-calc-link:hover {
+				text-decoration: underline;
+			}
+
+			@media (max-width: 680px) {
+				.tb-grid {
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+				}
+
+				.scope-options {
+					grid-template-columns: 1fr;
+				}
+
+				.stl-calc-link {
+					margin-left: 0;
+				}
+			}
+		</style>

@@ -9,7 +9,7 @@
 - Real-time 3D cutaway and first-person walkthrough viewport powered by Three.js.
 - Sketch and photo tracing to convert hand-drawn floor plans or reference images into editable CAD walls.
 - AutoCAD .DXF import and layered R12 .DXF export using standard AIA architectural layers (A-WALL, A-DOOR, A-GLAZ, A-ELEC, A-PLMB, A-AREA).
-- True-to-scale 1/4" = 1'-0" (plus 3/16"=1', 1/8"=1', 1:50, 1:100) vector Blueprint PDF sheets on Letter, Tabloid 11x17, and Arch D 24x36 with title blocks, door and window schedules, 3D .OBJ export, and .CSV drywall, paint, baseboard, and flooring material takeoffs.
+- True-to-scale 1/4" = 1'-0" (plus 3/16"=1', 1/8"=1', 1:50, 1:100) vector Blueprint PDF sheets on Letter, Tabloid 11x17, and Arch D 24x36 with title blocks, door and window schedules, 3D .OBJ export, watertight binary .STL 3D-print export (1:50 to 1:200 with 1.2 mm FDM wall enforcement and Split-by-Floor multi-story support), and .CSV drywall, paint, baseboard, and flooring material takeoffs.
 
 ## Free vs One-Time Licenses
 
@@ -36,6 +36,7 @@
 - [Duplex Floor Plan Maker](https://www.truedraftcad.com/duplex-floor-plan-maker): Plan side-by-side and two-story duplexes with a buildable lot coverage, IRC R302 party-wall separation, and combined two-unit material takeoff calculator.
 - [Office Floor Plan Maker](https://www.truedraftcad.com/office-floor-plan-maker): Lay out small commercial office suites with a desk density, IBC Business Group B occupancy load, ADA aisle clearance, and workstation circuit calculator.
 - [2D Blueprint to 3D](https://www.truedraftcad.com/blueprint-to-3d): Turn 2D floor plans and blueprints into real-time 3D cutaways, walkthroughs, and .OBJ meshes.
+- [Floor Plan to 3D Print .STL](https://www.truedraftcad.com/floor-plan-to-stl): Convert floor plans into watertight binary .STL files for FDM 3D printing with an interactive scale and build-plate fit calculator, 1.2 mm minimum wall enforcement, and Split-by-Floor multi-story exports.
 - [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator): Estimate drywall sheets, interior paint gallons, baseboard linear feet, and flooring square footage directly from room dimensions.
 - [No-Subscription Floor Plan Software](https://www.truedraftcad.com/floor-plan-software-no-subscription): Compare one-time CAD licensing against recurring monthly floor plan software subscriptions.
 - [Open Source & Self-Hosting](https://www.truedraftcad.com/open-source): Source code, AGPL-3.0 license details, and self-hosting instructions.
