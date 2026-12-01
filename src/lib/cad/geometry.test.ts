@@ -239,7 +239,11 @@ describe('STARTER_TEMPLATES end-to-end verification', () => {
 		'ranch-3br': 9,
 		'studio-office': 5,
 		'living-room': 1,
-		'two-story-house-1840': 4
+		'two-story-house-1840': 4,
+		'finished-basement-suite': 7,
+		'detached-garage-workshop': 3,
+		'barndominium-3br': 8,
+		'duplex-two-unit': 8
 	};
 
 	it('creates a clean blank plan', () => {

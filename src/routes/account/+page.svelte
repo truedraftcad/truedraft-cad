@@ -26,7 +26,7 @@
 	let projects = $state<ProjectRow[]>([]);
 	let loading = $state(true);
 
-	// Stytch email code sign-in
+	// Passwordless email code sign-in
 	let emailInput = $state('');
 	let codeInput = $state('');
 	let challenge = $state('');

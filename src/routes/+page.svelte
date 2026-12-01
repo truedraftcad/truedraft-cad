@@ -649,7 +649,10 @@
 						editable right in your browser with zero login.
 					</p>
 				</div>
-				<a href="/studio?template=blank" class="btn">Open Blank Grid</a>
+					<div style="display:flex;gap:10px;flex-wrap:wrap;">
+						<a href="/templates" class="btn">Browse All 14 Templates</a>
+						<a href="/studio?template=blank" class="btn">Open Blank Grid</a>
+					</div>
 			</div>
 
 				<div class="template-grid">

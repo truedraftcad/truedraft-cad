@@ -13,13 +13,14 @@
 			<span class="td-brand-name">TrueDraft CAD</span>
 		</a>
 
-			<nav class="td-nav" aria-label="Primary">
-				<a href="/studio" class="nav-desktop-only" class:active={active === 'studio'}>Studio</a>
-				<a href="/#pricing" class:active={active === 'pricing'}>Pricing</a>
-				<a href="/open-source" class="nav-desktop-only" class:active={active === 'open-source'}>Open Source</a>
-				<a href="/refunds" class:active={active === 'refunds'}>Refunds</a>
-				<a href="/account" class="nav-desktop-only" class:active={active === 'account'}>Account</a>
-			</nav>
+				<nav class="td-nav" aria-label="Primary">
+					<a href="/studio" class="nav-desktop-only" class:active={active === 'studio'}>Studio</a>
+					<a href="/templates" class:active={active === 'templates'}>Templates</a>
+					<a href="/#pricing" class:active={active === 'pricing'}>Pricing</a>
+					<a href="/open-source" class="nav-desktop-only" class:active={active === 'open-source'}>Open Source</a>
+						<a href="/refunds" class="nav-tablet-only" class:active={active === 'refunds'}>Refunds</a>
+					<a href="/account" class="nav-desktop-only" class:active={active === 'account'}>Account</a>
+				</nav>
 
 			<div class="td-header-cta">
 				<a href="/studio" class="btn btn-primary btn-sm">Launch Studio</a>
@@ -95,7 +96,13 @@
 			}
 		}
 
-		@media (max-width: 420px) {
+			@media (max-width: 540px) {
+				.nav-tablet-only {
+					display: none;
+				}
+			}
+
+			@media (max-width: 420px) {
 			.td-header-inner {
 				gap: 8px;
 			}

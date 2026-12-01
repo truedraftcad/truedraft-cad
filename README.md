@@ -2,7 +2,7 @@
 
 **Open-source browser-native 2D/3D Floor Plan CAD, AutoCAD `.DXF` Importer, Sketch-to-CAD Trace, Real-Time 3D Walkthrough, and True-to-Scale Architectural Blueprint PDF + AutoCAD DXF R12 + 3D OBJ Studio.**
 
-**[Launch Live Studio →](https://www.truedraftcad.com/studio)** · [2-Story House Plan Maker](https://www.truedraftcad.com/two-story-house-plan-maker) · [Sketch / Photo / PDF to CAD](https://www.truedraftcad.com/sketch-to-cad) · [AutoCAD .DXF Export & Import](https://www.truedraftcad.com/floor-plan-to-dxf) · [ADU Floor Plan Maker](https://www.truedraftcad.com/adu-floor-plan-maker) · [2D Blueprint to 3D .OBJ](https://www.truedraftcad.com/blueprint-to-3d) · [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator)
+**[Launch Live Studio →](https://www.truedraftcad.com/studio)** · [14 Floor Plan Templates](https://www.truedraftcad.com/templates) · [2-Story House Plan Maker](https://www.truedraftcad.com/two-story-house-plan-maker) · [Sketch / Photo / PDF to CAD](https://www.truedraftcad.com/sketch-to-cad) · [AutoCAD .DXF Export & Import](https://www.truedraftcad.com/floor-plan-to-dxf) · [ADU Floor Plan Maker](https://www.truedraftcad.com/adu-floor-plan-maker) · [2D Blueprint to 3D .OBJ](https://www.truedraftcad.com/blueprint-to-3d) · [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator)
 
 ![TrueDraft CAD v1.3 — Split 2D Floor Plan CAD and Stacked Multi-Story 3D WebGL Cutaway](docs/screenshots/split-2d-3d-2story.png)
 

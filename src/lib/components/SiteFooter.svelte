@@ -12,13 +12,14 @@
 				</p>
 			</div>
 
-				<div class="td-footer-col">
-					<div class="td-footer-head">Product</div>
-					<a href="/studio">Open CAD Studio</a>
-					<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
-					<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
-					<a href="/#pricing">One-Time Pricing</a>
-				</div>
+					<div class="td-footer-col">
+						<div class="td-footer-head">Product</div>
+						<a href="/studio">Open CAD Studio</a>
+						<a href="/templates">Floor Plan Templates</a>
+						<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
+						<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
+						<a href="/#pricing">One-Time Pricing</a>
+					</div>
 
 					<div class="td-footer-col">
 						<div class="td-footer-head">Workflows &amp; Tools</div>

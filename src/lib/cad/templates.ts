@@ -1031,6 +1031,493 @@ function buildTwoStoryHouse1840(): FloorPlan {
 	return plan;
 }
 
+// ======================== TEMPLATE 11: FINISHED BASEMENT SUITE ========================
+
+function buildFinishedBasementSuite(): FloorPlan {
+	const plan = createBlankPlan('Finished Basement Suite (1BR + Wet Bar)');
+	plan.id = 'tpl_finished_basement_suite';
+	plan.projectMeta.sheetNumber = 'B1.0';
+	plan.projectMeta.notes =
+		'Finished Basement Suite (36ft x 26ft, Level B1) with recreation lounge, wet bar, egress bedroom, full bath, mechanical room & stair hall.';
+
+	const b1Walls: Wall[] = [
+		// Exterior concrete foundation shell: 36'-0" x 26'-0"
+		makeWall('b1_ext_n', 0, 0, 36, 0, true),
+		makeWall('b1_ext_e', 36, 0, 36, 26, true),
+		makeWall('b1_ext_s', 36, 26, 0, 26, true),
+		makeWall('b1_ext_w', 0, 26, 0, 0, true),
+		// Main interior north-south partition separating rec/utility from bedroom/bath wing (x = 21)
+		makeWall('b1_int_main', 21, 0, 21, 26, false),
+		// Horizontal partition separating rec lounge from mechanical + stair hall (y = 17, x: 0..21)
+		makeWall('b1_int_lower_n', 0, 17, 21, 17, false),
+		// Mechanical / Stair Hall divider (x = 9, y: 17..26)
+		makeWall('b1_int_mech_e', 9, 17, 9, 26, false),
+		// Bedroom / Bath horizontal divider (y = 17, x: 21..36)
+		makeWall('b1_int_bed_s', 21, 17, 36, 17, false),
+		// Bedroom walk-in closet (x: 21..26, y: 0..5)
+		makeWall('b1_int_cl_e', 26, 0, 26, 5, false),
+		makeWall('b1_int_cl_s', 21, 5, 26, 5, false),
+		// Full Bath / Storage divider (x = 31, y: 17..26)
+		makeWall('b1_int_bath_e', 31, 17, 31, 26, false)
+	];
+
+	const b1Openings: Opening[] = [
+		// Interior doors & cased openings
+		makeOpening('b1_d1', 'b1_int_lower_n', 'door_single', 0.24, 2.67, { tag: 'D1', swingSide: 1 }),
+		makeOpening('b1_d2', 'b1_int_lower_n', 'opening_arch', 0.71, 5.0, { tag: 'D2' }),
+		makeOpening('b1_d3', 'b1_int_main', 'door_single', 0.46, 2.67, { tag: 'D3', swingSide: 1 }),
+		makeOpening('b1_d4', 'b1_int_main', 'door_single', 0.83, 2.5, { tag: 'D4', swingSide: 1 }),
+		makeOpening('b1_d5', 'b1_int_cl_s', 'door_bifold', 0.5, 3.0, { tag: 'D5' }),
+		makeOpening('b1_d6', 'b1_int_bed_s', 'door_single', 0.83, 2.5, { tag: 'D6', swingSide: 1 }),
+		// Egress & hopper basement windows
+		makeOpening('b1_w1', 'b1_ext_e', 'window_casement', 0.33, 4.0, {
+			heightFt: 4.0,
+			sillFt: 3.5,
+			tag: 'W1'
+		}),
+		makeOpening('b1_w2', 'b1_ext_n', 'window_double', 0.19, 4.0, {
+			heightFt: 2.5,
+			sillFt: 4.5,
+			tag: 'W2'
+		}),
+		makeOpening('b1_w3', 'b1_ext_n', 'window_double', 0.85, 4.0, {
+			heightFt: 2.5,
+			sillFt: 4.5,
+			tag: 'W3'
+		}),
+		makeOpening('b1_w4', 'b1_ext_w', 'window_double', 0.67, 4.0, {
+			heightFt: 2.5,
+			sillFt: 4.5,
+			tag: 'W4'
+		})
+	];
+
+	const b1Fixtures: Fixture[] = [
+		// Recreation Lounge
+		makeFixture('b1_sofa', 'sofa_sectional_l', 5.8, 10.2, 0),
+		makeFixture('b1_ctable', 'coffee_table', 6.5, 14.0, 0),
+		makeFixture('b1_media', 'media_console', 6.5, 1.4, 0),
+		// Wet Bar
+		makeFixture('b1_bar_cab', 'cabinet_base_36', 12.2, 1.4, 0),
+		makeFixture('b1_bar_sink', 'kitchen_sink_single', 15.2, 1.4, 0),
+		makeFixture('b1_bar_fridge', 'fridge_30', 19.0, 1.8, 0),
+		makeFixture('b1_bar_counter', 'island_6ft', 16.0, 6.2, 0),
+		makeFixture('b1_stool1', 'bar_stool', 14.2, 8.6, 0),
+		makeFixture('b1_stool2', 'bar_stool', 16.0, 8.6, 0),
+		makeFixture('b1_stool3', 'bar_stool', 17.8, 8.6, 0),
+		// Egress Bedroom & Closet
+		makeFixture('b1_bed', 'bed_queen', 31.2, 8.5, 270),
+		makeFixture('b1_ns1', 'nightstand', 34.4, 4.6, 270),
+		makeFixture('b1_ns2', 'nightstand', 34.4, 12.4, 270),
+		makeFixture('b1_dresser', 'dresser_6drawer', 22.8, 10.5, 90),
+		makeFixture('b1_wardrobe', 'wardrobe', 23.5, 1.4, 0),
+		// Full Bath
+		makeFixture('b1_tub', 'bathtub_60', 26.0, 24.2, 0),
+		makeFixture('b1_vanity', 'vanity_single_36', 25.0, 18.4, 0),
+		makeFixture('b1_wc', 'toilet', 29.2, 18.8, 0),
+		// Stair Hall (stairs up)
+		makeFixture('b1_stairs', 'stairs_straight', 15.0, 23.5, 90),
+		// Mechanical & Utility
+		makeFixture('b1_hvac', 'hvac_unit', 2.2, 23.5, 0),
+		makeFixture('b1_wh', 'water_heater', 5.2, 23.8, 0),
+		makeFixture('b1_panel', 'elec_panel_200a', 1.2, 19.5, 90),
+		makeFixture('b1_washer', 'washer', 7.2, 23.8, 0),
+		makeFixture('b1_smoke', 'elec_smoke_detector', 15.0, 19.0, 0)
+	];
+
+	const b1Rooms: RoomOverride[] = [
+		makeRoom('b1_rec', 10.5, 9.0, 'Rec Lounge & Wet Bar', 'hardwood'),
+		makeRoom('b1_mech', 4.5, 21.5, 'Mechanical / Utility', 'concrete'),
+		makeRoom('b1_stairs', 15.0, 20.5, 'Stair Hall', 'hardwood'),
+		makeRoom('b1_bed', 29.5, 10.5, 'Egress Bedroom', 'carpet'),
+		makeRoom('b1_closet', 23.5, 2.5, 'Closet', 'carpet'),
+		makeRoom('b1_bath', 26.0, 21.5, 'Full Bath', 'tile'),
+		makeRoom('b1_storage', 33.5, 21.5, 'Storage', 'concrete')
+	];
+
+	const b1Dimensions: CustomDimension[] = [
+		makeDim('b1_dim_n', 0, 0, 36, 0, -2.5),
+		makeDim('b1_dim_e', 36, 0, 36, 26, -2.5),
+		makeDim('b1_dim_s', 36, 26, 0, 26, -2.5),
+		makeDim('b1_dim_w', 0, 26, 0, 0, -2.5)
+	];
+
+	const basementLevel: FloorLevel = {
+		id: 'level_b1',
+		name: 'Level B1 · Basement',
+		elevationM:
+			Math.round(-(DEFAULT_CEILING_HEIGHT_M + DEFAULT_SLAB_THICKNESS_M) * 1e6) / 1e6,
+		slabThicknessM: DEFAULT_SLAB_THICKNESS_M,
+		ceilingHeightM: DEFAULT_CEILING_HEIGHT_M,
+		walls: b1Walls,
+		openings: b1Openings,
+		fixtures: b1Fixtures,
+		rooms: b1Rooms,
+		dimensions: b1Dimensions,
+		annotations: [],
+		underlay: null
+	};
+
+	plan.levels = [basementLevel];
+	plan.activeLevelId = basementLevel.id;
+	plan.walls = basementLevel.walls;
+	plan.openings = basementLevel.openings;
+	plan.fixtures = basementLevel.fixtures;
+	plan.rooms = basementLevel.rooms;
+	plan.dimensions = basementLevel.dimensions;
+	plan.annotations = basementLevel.annotations;
+	plan.underlay = basementLevel.underlay;
+
+	return plan;
+}
+
+// ======================== TEMPLATE 12: DETACHED 2-CAR GARAGE & WORKSHOP ========================
+
+function buildDetachedGarageWorkshop(): FloorPlan {
+	const plan = createBlankPlan('Detached 2-Car Garage & Workshop');
+	plan.id = 'tpl_detached_garage_workshop';
+	plan.projectMeta.sheetNumber = 'A1.11';
+	plan.projectMeta.notes =
+		'Detached 2-Car Garage & Workshop (28ft x 24ft) with two 9ft overhead bays, dedicated workshop zone & utility closet.';
+
+	plan.walls = [
+		// Exterior perimeter: 28'-0" x 24'-0"
+		makeWall('gar_ext_n', 0, 0, 28, 0, true),
+		makeWall('gar_ext_e', 28, 0, 28, 24, true),
+		makeWall('gar_ext_s', 28, 24, 0, 24, true),
+		makeWall('gar_ext_w', 0, 24, 0, 0, true),
+		// Interior wall separating 2-car garage bay (21' wide) from workshop & utility (7' wide)
+		makeWall('gar_int_shop_w', 21, 0, 21, 24, false),
+		// Utility / compressor closet divider (x: 21..28, y = 17)
+		makeWall('gar_int_util_n', 21, 17, 28, 17, false)
+	];
+
+	plan.openings = [
+		// Two 9'-0" overhead garage door bays on south wall (x=5.5 and x=15.5)
+		makeOpening('gar_d1', 'gar_ext_s', 'opening_arch', 0.8036, 9.0, {
+			heightFt: 7.0,
+			tag: 'G1'
+		}),
+		makeOpening('gar_d2', 'gar_ext_s', 'opening_arch', 0.4464, 9.0, {
+			heightFt: 7.0,
+			tag: 'G2'
+		}),
+		// Side entry door on east wall into workshop
+		makeOpening('gar_d3', 'gar_ext_e', 'door_single', 0.5625, 3.0, {
+			tag: 'D1',
+			swingSide: 1
+		}),
+		// Wide opening between garage bay and workshop
+		makeOpening('gar_d4', 'gar_int_shop_w', 'opening_arch', 0.35, 6.0, { tag: 'D2' }),
+		// Utility closet door
+		makeOpening('gar_d5', 'gar_int_util_n', 'door_single', 0.45, 2.67, {
+			tag: 'D3',
+			swingSide: -1
+		}),
+		// Windows
+		makeOpening('gar_w1', 'gar_ext_n', 'window_double', 0.375, 4.0, { tag: 'W1' }),
+		makeOpening('gar_w2', 'gar_ext_n', 'window_double', 0.875, 4.0, { tag: 'W2' }),
+		makeOpening('gar_w3', 'gar_ext_w', 'window_double', 0.58, 4.0, { tag: 'W3' }),
+		makeOpening('gar_w4', 'gar_ext_e', 'window_double', 0.25, 4.0, { tag: 'W4' })
+	];
+
+	plan.fixtures = [
+		// 2-Car Garage Bay
+		makeFixture('gar_suv', 'car_suv', 5.5, 12.8, 0),
+		makeFixture('gar_sedan', 'car_sedan', 15.5, 12.8, 0),
+		makeFixture('gar_drain', 'mep_floor_drain', 10.5, 12.0, 0),
+		// Workshop Bench & Tool Storage
+		makeFixture('gar_bench1', 'workbench', 26.2, 5.2, 90),
+		makeFixture('gar_bench2', 'workbench', 26.2, 11.4, 90),
+		makeFixture('gar_tool_cab', 'cabinet_base_36', 24.5, 1.5, 0),
+		// Utility / Compressor Closet
+		makeFixture('gar_panel', 'elec_panel_200a', 21.8, 19.2, 90),
+		makeFixture('gar_comp', 'hvac_unit', 25.5, 21.5, 0),
+		makeFixture('gar_wh', 'water_heater', 22.8, 21.8, 0)
+	];
+
+	plan.rooms = [
+		makeRoom('gar_bay', 10.5, 12.0, '2-Car Garage Bay', 'concrete'),
+		makeRoom('gar_workshop', 24.5, 8.5, 'Workshop', 'concrete'),
+		makeRoom('gar_utility', 24.5, 20.5, 'Utility Closet', 'concrete')
+	];
+
+	plan.dimensions = [
+		makeDim('gar_dim_n', 0, 0, 28, 0, -2.5),
+		makeDim('gar_dim_e', 28, 0, 28, 24, -2.5),
+		makeDim('gar_dim_s', 28, 24, 0, 24, -2.5),
+		makeDim('gar_dim_w', 0, 24, 0, 0, -2.5)
+	];
+
+	return plan;
+}
+
+// ======================== TEMPLATE 13: BARNDOMINIUM — 3-BED + HIGH-BAY SHOP ========================
+
+function buildBarndominium3BR(): FloorPlan {
+	const plan = createBlankPlan('Barndominium 3-Bed + High-Bay Shop');
+	plan.id = 'tpl_barndominium_3br';
+	plan.projectMeta.sheetNumber = 'A1.12';
+	plan.projectMeta.notes =
+		'Barndominium 3-Bed + High-Bay Shop (60ft x 40ft, 2,400 sq ft) with 24ft x 40ft attached shop, open great room, primary suite, 2 bedrooms & mudroom.';
+
+	plan.walls = [
+		// Exterior perimeter: 60'-0" x 40'-0"
+		makeWall('barn_ext_n', 0, 0, 60, 0, true),
+		makeWall('barn_ext_e', 60, 0, 60, 40, true),
+		makeWall('barn_ext_s', 60, 40, 0, 40, true),
+		makeWall('barn_ext_w', 0, 40, 0, 0, true),
+		// Fire-rated shop / house separation wall (x = 24, y: 0..40)
+		makeWall('barn_int_shop_e', 24, 0, 24, 40, true),
+		// North suite / mudroom south wall (y = 14, x: 24..60)
+		makeWall('barn_int_north_s', 24, 14, 60, 14, false),
+		// Mudroom / Primary Bedroom divider (x = 34, y: 0..14)
+		makeWall('barn_int_mud_e', 34, 0, 34, 14, false),
+		// Primary Bedroom / Primary Bath divider (x = 48, y: 0..14)
+		makeWall('barn_int_pbath_w', 48, 0, 48, 14, false),
+		// East bedroom wing west wall (x = 48, y: 14..40)
+		makeWall('barn_int_east_w', 48, 14, 48, 40, false),
+		// Bedroom 2 / Hall Bath divider (y = 23, x: 48..60)
+		makeWall('barn_int_bed2_s', 48, 23, 60, 23, false),
+		// Hall Bath / Bedroom 3 divider (y = 30, x: 48..60)
+		makeWall('barn_int_hbath_s', 48, 30, 60, 30, false)
+	];
+
+	plan.openings = [
+		// Shop overhead doors on south wall (x=6.5 and x=17.5)
+		makeOpening('barn_g1', 'barn_ext_s', 'opening_arch', 0.8917, 10.0, {
+			heightFt: 10.0,
+			tag: 'G1'
+		}),
+		makeOpening('barn_g2', 'barn_ext_s', 'opening_arch', 0.7083, 10.0, {
+			heightFt: 10.0,
+			tag: 'G2'
+		}),
+		// Front entry door on south wall into Great Room (x=36)
+		makeOpening('barn_d1', 'barn_ext_s', 'door_single', 0.4, 3.0, {
+			tag: 'D1',
+			swingSide: -1
+		}),
+		// Rear shop man door on north wall (x=12)
+		makeOpening('barn_d2', 'barn_ext_n', 'door_single', 0.2, 3.0, {
+			tag: 'D2',
+			swingSide: 1
+		}),
+		// Shop-to-mudroom door
+		makeOpening('barn_d3', 'barn_int_shop_e', 'door_single', 0.175, 3.0, {
+			tag: 'D3',
+			swingSide: 1
+		}),
+		// Mudroom-to-Great Room door
+		makeOpening('barn_d4', 'barn_int_north_s', 'door_single', 0.14, 2.67, {
+			tag: 'D4',
+			swingSide: 1
+		}),
+		// Primary Bedroom door from Great Room
+		makeOpening('barn_d5', 'barn_int_north_s', 'door_single', 0.47, 2.67, {
+			tag: 'D5',
+			swingSide: -1
+		}),
+		// Primary Bath pocket door
+		makeOpening('barn_d6', 'barn_int_pbath_w', 'door_pocket', 0.5, 2.5, { tag: 'D6' }),
+		// Bedroom 2, Hall Bath, Bedroom 3 doors along east wing wall (y: 14..40, len 26)
+		makeOpening('barn_d7', 'barn_int_east_w', 'door_single', 0.17, 2.67, {
+			tag: 'D7',
+			swingSide: 1
+		}),
+		makeOpening('barn_d8', 'barn_int_east_w', 'door_single', 0.48, 2.5, {
+			tag: 'D8',
+			swingSide: 1
+		}),
+		makeOpening('barn_d9', 'barn_int_east_w', 'door_single', 0.81, 2.67, {
+			tag: 'D9',
+			swingSide: 1
+		}),
+		// Exterior windows
+		makeOpening('barn_w1', 'barn_ext_n', 'window_double', 0.68, 5.0, { tag: 'W1' }),
+		makeOpening('barn_w2', 'barn_ext_n', 'window_single', 0.9, 3.0, { tag: 'W2' }),
+		makeOpening('barn_w3', 'barn_ext_e', 'window_double', 0.46, 4.0, { tag: 'W3' }),
+		makeOpening('barn_w4', 'barn_ext_e', 'window_single', 0.66, 2.5, { tag: 'W4' }),
+		makeOpening('barn_w5', 'barn_ext_e', 'window_double', 0.87, 4.0, { tag: 'W5' }),
+		makeOpening('barn_w6', 'barn_ext_s', 'window_picture', 0.28, 6.0, { tag: 'W6' }),
+		makeOpening('barn_w7', 'barn_ext_w', 'window_double', 0.5, 4.5, { tag: 'W7' })
+	];
+
+	plan.fixtures = [
+		// High-Bay Shop (x: 0..24, y: 0..40)
+		makeFixture('barn_suv', 'car_suv', 6.5, 26.0, 0),
+		makeFixture('barn_sedan', 'car_sedan', 17.5, 26.0, 0),
+		makeFixture('barn_bench1', 'workbench', 1.8, 12.0, 270),
+		makeFixture('barn_bench2', 'workbench', 1.8, 20.0, 270),
+		makeFixture('barn_panel', 'elec_panel_200a', 22.8, 12.0, 270),
+		makeFixture('barn_drain', 'mep_floor_drain', 12.0, 24.0, 0),
+		// Mudroom & Laundry (x: 24..34, y: 0..14)
+		makeFixture('barn_washer', 'washer', 27.5, 1.8, 0),
+		makeFixture('barn_dryer', 'dryer', 30.8, 1.8, 0),
+		makeFixture('barn_wh', 'water_heater', 32.2, 11.8, 0),
+		// Primary Bedroom (x: 34..48, y: 0..14)
+		makeFixture('barn_king', 'bed_king', 41.0, 5.2, 0),
+		makeFixture('barn_ns1', 'nightstand', 36.2, 2.2, 0),
+		makeFixture('barn_ns2', 'nightstand', 45.8, 2.2, 0),
+		// Primary Bath (x: 48..60, y: 0..14)
+		makeFixture('barn_pvan', 'vanity_double_60', 54.0, 12.2, 180),
+		makeFixture('barn_pshw', 'shower_60x36', 51.5, 2.2, 0),
+		makeFixture('barn_ptub', 'freestanding_tub', 56.8, 3.0, 0),
+		makeFixture('barn_pwc', 'toilet', 58.0, 10.5, 270),
+		// Great Room & Kitchen (x: 24..48, y: 14..40)
+		makeFixture('barn_fridge', 'fridge_36', 26.2, 16.2, 90),
+		makeFixture('barn_range', 'range_30', 26.0, 20.2, 90),
+		makeFixture('barn_sink', 'kitchen_sink_double', 26.0, 24.5, 90),
+		makeFixture('barn_dw', 'dishwasher', 26.0, 27.2, 90),
+		makeFixture('barn_island', 'island_8ft', 31.8, 22.0, 90),
+		makeFixture('barn_dining', 'dining_table_6', 41.5, 21.0, 0),
+		makeFixture('barn_sofa', 'sofa_sectional_l', 33.0, 32.5, 0),
+		makeFixture('barn_ctable', 'coffee_table', 34.0, 36.0, 0),
+		makeFixture('barn_fp', 'fireplace', 25.4, 34.0, 90),
+		// Bedroom 2 (x: 48..60, y: 14..23)
+		makeFixture('barn_bed2', 'bed_queen', 55.2, 18.5, 270),
+		// Hall Bath (x: 48..60, y: 23..30)
+		makeFixture('barn_htub', 'bathtub_60', 56.5, 28.2, 0),
+		makeFixture('barn_hvan', 'vanity_single_36', 53.0, 24.4, 0),
+		makeFixture('barn_hwc', 'toilet', 58.2, 24.8, 0),
+		// Bedroom 3 (x: 48..60, y: 30..40)
+		makeFixture('barn_bed3', 'bed_full', 55.2, 35.0, 270)
+	];
+
+	plan.rooms = [
+		makeRoom('barn_shop', 12.0, 20.0, 'High-Bay Shop', 'concrete'),
+		makeRoom('barn_mud', 29.0, 7.0, 'Mudroom / Laundry', 'tile'),
+		makeRoom('barn_pbed', 41.0, 7.0, 'Primary Suite', 'carpet'),
+		makeRoom('barn_pbath', 54.0, 7.0, 'Primary Bath', 'tile'),
+		makeRoom('barn_great', 36.0, 27.0, 'Great Room & Kitchen', 'hardwood'),
+		makeRoom('barn_bed2', 54.0, 18.5, 'Bedroom 2', 'carpet'),
+		makeRoom('barn_hbath', 54.0, 26.5, 'Hall Bath', 'tile'),
+		makeRoom('barn_bed3', 54.0, 35.0, 'Bedroom 3', 'carpet')
+	];
+
+	plan.dimensions = [
+		makeDim('barn_dim_n', 0, 0, 60, 0, -2.5),
+		makeDim('barn_dim_e', 60, 0, 60, 40, -2.5),
+		makeDim('barn_dim_s', 60, 40, 0, 40, -2.5),
+		makeDim('barn_dim_w', 0, 40, 0, 0, -2.5)
+	];
+
+	return plan;
+}
+
+// ======================== TEMPLATE 14: SIDE-BY-SIDE 2-UNIT DUPLEX ========================
+
+function buildDuplexTwoUnit(): FloorPlan {
+	const plan = createBlankPlan('Side-by-Side 2-Unit Duplex');
+	plan.id = 'tpl_duplex_two_unit';
+	plan.projectMeta.sheetNumber = 'A1.13';
+	plan.projectMeta.notes =
+		'Side-by-Side 2-Unit Duplex (52ft x 30ft, 1,560 sq ft) with shared center party wall, two mirrored 1BR suites, full kitchens, baths & separate entries.';
+
+	plan.walls = [
+		// Exterior perimeter: 52'-0" x 30'-0"
+		makeWall('dup_ext_n', 0, 0, 52, 0, true),
+		makeWall('dup_ext_e', 52, 0, 52, 30, true),
+		makeWall('dup_ext_s', 52, 30, 0, 30, true),
+		makeWall('dup_ext_w', 0, 30, 0, 0, true),
+		// Shared center fire / party wall (x = 26, exterior thickness)
+		makeWall('dup_party_wall', 26, 0, 26, 30, true),
+		// Unit A partitions (x: 0..26)
+		makeWall('dup_a_div', 14, 0, 14, 30, false),
+		makeWall('dup_a_bath_n', 14, 16, 26, 16, false),
+		makeWall('dup_a_util_n', 14, 24, 26, 24, false),
+		// Unit B partitions (x: 26..52, mirrored)
+		makeWall('dup_b_div', 38, 0, 38, 30, false),
+		makeWall('dup_b_bath_n', 26, 16, 38, 16, false),
+		makeWall('dup_b_util_n', 26, 24, 38, 24, false)
+	];
+
+	plan.openings = [
+		// Separate front entries on south wall (x=7 and x=45)
+		makeOpening('dup_da1', 'dup_ext_s', 'door_single', 0.865, 3.0, {
+			tag: 'D1',
+			swingSide: -1
+		}),
+		makeOpening('dup_db1', 'dup_ext_s', 'door_single', 0.135, 3.0, {
+			tag: 'D2',
+			swingSide: -1
+		}),
+		// Rear patio sliders on north wall (x=7 and x=45)
+		makeOpening('dup_da2', 'dup_ext_n', 'door_sliding', 0.135, 6.0, { tag: 'D3' }),
+		makeOpening('dup_db2', 'dup_ext_n', 'door_sliding', 0.865, 6.0, { tag: 'D4' }),
+		// Unit A interior doors
+		makeOpening('dup_da3', 'dup_a_div', 'door_single', 0.4, 2.67, { tag: 'D5', swingSide: 1 }),
+		makeOpening('dup_da4', 'dup_a_div', 'door_single', 0.67, 2.5, { tag: 'D6', swingSide: 1 }),
+		makeOpening('dup_da5', 'dup_a_div', 'door_bifold', 0.9, 3.0, { tag: 'D7' }),
+		// Unit B interior doors
+		makeOpening('dup_db3', 'dup_b_div', 'door_single', 0.4, 2.67, { tag: 'D8', swingSide: -1 }),
+		makeOpening('dup_db4', 'dup_b_div', 'door_single', 0.67, 2.5, { tag: 'D9', swingSide: -1 }),
+		makeOpening('dup_db5', 'dup_b_div', 'door_bifold', 0.9, 3.0, { tag: 'D10' }),
+		// Exterior windows
+		makeOpening('dup_w1', 'dup_ext_n', 'window_double', 0.385, 4.5, { tag: 'W1' }),
+		makeOpening('dup_w2', 'dup_ext_n', 'window_double', 0.615, 4.5, { tag: 'W2' }),
+		makeOpening('dup_w3', 'dup_ext_w', 'window_double', 0.3, 4.0, { tag: 'W3' }),
+		makeOpening('dup_w4', 'dup_ext_w', 'window_double', 0.7, 4.0, { tag: 'W4' }),
+		makeOpening('dup_w5', 'dup_ext_e', 'window_double', 0.3, 4.0, { tag: 'W5' }),
+		makeOpening('dup_w6', 'dup_ext_e', 'window_double', 0.7, 4.0, { tag: 'W6' })
+	];
+
+	plan.fixtures = [
+		// Unit A Living & Kitchen
+		makeFixture('dup_a_fridge', 'fridge_30', 2.0, 2.0, 90),
+		makeFixture('dup_a_range', 'range_30', 1.8, 6.0, 90),
+		makeFixture('dup_a_sink', 'kitchen_sink_single', 1.8, 10.0, 90),
+		makeFixture('dup_a_dining', 'dining_table_round', 9.5, 6.5, 0),
+		makeFixture('dup_a_sofa', 'sofa_3seat', 3.0, 20.5, 90),
+		makeFixture('dup_a_ctable', 'coffee_table', 6.5, 20.5, 90),
+		makeFixture('dup_a_media', 'media_console', 12.6, 20.5, 270),
+		// Unit A Bedroom, Bath & Laundry
+		makeFixture('dup_a_bed', 'bed_queen', 21.2, 6.5, 270),
+		makeFixture('dup_a_dresser', 'dresser_6drawer', 15.8, 6.5, 90),
+		makeFixture('dup_a_tub', 'bathtub_60', 23.8, 20.0, 90),
+		makeFixture('dup_a_vanity', 'vanity_single_36', 18.5, 17.4, 0),
+		makeFixture('dup_a_wc', 'toilet', 18.5, 22.2, 180),
+		makeFixture('dup_a_washer', 'washer', 20.0, 28.0, 180),
+		makeFixture('dup_a_dryer', 'dryer', 23.2, 28.0, 180),
+		// Unit B Living & Kitchen (mirrored)
+		makeFixture('dup_b_fridge', 'fridge_30', 50.0, 2.0, 270),
+		makeFixture('dup_b_range', 'range_30', 50.2, 6.0, 270),
+		makeFixture('dup_b_sink', 'kitchen_sink_single', 50.2, 10.0, 270),
+		makeFixture('dup_b_dining', 'dining_table_round', 42.5, 6.5, 0),
+		makeFixture('dup_b_sofa', 'sofa_3seat', 49.0, 20.5, 270),
+		makeFixture('dup_b_ctable', 'coffee_table', 45.5, 20.5, 270),
+		makeFixture('dup_b_media', 'media_console', 39.4, 20.5, 90),
+		// Unit B Bedroom, Bath & Laundry (mirrored, back-to-back wet wall)
+		makeFixture('dup_b_bed', 'bed_queen', 30.8, 6.5, 90),
+		makeFixture('dup_b_dresser', 'dresser_6drawer', 36.2, 6.5, 270),
+		makeFixture('dup_b_tub', 'bathtub_60', 28.2, 20.0, 270),
+		makeFixture('dup_b_vanity', 'vanity_single_36', 33.5, 17.4, 0),
+		makeFixture('dup_b_wc', 'toilet', 33.5, 22.2, 180),
+		makeFixture('dup_b_washer', 'washer', 32.0, 28.0, 180),
+		makeFixture('dup_b_dryer', 'dryer', 28.8, 28.0, 180)
+	];
+
+	plan.rooms = [
+		makeRoom('dup_a_living', 7.0, 15.0, 'Unit A Living & Kitchen', 'hardwood'),
+		makeRoom('dup_a_bed', 20.0, 8.0, 'Unit A Bedroom', 'carpet'),
+		makeRoom('dup_a_bath', 20.0, 20.0, 'Unit A Bath', 'tile'),
+		makeRoom('dup_a_laundry', 20.0, 27.0, 'Unit A Laundry', 'tile'),
+		makeRoom('dup_b_living', 45.0, 15.0, 'Unit B Living & Kitchen', 'hardwood'),
+		makeRoom('dup_b_bed', 32.0, 8.0, 'Unit B Bedroom', 'carpet'),
+		makeRoom('dup_b_bath', 32.0, 20.0, 'Unit B Bath', 'tile'),
+		makeRoom('dup_b_laundry', 32.0, 27.0, 'Unit B Laundry', 'tile')
+	];
+
+	plan.dimensions = [
+		makeDim('dup_dim_n', 0, 0, 52, 0, -2.5),
+		makeDim('dup_dim_e', 52, 0, 52, 30, -2.5),
+		makeDim('dup_dim_s', 52, 30, 0, 30, -2.5),
+		makeDim('dup_dim_w', 0, 30, 0, 0, -2.5)
+	];
+
+	return plan;
+}
+
 export const STARTER_TEMPLATES: Array<{
 	id: string;
 	name: string;
@@ -1118,5 +1605,37 @@ export const STARTER_TEMPLATES: Array<{
 		approxSqFt: 1904,
 		category: 'Multi-Story',
 		build: buildTwoStoryHouse1840
+	},
+	{
+		id: 'finished-basement-suite',
+		name: 'Finished Basement Suite (1BR + Wet Bar)',
+		subtitle: '36ft x 26ft lower-level suite (Level B1) with rec lounge, wet bar, egress bedroom, full bath & utility room',
+		approxSqFt: 936,
+		category: 'Basement & Garage',
+		build: buildFinishedBasementSuite
+	},
+	{
+		id: 'detached-garage-workshop',
+		name: 'Detached 2-Car Garage & Workshop',
+		subtitle: '28ft x 24ft detached 2-car garage with two 9ft overhead bays, dedicated workshop zone & utility closet',
+		approxSqFt: 672,
+		category: 'Basement & Garage',
+		build: buildDetachedGarageWorkshop
+	},
+	{
+		id: 'barndominium-3br',
+		name: 'Barndominium 3-Bed + High-Bay Shop',
+		subtitle: '60ft x 40ft barndominium with 24ft x 40ft shop bay, open great room, primary suite, 2 bedrooms & mudroom',
+		approxSqFt: 2400,
+		category: 'Residential',
+		build: buildBarndominium3BR
+	},
+	{
+		id: 'duplex-two-unit',
+		name: 'Side-by-Side 2-Unit Duplex',
+		subtitle: '52ft x 30ft two-unit duplex with shared center party wall, mirrored 1-bed suites & separate front entries',
+		approxSqFt: 1560,
+		category: 'Multi-Family',
+		build: buildDuplexTwoUnit
 	}
 ];

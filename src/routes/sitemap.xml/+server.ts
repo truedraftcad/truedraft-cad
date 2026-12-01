@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 const ROUTES: Array<{ path: string; priority: string }> = [
 	{ path: '/', priority: '1.0' },
 	{ path: '/studio', priority: '0.9' },
+	{ path: '/templates', priority: '0.9' },
 	{ path: '/sketch-to-cad', priority: '0.85' },
 	{ path: '/floor-plan-to-dxf', priority: '0.85' },
 	{ path: '/two-story-house-plan-maker', priority: '0.85' },
