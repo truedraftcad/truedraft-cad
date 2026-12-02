@@ -30,13 +30,17 @@
 								<a href="/magicplan-alternative">magicplan Alternative</a>
 						</div>
 
-			<div class="td-footer-col">
-				<div class="td-footer-head">Workflows &amp; Tools</div>
-				<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
-				<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
-				<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
-				<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
-				<a href="/barndominium-floor-plan-maker">Barndominium Plan Maker</a>
+				<div class="td-footer-col">
+					<div class="td-footer-head">Workflows &amp; Tools</div>
+					<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
+					<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
+					<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
+					<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
+					<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
+					<a href="/garage-conversion-adu-floor-plan">Garage Conversion ADU</a>
+					<a href="/home-addition-floor-plan-maker">Home Addition Plan Maker</a>
+					<a href="/tiny-house-floor-plan-maker">Tiny House Plan Maker</a>
+					<a href="/barndominium-floor-plan-maker">Barndominium Plan Maker</a>
 				<a href="/basement-floor-plan-maker">Finished Basement Maker</a>
 				<a href="/garage-floor-plan-maker">Detached Garage Maker</a>
 				<a href="/kitchen-floor-plan-maker">Kitchen Remodel Maker</a>

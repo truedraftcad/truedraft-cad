@@ -10,10 +10,15 @@
 		store: StudioStore;
 		open: boolean;
 		onClose: () => void;
+		onRequestOpen?: () => void;
 		onImported?: (result: DxfImportResult) => void;
 	}
 
-	let { store, open, onClose, onImported }: Props = $props();
+	let { store, open, onClose, onRequestOpen, onImported }: Props = $props();
+
+	export function openFilePicker(): void {
+		fileInput?.click();
+	}
 
 	let unitOverride = $state<DxfUnitOverride>('auto');
 	let rawDxfText = $state<string | null>(null);
@@ -83,7 +88,10 @@
 	function handleFileInput(e: Event): void {
 		const input = e.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
-		if (file) void handleFile(file);
+		if (file) {
+			if (!open) onRequestOpen?.();
+			void handleFile(file);
+		}
 		input.value = '';
 	}
 
@@ -126,6 +134,14 @@
 	}}
 />
 
+<input
+	bind:this={fileInput}
+	type="file"
+	accept=".dxf,application/dxf,text/plain"
+	class="sr-input"
+	onchange={handleFileInput}
+/>
+
 {#if open}
 	<div
 		class="modal-backdrop"
@@ -149,14 +165,6 @@
 			</div>
 
 			<div class="modal-body">
-				<input
-					bind:this={fileInput}
-					type="file"
-					accept=".dxf,application/dxf,text/plain"
-					class="sr-input"
-					onchange={handleFileInput}
-				/>
-
 				<button
 					type="button"
 					class="dropzone"

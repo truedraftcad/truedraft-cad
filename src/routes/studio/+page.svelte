@@ -53,16 +53,18 @@
 		let exportModalOpen = $state(false);
 		let traceModalOpen = $state(false);
 		let quickRoomModalOpen = $state(false);
-		let dxfImportModalOpen = $state(false);
-		let plansMenuOpen = $state(false);
+			let dxfImportModalOpen = $state(false);
+			let dxfImportBannerOpen = $state(false);
+			let plansMenuOpen = $state(false);
 		let addFloorMenuOpen = $state(false);
 		let renamingLevelId = $state<string | null>(null);
 		let renameLevelDraft = $state('');
 		let savingCloud = $state(false);
 
 	// Component refs
-	let canvas2dRef = $state<Canvas2D | null>(null);
-	let viewport3dRef = $state<Viewport3D | null>(null);
+		let canvas2dRef = $state<Canvas2D | null>(null);
+		let viewport3dRef = $state<Viewport3D | null>(null);
+		let dxfImportModalRef = $state<DxfImportModal | null>(null);
 	let jsonImportInput = $state<HTMLInputElement | null>(null);
 	let renameLevelInputEl = $state<HTMLInputElement | null>(null);
 
@@ -268,6 +270,12 @@
 	onMount(async () => {
 		mounted = true;
 		trackEvent('studio_open');
+
+		const initialUrl = new URL(window.location.href);
+		if (initialUrl.searchParams.get('action') === 'import-dxf') {
+			dxfImportBannerOpen = true;
+		}
+
 		await store.refreshLicense();
 
 		const url = new URL(window.location.href);
@@ -1376,7 +1384,34 @@
 				</form>
 			{/if}
 
-			{#if tracedReadyBanner}
+				{#if dxfImportBannerOpen}
+					<div class="trace-ready-bar" role="status">
+						<span class="trace-ready-copy">
+							<strong>Ready to open an AutoCAD .DXF floor plan:</strong>
+						</span>
+						<div class="trace-ready-actions">
+							<button
+								type="button"
+								class="btn btn-primary btn-sm"
+								onclick={() => {
+									dxfImportModalRef?.openFilePicker();
+								}}
+							>
+								Choose .DXF File
+							</button>
+							<button
+								type="button"
+								class="trace-ready-close"
+								aria-label="Dismiss"
+								onclick={() => (dxfImportBannerOpen = false)}
+							>
+								×
+							</button>
+						</div>
+					</div>
+				{/if}
+
+				{#if tracedReadyBanner}
 				<div class="trace-ready-bar" role="status">
 					<span class="trace-ready-copy">
 						<strong>AI Trace Ready:</strong> {tracedReadyBanner.wallCount} walls &amp; {tracedReadyBanner.openingCount} openings traced to CAD.
@@ -2473,10 +2508,16 @@
 />
 
 <DxfImportModal
+	bind:this={dxfImportModalRef}
 	{store}
 	open={dxfImportModalOpen}
+	onRequestOpen={() => {
+		dxfImportModalOpen = true;
+		dxfImportBannerOpen = false;
+	}}
 	onClose={() => (dxfImportModalOpen = false)}
 	onImported={async () => {
+		dxfImportBannerOpen = false;
 		store.viewMode = '2d';
 		await tick();
 		canvas2dRef?.fitToPlan();
