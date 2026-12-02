@@ -180,12 +180,40 @@
 		}
 	];
 
-	const relatedLinks = [
-		{ href: '/two-story-house-plan-maker', label: '2-Story House Plan Maker' },
-		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Import & Export' },
-		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
-		{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
-	];
+		const directComparisons = [
+			{
+				title: 'RoomSketcher Alternative',
+				spec: '$144–$420/yr + credits vs. $9–$79 once',
+				desc: 'Compare RoomSketcher Pro and Team credit billing against TrueDraft CAD one-time pricing, AutoCAD .DXF, and 3D-print .STL.',
+				href: '/roomsketcher-alternative'
+			},
+			{
+				title: 'Chief Architect & Home Designer Alternative',
+				spec: '$495–$1,995/yr sub vs. $9–$79 once',
+				desc: 'Calculate 3-year ownership savings for homeowners and remodelers who need conceptual CAD, .DXF, and scaled PDF sheets.',
+				href: '/chief-architect-alternative'
+			},
+			{
+				title: 'Floorplanner Alternative',
+				spec: '$60–$348/yr + credits vs. $9–$79 once',
+				desc: 'Avoid per-project credit upgrades and export true-scale architectural PDFs, .DXF, .OBJ, .STL, and .CSV material takeoffs.',
+				href: '/floorplanner-alternative'
+			},
+			{
+				title: 'Sweet Home 3D Browser Alternative',
+				spec: 'AGPL-3.0 Web CAD + .DXF & .STL',
+				desc: 'Compare zero-install browser CAD, AIA-layered AutoCAD .DXF, and 3D-print .STL against Sweet Home 3D Online and Desktop.',
+				href: '/sweet-home-3d-alternative'
+			}
+		];
+
+		const relatedLinks = [
+			{ href: '/two-story-house-plan-maker', label: '2-Story House Plan Maker' },
+			{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Import & Export' },
+			{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
+			{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
+			{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
+		];
 
 	const SCHEMA_JSON = JSON.stringify({
 		'@context': 'https://schema.org',
@@ -193,12 +221,12 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD — Floor Plan CAD Software With No Subscription',
-				softwareVersion: '1.3.0',
-				applicationCategory: 'DesignApplication',
-				operatingSystem: 'Web Browser',
-				url: 'https://www.truedraftcad.com/floor-plan-software-no-subscription',
-				description:
-					'Open-source browser 2D/3D multi-story floor plan CAD with no monthly subscription. Draft free and unlock one-time $9, $29, or $79 licenses for true-scale vector PDF, AutoCAD .DXF R12, and 3D .OBJ export.',
+					softwareVersion: '1.4.1',
+					applicationCategory: 'DesignApplication',
+					operatingSystem: 'Web Browser',
+					url: 'https://www.truedraftcad.com/floor-plan-software-no-subscription',
+					description:
+						'Open-source browser 2D/3D multi-story floor plan CAD with no monthly subscription. Draft free and unlock one-time $9, $29, or $79 licenses for true-scale vector PDF, AutoCAD .DXF R12, 3D .OBJ, and watertight 3D-print .STL export.',
 				license: 'https://www.gnu.org/licenses/agpl-3.0.en.html',
 				offers: [
 					{
@@ -540,7 +568,26 @@
 			</div>
 		</section>
 
-		<!-- RELATED WORKFLOWS -->
+			<!-- DIRECT SOFTWARE COMPARISONS -->
+			<section class="section">
+				<h2>Direct Software Comparisons</h2>
+				<p class="section-sub">
+					Compare TrueDraft CAD against specific floor plan and architectural tools with verified
+					2026 subscription pricing, export capabilities, and honest guidance on when each tool fits best.
+				</p>
+				<div class="template-grid">
+					{#each directComparisons as item}
+						<a href={item.href} class="template-card">
+							<div class="mono tpl-spec">{item.spec}</div>
+							<h3>{item.title}</h3>
+							<p>{item.desc}</p>
+							<span class="tpl-cta">Read Full Comparison →</span>
+						</a>
+					{/each}
+				</div>
+			</section>
+
+			<!-- RELATED WORKFLOWS -->
 		<section class="section">
 			<h2>Related CAD Workflows &amp; Tools</h2>
 			<div class="cross-links">

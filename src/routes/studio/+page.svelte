@@ -723,6 +723,10 @@
 
 <svelte:head>
 	<title>{store.plan.name || 'Studio'} — TrueDraft CAD</title>
+	<meta
+		name="description"
+		content="Free browser 2D/3D architectural floor plan CAD studio with zero signup. Draft multi-story plans to scale, run 2 free AI sketch traces per 24 hours, import AutoCAD .DXF, and unlock clean PDF, .DXF, .OBJ &amp; 3D-print .STL from $9 one-time."
+	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/studio" />
 </svelte:head>
 

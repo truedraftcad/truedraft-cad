@@ -263,7 +263,7 @@
 		},
 		{
 			q: 'Do I need a monthly subscription to plan an office suite in TrueDraft CAD?',
-			a: 'No. First-visit 2D/3D drafting, the Open Studio / Small Office template, 1 free AI sketch trace, and watermarked blueprint previews are free with zero signup. Clean exports use one-time licenses: $9 Single Project Pack, $29 Pro Lifetime, or $79 Studio & Contractor (5 seats), backed by a 14-day refund guarantee.'
+			a: 'No. First-visit 2D/3D drafting, the Open Studio / Small Office template, 2 free AI sketch traces per 24 hours, and watermarked blueprint previews are free with zero signup. Clean exports use one-time licenses: $9 Single Project Pack, $29 Pro Lifetime, or $79 Studio & Contractor (5 seats), backed by a 14-day refund guarantee.'
 		}
 	];
 
@@ -372,7 +372,7 @@
 					<a href="/templates" class="btn">Browse All 14 Templates</a>
 				</div>
 				<p class="hero-note">
-					Free first-visit drafting with 1 free AI sketch trace and watermarked previews. One-time
+					Free first-visit drafting with 2 free AI sketch traces per 24 hours and watermarked previews. One-time
 					export licenses start at <span class="mono">$9</span> with zero subscription.
 				</p>
 			</div>

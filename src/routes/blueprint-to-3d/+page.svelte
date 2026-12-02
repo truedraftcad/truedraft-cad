@@ -104,10 +104,10 @@
 </script>
 
 <svelte:head>
-	<title>2D Floor Plan &amp; Blueprint to 3D Model (.OBJ) Converter | TrueDraft CAD</title>
+	<title>2D Floor Plan &amp; Blueprint to 3D (.OBJ &amp; .STL) Converter | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Convert 2D floor plans and blueprints into real-time 3D walkthroughs and watertight Wavefront .OBJ models in your browser for Blender, SketchUp, Rhino, Unity, and Unreal."
+		content="Convert 2D floor plans and blueprints into real-time 3D walkthroughs, Wavefront .OBJ meshes for Blender and SketchUp, and watertight .STL files for 3D printing in your browser with no subscription."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/blueprint-to-3d" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}

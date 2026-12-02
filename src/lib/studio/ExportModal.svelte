@@ -142,6 +142,32 @@
 			return false;
 		}
 
+		function handleExportWatermarkedProofPdf(): void {
+			const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
+				watermarked: true,
+				includeScheduleSheet,
+				fitToSheet,
+				sheetSize: store.plan.sheetSize,
+				scale: store.plan.scale,
+				allLevels: false
+			});
+			pdf.save(`${slugName()}-watermarked-proof.pdf`);
+			store.trackFunnel('export_pdf', {
+				watermarked: true,
+				sheetSize: store.plan.sheetSize,
+				scale: store.plan.scale,
+				allLevels: false
+			});
+			trackEvent('export_pdf', {
+				meta: { watermarked: true, sheetSize: store.plan.sheetSize, allLevels: false }
+			});
+			store.showToast(
+				`Downloaded watermarked proof PDF (${actualScaleLabel}${scaleFitted ? ' · fitted' : ''}). Unlock clean sheets, DXF, OBJ & STL from $9.`,
+				'info',
+				5000
+			);
+		}
+
 		function handleExportPdf(): void {
 			if (!requireMultiFloorPro()) return;
 			if (!pdfUnlocked) {
@@ -657,11 +683,11 @@
 												{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
 												{store.plan.walls.length} walls · {store.plan.scale} true scale
 											</div>
-											<p>
-												<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
-												Checkout, you return straight to this exact plan with clean {#if store.isMultiLevel}Multi-Story Sheet A1.1–A1.{store.levels.length} + A2.0 PDF, Stacked 3D .OBJ, Combined CSV{:else}Sheet A1.0 + A2.0 PDF, 3D .OBJ, Takeoff CSV{/if},
-												AutoCAD .DXF, 4K PNG &amp; SVG unlocked immediately.
-											</p>
+												<p>
+													<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
+													Checkout, you return straight to this exact plan with clean {#if store.isMultiLevel}Multi-Story Sheet A1.1–A1.{store.levels.length} + A2.0 PDF, Stacked &amp; Split-by-Floor 3D .STL/.OBJ, Combined CSV{:else}Sheet A1.0 + A2.0 PDF, 3D .OBJ, 3D-Print .STL, Takeoff CSV{/if},
+													AutoCAD .DXF, 4K PNG &amp; SVG unlocked immediately.
+												</p>
 										</div>
 									</div>
 
@@ -720,10 +746,22 @@
 									{/each}
 								</div>
 
-									<div class="reassurance-strip">
-										<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
-									</div>
-							</section>
+										<div class="reassurance-strip">
+											<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
+										</div>
+
+										<div class="free-proof-strip">
+											<span class="free-proof-label">Inspect output quality or back up locally before unlocking:</span>
+											<div class="free-proof-actions">
+												<button type="button" class="btn btn-sm" onclick={handleExportWatermarkedProofPdf}>
+													Free Watermarked Proof PDF
+												</button>
+												<button type="button" class="btn btn-sm" onclick={handleExportJson}>
+													Save .truedraft.json Backup
+												</button>
+											</div>
+										</div>
+								</section>
 
 								<!-- Sheet Settings & Deliverables Included on Unlock -->
 								{@render titleBlockPanel()}
@@ -1456,15 +1494,39 @@
 		margin-top: 4px;
 	}
 
-		.reassurance-strip {
-			padding: 9px 12px;
-			text-align: center;
-			font-size: 12px;
-			color: #0f5132;
-			background: #f0fdf4;
-			border: 1px solid #bbf7d0;
-			border-radius: var(--radius-sm);
-		}
+			.reassurance-strip {
+				padding: 9px 12px;
+				text-align: center;
+				font-size: 12px;
+				color: #0f5132;
+				background: #f0fdf4;
+				border: 1px solid #bbf7d0;
+				border-radius: var(--radius-sm);
+			}
+
+			.free-proof-strip {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				flex-wrap: wrap;
+				padding: 8px 12px;
+				background: var(--td-bg);
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-sm);
+			}
+
+			.free-proof-label {
+				font-size: 12px;
+				color: var(--td-ink-secondary);
+			}
+
+			.free-proof-actions {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				flex-wrap: wrap;
+			}
 
 	.unlock-hero {
 		border-top: none;

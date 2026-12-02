@@ -722,21 +722,21 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr>
-							<td>Pricing model</td>
-							<td class="highlight"><strong>$9–$29 once (no subscription)</strong></td>
-							<td>$60–$288/year auto-renewing</td>
-							<td>$20/month</td>
-						</tr>
-						<tr>
-							<td>Exact wall dimensions &amp; scale ruler accuracy</td>
-							<td class="highlight"><strong>Exact vector geometry (1/4"=1')</strong></td>
-							<td>Limited to higher tiers</td>
-							<td>Hallucinated dimensions &amp; doors</td>
-						</tr>
 							<tr>
-								<td>Layered AutoCAD .DXF &amp; 3D .OBJ export</td>
-								<td class="highlight"><strong>Included from $9 (all formats)</strong></td>
+								<td>Pricing model</td>
+								<td class="highlight"><strong>$9–$29 once · $79 Studio (5 seats)</strong></td>
+								<td>$60–$288/year auto-renewing</td>
+								<td>$20/month</td>
+							</tr>
+							<tr>
+								<td>Exact wall dimensions &amp; scale ruler accuracy</td>
+								<td class="highlight"><strong>Exact vector geometry (1/4"=1')</strong></td>
+								<td>Limited to higher tiers</td>
+								<td>Hallucinated dimensions &amp; doors</td>
+							</tr>
+								<tr>
+									<td>Layered AutoCAD .DXF, 3D .OBJ &amp; .STL export</td>
+									<td class="highlight"><strong>Included from $9 (all formats)</strong></td>
 							<td>Usually unavailable or $40+/mo</td>
 							<td>Not supported</td>
 						</tr>

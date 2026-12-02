@@ -13,9 +13,9 @@
 
 ## Free vs One-Time Licenses
 
-- **Free (Zero Signup):** Draft unlimited 2D/3D floor plans in the browser, load all 14 starter templates, run 1 free AI sketch/photo trace, import .DXF files, inspect 3D cutaways and walkthroughs, and preview watermarked blueprint sheets and live material takeoffs.
-- **Single Project Pack ($9 one-time):** Clean watermark-free Scaled Blueprint PDF, layered AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG, and .CSV takeoff exports plus 5 AI sketch traces for one project.
-- **Pro Lifetime ($29 one-time):** Unlimited clean exports across unlimited projects forever, multi-story PDF packets & stacked 3D .OBJ, 25 AI sketch traces, custom title block, commercial use, cloud save, and portable license key recovery.
+- **Free (Zero Signup):** Draft unlimited 2D/3D floor plans in the browser, load all 14 starter templates, run 2 free AI sketch/photo traces per 24 hours, import .DXF files, inspect 3D cutaways and walkthroughs, download watermarked proof PDFs and .truedraft.json backups, and view live material takeoffs.
+- **Single Project Pack ($9 one-time):** Clean watermark-free Scaled Blueprint PDF, layered AutoCAD .DXF, 3D .OBJ, watertight 3D-print .STL, 4K PNG, SVG, and .CSV takeoff exports plus 5 AI sketch traces for one project.
+- **Pro Lifetime ($29 one-time):** Unlimited clean exports across unlimited projects forever, multi-story PDF packets (A1.1–A1.N + A2.0), stacked 3D .OBJ, Split-by-Floor 3D-print .STL, combined multi-floor .CSV takeoffs, 25 AI sketch traces, custom title block, commercial use, cloud save, and portable license key recovery.
 - **Studio & Contractor ($79 one-time, 5 seats):** Everything in Pro for 5 team seats, 500 AI sketch traces, custom firm branding on title blocks, and commercial client deliverables.
 - **Billing & Refunds:** Zero subscriptions, zero recurring renewals, and a 14-day no-questions-asked refund guarantee.
 
@@ -39,6 +39,10 @@
 - [Floor Plan to 3D Print .STL](https://www.truedraftcad.com/floor-plan-to-stl): Convert floor plans into watertight binary .STL files for FDM 3D printing with an interactive scale and build-plate fit calculator, 1.2 mm minimum wall enforcement, and Split-by-Floor multi-story exports.
 - [Material Takeoff Calculator](https://www.truedraftcad.com/material-takeoff-calculator): Estimate drywall sheets, interior paint gallons, baseboard linear feet, and flooring square footage directly from room dimensions.
 - [No-Subscription Floor Plan Software](https://www.truedraftcad.com/floor-plan-software-no-subscription): Compare one-time CAD licensing against recurring monthly floor plan software subscriptions.
+- [RoomSketcher Alternative](https://www.truedraftcad.com/roomsketcher-alternative): Compare TrueDraft CAD one-time pricing, AutoCAD .DXF, and 3D-print .STL against RoomSketcher Pro and Team subscriptions and credits.
+- [Chief Architect & Home Designer Alternative](https://www.truedraftcad.com/chief-architect-alternative): Compare one-time conceptual browser CAD against Chief Architect Premier and Home Designer subscriptions with a 3-year ownership calculator.
+- [Floorplanner Alternative](https://www.truedraftcad.com/floorplanner-alternative): Compare TrueDraft CAD against Floorplanner Plus and Pro subscriptions and per-project credit upgrades.
+- [Sweet Home 3D Browser Alternative](https://www.truedraftcad.com/sweet-home-3d-alternative): Compare AGPL-3.0 browser CAD with AutoCAD .DXF, scaled PDF sheets, and 3D-print .STL against Sweet Home 3D Online and Desktop.
 - [Open Source & Self-Hosting](https://www.truedraftcad.com/open-source): Source code, AGPL-3.0 license details, and self-hosting instructions.
 - [14-Day Refund Guarantee](https://www.truedraftcad.com/refunds): Direct self-service refund request and support contact details.
 - [Account & License Recovery](https://www.truedraftcad.com/account): Email sign-in, saved cloud projects, and license key lookup.
@@ -48,7 +52,7 @@
 
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
-- **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, pdf-lib vector blueprint exporter, and AutoCAD R12 .DXF exporter.
+- **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.
 
 ## Contact & Legal
 

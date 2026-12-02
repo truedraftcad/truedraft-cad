@@ -73,10 +73,10 @@
 </script>
 
 <svelte:head>
-	<title>Open Source Architecture (AGPL-3.0) | TrueDraft CAD</title>
+	<title>Open-Source Floor Plan &amp; CAD Software (AGPL-3.0) | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="TrueDraft CAD is open-source floor plan CAD software licensed under GNU AGPL-3.0. Inspect the geometry engine, DXF compiler, and blueprint renderer."
+		content="Open-source browser 2D/3D floor plan CAD licensed under GNU AGPL-3.0. Inspect the TypeScript planar geometry solver, AutoCAD .DXF compiler, scaled PDF renderer, and binary .STL 3D-print exporter on GitHub."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/open-source" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}

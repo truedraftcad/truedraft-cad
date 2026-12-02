@@ -243,7 +243,7 @@
 					<div>
 						<h2>One-Time Pricing for Homeowners and Builders</h2>
 						<p class="section-sub">
-							Draw, edit, and run 1 free AI trace with no subscription. Unlock clean exports with a
+							Draw, edit, and run 2 free AI traces per 24 hours with no subscription. Unlock clean exports with a
 							single one-time payment and
 							<a href="/refunds" class="inline-link">14-day easy refunds</a>.
 						</p>

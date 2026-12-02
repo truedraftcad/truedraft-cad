@@ -12,14 +12,19 @@
 				</p>
 			</div>
 
-					<div class="td-footer-col">
-						<div class="td-footer-head">Product</div>
-						<a href="/studio">Open CAD Studio</a>
-						<a href="/templates">Floor Plan Templates</a>
-						<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
-						<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
-						<a href="/#pricing">One-Time Pricing</a>
-					</div>
+						<div class="td-footer-col">
+							<div class="td-footer-head">Product</div>
+							<a href="/studio">Open CAD Studio</a>
+							<a href="/templates">Floor Plan Templates</a>
+							<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
+							<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
+							<a href="/#pricing">One-Time Pricing</a>
+							<div class="td-footer-head td-footer-subhead">Compare</div>
+							<a href="/roomsketcher-alternative">RoomSketcher Alternative</a>
+							<a href="/chief-architect-alternative">Chief Architect Alternative</a>
+							<a href="/floorplanner-alternative">Floorplanner Alternative</a>
+							<a href="/sweet-home-3d-alternative">Sweet Home 3D Alternative</a>
+						</div>
 
 			<div class="td-footer-col">
 				<div class="td-footer-head">Workflows &amp; Tools</div>
@@ -112,12 +117,16 @@
 		gap: 8px;
 	}
 
-	.td-footer-head {
-		font-weight: 600;
-		color: var(--td-ink);
-		margin-bottom: 4px;
-		font-size: 13px;
-	}
+		.td-footer-head {
+			font-weight: 600;
+			color: var(--td-ink);
+			margin-bottom: 4px;
+			font-size: 13px;
+		}
+
+		.td-footer-subhead {
+			margin-top: 12px;
+		}
 
 	.td-footer-col a:hover {
 		color: var(--td-accent);

@@ -213,7 +213,7 @@
 		},
 		{
 			q: 'How much does TrueDraft CAD cost for duplex floor plans?',
-			a: 'Drafting in 2D and 3D with the duplex starter template is free on your first visit with no signup, including 1 free AI sketch trace and watermarked previews. Clean exports use one-time pricing: $9 Single Project Pack, $29 Pro Lifetime, or $79 Studio & Contractor (5 seats), with a 14-day refund guarantee.'
+			a: 'Drafting in 2D and 3D with the duplex starter template is free on your first visit with no signup, including 2 free AI sketch traces per 24 hours and watermarked previews. Clean exports use one-time pricing: $9 Single Project Pack, $29 Pro Lifetime, or $79 Studio & Contractor (5 seats), with a 14-day refund guarantee.'
 		}
 	];
 
@@ -324,7 +324,7 @@
 					>
 				</div>
 				<p class="hero-note">
-					Free first-visit drafting with 1 free AI sketch trace and watermarked previews. One-time
+					Free first-visit drafting with 2 free AI sketch traces per 24 hours and watermarked previews. One-time
 					export licenses start at <span class="mono">$9</span> with zero subscription.
 				</p>
 			</div>

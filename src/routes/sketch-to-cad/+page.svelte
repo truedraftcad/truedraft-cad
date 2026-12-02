@@ -112,7 +112,7 @@
 	<title>Sketch, Photo &amp; PDF to Editable CAD Floor Plan | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, scaled architectural PDF blueprints, and AutoCAD .DXF files in your browser."
+		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, true-scale PDF blueprints, and AutoCAD .DXF in your browser. Includes 2 free AI traces per 24 hours with zero signup."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/sketch-to-cad" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}

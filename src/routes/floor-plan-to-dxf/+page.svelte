@@ -270,7 +270,7 @@
 				<div>
 					<h2>Start Drafting or Inspect the DXF Compiler</h2>
 					<p class="section-sub" style="margin-bottom: 0;">
-						Free to draw and preview plus 1 free AI trace. Single Project Pack is $9 one-time
+						Free to draw and preview plus 2 free AI traces per 24 hours. Single Project Pack is $9 one-time
 						(includes Scaled PDF, AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG, CSV, and 5 AI traces), Pro
 						Lifetime is $29, and Studio Team (5 seats) is $79. Backed by
 						<a href="/refunds" class="inline-link">14-day easy refunds</a>.
