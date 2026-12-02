@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type ScaleDenom = 50 | 100 | 150 | 200;
 	type NozzleMm = 0.2 | 0.4 | 0.6;
@@ -411,6 +412,13 @@
 				</a>
 				<a href="/studio?modal=trace" class="btn">Trace Sketch or PDF to STL</a>
 			</div>
+		</section>
+
+		<section class="section">
+			<DemoVideoEmbed
+				heading="Watch: Floor Plan to 3D-Print .STL & AutoCAD .DXF in 35 Seconds"
+				subheading="See a real multi-story floor plan in TrueDraft CAD exported to watertight 1:100 FDM .STL plates and AIA-layered AutoCAD .DXF in under a minute."
+			/>
 		</section>
 
 		<section class="section">

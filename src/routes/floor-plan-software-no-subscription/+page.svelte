@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type HorizonMonths = 3 | 12 | 24 | 36;
 	type SeatMode = 'solo' | 'team';
@@ -322,6 +323,13 @@
 				Zero recurring billing. No cloud lock-in. Open-format exports backed by
 				<a href="/refunds" class="inline-link">14-day easy refunds</a>.
 			</p>
+		</section>
+
+		<section class="section">
+			<DemoVideoEmbed
+				heading="Watch: No-Subscription CAD to 3D-Print .STL & AutoCAD .DXF (35s)"
+				subheading="See the full browser-native workflow from 2D/3D multi-story floor plan drafting to clean .STL and .DXF exports with zero monthly renewals."
+			/>
 		</section>
 
 		<!-- INTERACTIVE SUBSCRIPTION VS. ONE-TIME CAD COST CALCULATOR -->

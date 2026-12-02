@@ -327,13 +327,12 @@ export const PRICING_TIERS: PricingTierInfo[] = [
 		name: 'Single Project Pack',
 		priceUsd: 9,
 		badge: 'All Formats',
-		summary: 'Every export format unlocked for this floor plan — pay once.',
+		summary: 'Every export format unlocked for this floor plan, pay once.',
 		features: [
-			'Clean True-to-Scale PDF (Sheet A1.0 Plan + A2.0 Schedules)',
+			'Clean true-scale PDF (Sheet A1.0 Plan + A2.0 Schedules)',
 			'Layered AutoCAD .DXF (R12 AIA layers) + 3D .OBJ mesh',
-			'4K 2D Plan & 3D Render PNG + Clean Vector SVG + CSV',
-			'5 AI Sketch / Photo / PDF-to-CAD Traces included',
-			'14-day 100% money-back guarantee · Zero subscription'
+			'Watertight 3D-print .STL (1:50 to 1:200) + 4K PNG, SVG & CSV',
+			'5 AI Sketch / Photo-to-CAD traces + 14-day refund guarantee'
 		],
 		aiTraces: 5,
 		unlimitedProjects: false,
@@ -344,14 +343,12 @@ export const PRICING_TIERS: PricingTierInfo[] = [
 		name: 'Pro Lifetime',
 		priceUsd: 29,
 		badge: 'Most Popular',
-		summary: 'Unlimited floor plan projects forever — pay once, never subscribe.',
+		summary: 'Unlimited floor plan projects forever, pay once, never subscribe.',
 		features: [
-			'Unlimited floor plan projects forever (zero per-plan fees)',
-			'All clean exports: Scaled PDF, AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG & CSV',
-			'Multi-story PDF packets & stacked 3D .OBJ',
-			'25 AI Sketch / Photo / PDF-to-CAD Traces included',
-			'Custom Blueprint Title Block & Commercial Use License',
-			'14-day 100% money-back guarantee · Zero subscription'
+			'Unlimited single- & multi-story projects forever (zero recurring fees)',
+			'Multi-sheet PDF packets, AutoCAD .DXF, 3D .OBJ, 4K PNG, SVG & CSV',
+			'Stacked & Split-by-Floor 3D-print .STL (removable story plates)',
+			'25 AI traces, Custom Title Block, Commercial Use + 14-day guarantee'
 		],
 		aiTraces: 25,
 		unlimitedProjects: true,
@@ -365,10 +362,9 @@ export const PRICING_TIERS: PricingTierInfo[] = [
 		summary: 'Built for remodelers, real estate pros, and design studios.',
 		features: [
 			'Everything in Pro Lifetime for up to 5 team members',
-			'500 AI Sketch / Photo / PDF-to-CAD Traces (fair use)',
+			'500 AI Sketch / Photo-to-CAD traces (fair use)',
 			'Custom Firm Branding & Client Title Blocks on every sheet',
-			'Full Commercial Client Deliverable Rights',
-			'Priority support + 14-day 100% money-back guarantee'
+			'Commercial client deliverable rights + 14-day refund guarantee'
 		],
 		aiTraces: 500,
 		unlimitedProjects: true,

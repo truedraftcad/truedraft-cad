@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	const dxfSpecs = [
 		{
@@ -177,6 +178,13 @@
 				Free to draw, import, and preview. One-time export packs start at $9 ($29 Pro Lifetime, $79
 				Studio Team for 5 seats) with 14-day refunds.
 			</p>
+		</section>
+
+		<section class="section">
+			<DemoVideoEmbed
+				heading="Watch: Floor Plan to AutoCAD .DXF & 3D-Print .STL in 35 Seconds"
+				subheading="Preview how TrueDraft CAD turns a browser-drafted floor plan into layered AutoCAD R12 .DXF geometry and watertight 3D-printable .STL files."
+			/>
 		</section>
 
 		<section class="section">

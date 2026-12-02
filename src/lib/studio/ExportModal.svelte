@@ -341,11 +341,12 @@
 			);
 		}
 
-		function handleExportJson(): void {
-			const json = JSON.stringify(syncPlanLevels(store.plan), null, 2);
-			downloadBlob(json, `${slugName()}.truedraft.json`, 'application/json;charset=utf-8');
-			store.showToast('Saved project file (.truedraft.json).', 'success');
-		}
+			function handleExportJson(): void {
+				const json = JSON.stringify(syncPlanLevels(store.plan), null, 2);
+				downloadBlob(json, `${slugName()}.truedraft.json`, 'application/json;charset=utf-8');
+				trackEvent('export_json_backup', { meta: { planId: store.plan.id } });
+				store.showToast('Saved project file (.truedraft.json).', 'success');
+			}
 
 	async function startCheckout(tier: 'single' | 'pro' | 'studio', priceUsd: number): Promise<void> {
 		if (checkoutLoadingTier) return;
@@ -676,8 +677,8 @@
 												{store.isMultiLevel ? `Sheet A1.1–A1.${store.levels.length} · Clean on unlock` : 'Your Sheet A1.0 · Clean on unlock'}
 											</div>
 										</div>
-										<div class="sheet-banner-copy">
-											<h3>Your Blueprint &amp; CAD Files Are Ready — Unlock from $9</h3>
+											<div class="sheet-banner-copy">
+												<h3>Your Blueprint &amp; CAD Files Are Ready (Unlock from $9)</h3>
 											<div class="sheet-spec mono">
 												{formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
 												{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
@@ -1130,40 +1131,40 @@
 {/if}
 
 <style>
-	.modal-backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: 70;
-		background: rgba(17, 20, 24, 0.48);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 16px;
-	}
-
-	.modal-card {
-		width: 100%;
-		max-width: 920px;
-		max-height: 92dvh;
-		display: flex;
-		flex-direction: column;
-		background: var(--td-surface);
-		border: 1px solid var(--td-line-strong);
-		border-radius: var(--radius-md);
-		box-shadow: 0 24px 60px rgba(17, 20, 24, 0.2);
-		overflow: hidden;
-	}
-
-		.modal-header {
+		.modal-backdrop {
+			position: fixed;
+			inset: 0;
+			z-index: 70;
+			background: rgba(17, 20, 24, 0.48);
 			display: flex;
-			align-items: flex-start;
-			justify-content: space-between;
-			gap: 12px;
-			padding: 12px 18px;
-			border-bottom: 1px solid var(--td-line);
-			background: var(--td-surface);
-			flex-shrink: 0;
+			align-items: center;
+			justify-content: center;
+			padding: 10px 16px;
 		}
+
+		.modal-card {
+			width: 100%;
+			max-width: 920px;
+			max-height: 95dvh;
+			display: flex;
+			flex-direction: column;
+			background: var(--td-surface);
+			border: 1px solid var(--td-line-strong);
+			border-radius: var(--radius-md);
+			box-shadow: 0 24px 60px rgba(17, 20, 24, 0.2);
+			overflow: hidden;
+		}
+
+			.modal-header {
+				display: flex;
+				align-items: flex-start;
+				justify-content: space-between;
+				gap: 12px;
+				padding: 9px 16px;
+				border-bottom: 1px solid var(--td-line);
+				background: var(--td-surface);
+				flex-shrink: 0;
+			}
 
 	.title-row {
 		display: flex;
@@ -1219,13 +1220,13 @@
 		border-color: var(--td-ink);
 	}
 
-		.modal-body {
-			padding: 12px 18px 14px;
-			overflow-y: auto;
-			display: flex;
-			flex-direction: column;
-			gap: 10px;
-		}
+			.modal-body {
+				padding: 10px 16px 12px;
+				overflow-y: auto;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
 
 		.sheet-controls {
 			display: flex;
@@ -1354,13 +1355,13 @@
 		color: var(--td-ink-secondary);
 	}
 
-		.unlock-section {
-			border-top: 1px solid var(--td-line);
-			padding-top: 10px;
-			display: flex;
-			flex-direction: column;
-			gap: 8px;
-		}
+			.unlock-section {
+				border-top: 1px solid var(--td-line);
+				padding-top: 8px;
+				display: flex;
+				flex-direction: column;
+				gap: 7px;
+			}
 
 		.unlock-head h3 {
 			font-size: 14.5px;
@@ -1394,16 +1395,16 @@
 		}
 	}
 
-		.tier-card {
-			display: flex;
-			flex-direction: column;
-			gap: 7px;
-			padding: 11px 12px;
-			border: 1px solid var(--td-line);
-			border-radius: var(--radius-md);
-			background: var(--td-surface);
-			transition: border-color 150ms ease, box-shadow 150ms ease;
-		}
+			.tier-card {
+				display: flex;
+				flex-direction: column;
+				gap: 5px;
+				padding: 9px 11px;
+				border: 1px solid var(--td-line);
+				border-radius: var(--radius-md);
+				background: var(--td-surface);
+				transition: border-color 150ms ease, box-shadow 150ms ease;
+			}
 
 	.tier-card.featured {
 		border-color: var(--td-accent);
@@ -1446,12 +1447,12 @@
 			gap: 6px;
 		}
 
-		.price-num {
-			font-size: 23px;
-			font-weight: 700;
-			line-height: 1;
-			color: var(--td-ink);
-		}
+			.price-num {
+				font-size: 21px;
+				font-weight: 700;
+				line-height: 1;
+				color: var(--td-ink);
+			}
 
 	.price-compare {
 		font-size: 13px;
@@ -1464,57 +1465,57 @@
 			color: var(--td-ink-secondary);
 		}
 
-		.tier-features {
-			list-style: none;
-			margin: 0;
-			padding: 0;
-			display: flex;
-			flex-direction: column;
-			gap: 4px;
-			flex: 1;
-		}
-
-		.tier-features li {
-			display: flex;
-			align-items: flex-start;
-			gap: 6px;
-			font-size: 11.5px;
-			line-height: 1.3;
-			color: var(--td-ink);
-		}
-
-	.tier-features svg {
-		flex-shrink: 0;
-		margin-top: 2px;
-		color: var(--td-accent);
-	}
-
-	.tier-cta {
-		width: 100%;
-		margin-top: 4px;
-	}
-
-			.reassurance-strip {
-				padding: 9px 12px;
-				text-align: center;
-				font-size: 12px;
-				color: #0f5132;
-				background: #f0fdf4;
-				border: 1px solid #bbf7d0;
-				border-radius: var(--radius-sm);
-			}
-
-			.free-proof-strip {
+			.tier-features {
+				list-style: none;
+				margin: 0;
+				padding: 0;
 				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				gap: 10px;
-				flex-wrap: wrap;
-				padding: 8px 12px;
-				background: var(--td-bg);
-				border: 1px solid var(--td-line);
-				border-radius: var(--radius-sm);
+				flex-direction: column;
+				gap: 3px;
+				flex: 1;
 			}
+
+			.tier-features li {
+				display: flex;
+				align-items: flex-start;
+				gap: 6px;
+				font-size: 11.5px;
+				line-height: 1.28;
+				color: var(--td-ink);
+			}
+
+		.tier-features svg {
+			flex-shrink: 0;
+			margin-top: 2px;
+			color: var(--td-accent);
+		}
+
+		.tier-cta {
+			width: 100%;
+			margin-top: 3px;
+		}
+
+				.reassurance-strip {
+					padding: 6px 10px;
+					text-align: center;
+					font-size: 11.5px;
+					color: #0f5132;
+					background: #f0fdf4;
+					border: 1px solid #bbf7d0;
+					border-radius: var(--radius-sm);
+				}
+
+				.free-proof-strip {
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: 10px;
+					flex-wrap: wrap;
+					padding: 6px 10px;
+					background: var(--td-bg);
+					border: 1px solid var(--td-line);
+					border-radius: var(--radius-sm);
+				}
 
 			.free-proof-label {
 				font-size: 12px;
@@ -1533,36 +1534,36 @@
 		padding-top: 0;
 	}
 
-	.sheet-preview-banner {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		padding: 10px 12px;
-		background: var(--td-bg);
-		border: 1px solid #dadde2;
-		border-radius: var(--radius-sm);
-	}
+		.sheet-preview-banner {
+			display: flex;
+			align-items: center;
+			gap: 14px;
+			padding: 8px 11px;
+			background: var(--td-bg);
+			border: 1px solid #dadde2;
+			border-radius: var(--radius-sm);
+		}
 
-	.sheet-thumb-col {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 4px;
-		flex-shrink: 0;
-	}
+		.sheet-thumb-col {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 3px;
+			flex-shrink: 0;
+		}
 
-	.sheet-thumb-box {
-		width: 214px;
-		aspect-ratio: 17 / 11;
-		background: #ffffff;
-		border: 1px solid #dadde2;
-		border-radius: 2px;
-		overflow: hidden;
-		pointer-events: none;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
+		.sheet-thumb-box {
+			width: 184px;
+			aspect-ratio: 17 / 11;
+			background: #ffffff;
+			border: 1px solid #dadde2;
+			border-radius: 2px;
+			overflow: hidden;
+			pointer-events: none;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
 
 	.sheet-thumb-box :global(svg) {
 		width: 100%;

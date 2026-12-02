@@ -19,11 +19,15 @@
 							<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
 							<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
 							<a href="/#pricing">One-Time Pricing</a>
-							<div class="td-footer-head td-footer-subhead">Compare</div>
-							<a href="/roomsketcher-alternative">RoomSketcher Alternative</a>
-							<a href="/chief-architect-alternative">Chief Architect Alternative</a>
-							<a href="/floorplanner-alternative">Floorplanner Alternative</a>
-							<a href="/sweet-home-3d-alternative">Sweet Home 3D Alternative</a>
+								<div class="td-footer-head td-footer-subhead">Compare</div>
+								<a href="/roomsketcher-alternative">RoomSketcher Alternative</a>
+								<a href="/chief-architect-alternative">Chief Architect Alternative</a>
+								<a href="/floorplanner-alternative">Floorplanner Alternative</a>
+								<a href="/sweet-home-3d-alternative">Sweet Home 3D Alternative</a>
+								<a href="/sketchup-alternative">SketchUp Alternative</a>
+								<a href="/autocad-floor-plan-alternative">AutoCAD LT Alternative</a>
+								<a href="/planner-5d-alternative">Planner 5D Alternative</a>
+								<a href="/magicplan-alternative">magicplan Alternative</a>
 						</div>
 
 			<div class="td-footer-col">

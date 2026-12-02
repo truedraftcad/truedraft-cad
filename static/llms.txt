@@ -43,10 +43,18 @@
 - [Chief Architect & Home Designer Alternative](https://www.truedraftcad.com/chief-architect-alternative): Compare one-time conceptual browser CAD against Chief Architect Premier and Home Designer subscriptions with a 3-year ownership calculator.
 - [Floorplanner Alternative](https://www.truedraftcad.com/floorplanner-alternative): Compare TrueDraft CAD against Floorplanner Plus and Pro subscriptions and per-project credit upgrades.
 - [Sweet Home 3D Browser Alternative](https://www.truedraftcad.com/sweet-home-3d-alternative): Compare AGPL-3.0 browser CAD with AutoCAD .DXF, scaled PDF sheets, and 3D-print .STL against Sweet Home 3D Online and Desktop.
+- [SketchUp Alternative](https://www.truedraftcad.com/sketchup-alternative): Compare TrueDraft CAD one-time pricing ($9/$29/$79) and native .DXF, scaled PDF, and watertight .STL exports against SketchUp Free, Go ($129/yr), Pro ($399/yr), and Studio ($859/yr).
+- [AutoCAD & AutoCAD LT Alternative for Floor Plans](https://www.truedraftcad.com/autocad-floor-plan-alternative): Compare free browser .DXF R12 import and AIA-layered .DXF export (A-WALL, A-DOOR, A-GLAZ, A-ANNO-DIMS) against AutoCAD LT ($70/mo or $540/yr) and Full AutoCAD ($260/mo or $2,095/yr).
+- [Planner 5D Alternative](https://www.truedraftcad.com/planner-5d-alternative): Compare TrueDraft CAD one-time licenses with AutoCAD .DXF, 1/4"=1' vector PDF + A2.0 schedules, and watertight FDM .STL exports against Planner 5D Premium ($19.99/mo or $59.99/yr).
+- [magicplan Alternative](https://www.truedraftcad.com/magicplan-alternative): Compare TrueDraft CAD Pro Lifetime ($29 once, unlimited projects) and Studio ($79 once, 5 seats, 500 AI traces) against magicplan PRO ($250/mo minimum for 10 projects/mo, $40/project overage).
 - [Open Source & Self-Hosting](https://www.truedraftcad.com/open-source): Source code, AGPL-3.0 license details, and self-hosting instructions.
 - [14-Day Refund Guarantee](https://www.truedraftcad.com/refunds): Direct self-service refund request and support contact details.
 - [Account & License Recovery](https://www.truedraftcad.com/account): Email sign-in, saved cloud projects, and license key lookup.
 - [Legal, Terms & Privacy](https://www.truedraftcad.com/legal): Terms of service, privacy policy, and conceptual drafting disclaimer.
+
+## Video Demos
+
+- [Floor Plan to 3D-Print .STL & AutoCAD .DXF in 35 Seconds (YouTube)](https://youtu.be/OVR4Bs4YrZY): Walkthrough showing TrueDraft CAD exporting a multi-story floor plan to watertight FDM .STL plates and AIA-layered AutoCAD R12 .DXF.
 
 ## Open Source & Technical Stack
 
