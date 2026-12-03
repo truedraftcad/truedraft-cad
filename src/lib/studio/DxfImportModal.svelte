@@ -2,8 +2,10 @@
 	import {
 		parseDxfToFloorPlan,
 		type DxfImportResult,
+		type DxfLayerSummary,
 		type DxfUnitOverride
 	} from '#lib/cad/dxfImport.js';
+	import { METERS_PER_FOOT } from '#lib/cad/types.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -24,16 +26,44 @@
 	let rawDxfText = $state<string | null>(null);
 	let fileName = $state<string>('');
 	let preview = $state<DxfImportResult | null>(null);
+	let layerSummaries = $state<DxfLayerSummary[]>([]);
+	let customLayers = $state<string[] | undefined>(undefined);
 	let errorMsg = $state<string | null>(null);
 	let dragOver = $state(false);
 	let fileInput = $state<HTMLInputElement | null>(null);
 
 	const MAX_DXF_BYTES = 12 * 1024 * 1024;
 
+	let boundsLabel = $derived.by(() => {
+		if (!preview || preview.plan.walls.length === 0) return '-';
+		let minX = Infinity;
+		let minY = Infinity;
+		let maxX = -Infinity;
+		let maxY = -Infinity;
+		for (const w of preview.plan.walls) {
+			if (w.x1 < minX) minX = w.x1;
+			if (w.x2 < minX) minX = w.x2;
+			if (w.y1 < minY) minY = w.y1;
+			if (w.y2 < minY) minY = w.y2;
+			if (w.x1 > maxX) maxX = w.x1;
+			if (w.x2 > maxX) maxX = w.x2;
+			if (w.y1 > maxY) maxY = w.y1;
+			if (w.y2 > maxY) maxY = w.y2;
+		}
+		const wM = Math.max(0, maxX - minX);
+		const dM = Math.max(0, maxY - minY);
+		if (preview.plan.units === 'imperial') {
+			return `${(wM / METERS_PER_FOOT).toFixed(1)}' x ${(dM / METERS_PER_FOOT).toFixed(1)}'`;
+		}
+		return `${wM.toFixed(2)} m x ${dM.toFixed(2)} m`;
+	});
+
 	function clearState(): void {
 		rawDxfText = null;
 		fileName = '';
 		preview = null;
+		layerSummaries = [];
+		customLayers = undefined;
 		errorMsg = null;
 		dragOver = false;
 		unitOverride = 'auto';
@@ -50,12 +80,23 @@
 		}
 	});
 
-	function runParse(text: string, name: string, unit: DxfUnitOverride): void {
+	function runParse(
+		text: string,
+		name: string,
+		unit: DxfUnitOverride,
+		includeLayers?: string[]
+	): void {
 		errorMsg = null;
 		preview = null;
 		try {
 			const cleanName = name.replace(/\.dxf$/i, '').trim() || 'Imported DXF Plan';
-			preview = parseDxfToFloorPlan(text, { name: cleanName, unitOverride: unit });
+			const parsed = parseDxfToFloorPlan(text, {
+				name: cleanName,
+				unitOverride: unit,
+				includeLayers
+			});
+			preview = parsed;
+			layerSummaries = parsed.stats.layerSummaries;
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Unable to parse that DXF file.';
 		}
@@ -66,6 +107,8 @@
 		preview = null;
 		rawDxfText = null;
 		fileName = '';
+		layerSummaries = [];
+		customLayers = undefined;
 		if (file.size > MAX_DXF_BYTES) {
 			errorMsg = 'DXF file exceeds the 12 MB browser limit.';
 			return;
@@ -74,12 +117,12 @@
 			const text = await file.text();
 			if (text.startsWith('AutoCAD Binary DXF')) {
 				errorMsg =
-					'Binary DXF files are not supported yet. Save or export as ASCII DXF (R12–2018) and try again.';
+					'Binary DXF files are not supported yet. Save or export as ASCII DXF (R12-2018) and try again.';
 				return;
 			}
 			rawDxfText = text;
 			fileName = file.name;
-			runParse(text, file.name, unitOverride);
+			runParse(text, file.name, unitOverride, undefined);
 		} catch {
 			errorMsg = 'Failed to read the selected file.';
 		}
@@ -105,8 +148,39 @@
 	function handleUnitChange(next: DxfUnitOverride): void {
 		unitOverride = next;
 		if (rawDxfText) {
-			runParse(rawDxfText, fileName, next);
+			runParse(rawDxfText, fileName, next, customLayers);
 		}
+	}
+
+	function applyLayerSelection(nextNames: string[]): void {
+		customLayers = nextNames;
+		const nextSet = new Set(nextNames.map((n) => n.trim().toUpperCase()));
+		layerSummaries = layerSummaries.map((l) => ({
+			...l,
+			selected: nextSet.has(l.name.trim().toUpperCase())
+		}));
+		if (rawDxfText) {
+			runParse(rawDxfText, fileName, unitOverride, nextNames);
+		}
+	}
+
+	function toggleLayer(layerName: string): void {
+		const currentSelected = layerSummaries.filter((l) => l.selected).map((l) => l.name);
+		const key = layerName.trim().toUpperCase();
+		const exists = currentSelected.some((n) => n.trim().toUpperCase() === key);
+		const next = exists
+			? currentSelected.filter((n) => n.trim().toUpperCase() !== key)
+			: [...currentSelected, layerName];
+		applyLayerSelection(next);
+	}
+
+	function selectWallLayersOnly(): void {
+		const wallNames = layerSummaries.filter((l) => l.isWallLayer).map((l) => l.name);
+		applyLayerSelection(wallNames);
+	}
+
+	function selectAllLayers(): void {
+		applyLayerSelection(layerSummaries.map((l) => l.name));
 	}
 
 	function confirmImport(): void {
@@ -205,30 +279,71 @@
 					</select>
 				</div>
 
-				{#if errorMsg}
-					<div class="error-box" role="alert">{errorMsg}</div>
-				{/if}
+					{#if layerSummaries.length > 1}
+						<div class="layer-filter-box">
+							<div class="layer-filter-head">
+								<span class="field-label">Filter DXF Layers ({layerSummaries.length})</span>
+								<div class="layer-quick-btns">
+									<button type="button" class="mini-btn" onclick={selectWallLayersOnly}>
+										Wall layers only
+									</button>
+									<button type="button" class="mini-btn" onclick={selectAllLayers}>
+										All layers
+									</button>
+								</div>
+							</div>
+							<div class="layer-grid">
+								{#each layerSummaries as layer (layer.name)}
+									<label class="layer-item" class:checked={layer.selected}>
+										<input
+											type="checkbox"
+											checked={layer.selected}
+											onchange={() => toggleLayer(layer.name)}
+										/>
+										<span class="layer-name mono" title={layer.name}>{layer.name}</span>
+										<span class="layer-count mono">{layer.segmentCount}</span>
+									</label>
+								{/each}
+							</div>
+						</div>
+					{/if}
 
-				{#if preview}
-					<div class="stats-grid mono">
-						<div class="stat-cell">
-							<span class="stat-label">Walls</span>
-							<span class="stat-val">{preview.stats.wallCount}</span>
+					{#if errorMsg}
+						<div class="error-box" role="alert">{errorMsg}</div>
+					{/if}
+
+					{#if preview}
+						<div class="stats-grid mono">
+							<div class="stat-cell">
+								<span class="stat-label">Walls</span>
+								<span class="stat-val">{preview.stats.wallCount}</span>
+							</div>
+							<div class="stat-cell">
+								<span class="stat-label">Footprint</span>
+								<span class="stat-val">{boundsLabel}</span>
+							</div>
+							<div class="stat-cell">
+								<span class="stat-label">Rooms</span>
+								<span class="stat-val">{preview.stats.roomCount}</span>
+							</div>
+							<div class="stat-cell">
+								<span class="stat-label">Units</span>
+								<span class="stat-val">{preview.stats.detectedUnit}</span>
+							</div>
+							<div class="stat-cell stat-cell-wide">
+								<span class="stat-label">Wall Pairs Collapsed</span>
+								<span class="stat-val">{preview.stats.collapsedPairs}</span>
+							</div>
 						</div>
-						<div class="stat-cell">
-							<span class="stat-label">Rooms</span>
-							<span class="stat-val">{preview.stats.roomCount}</span>
-						</div>
-						<div class="stat-cell">
-							<span class="stat-label">Units</span>
-							<span class="stat-val">{preview.stats.detectedUnit}</span>
-						</div>
-						<div class="stat-cell">
-							<span class="stat-label">Wall Pairs Collapsed</span>
-							<span class="stat-val">{preview.stats.collapsedPairs}</span>
-						</div>
-					</div>
-				{/if}
+
+						{#if preview.stats.truncatedWallCount > 0}
+							<div class="warn-box" role="status">
+								Trimmed {preview.stats.truncatedWallCount} short segments to stay within the 1,200-wall
+								browser limit. Uncheck non-wall layers above (such as hatches, furniture, or site
+								lines) to keep every structural wall intact.
+							</div>
+						{/if}
+					{/if}
 			</div>
 
 			<div class="modal-foot">
@@ -263,7 +378,8 @@
 
 	.modal-card {
 		width: 100%;
-		max-width: 520px;
+		max-width: 560px;
+		max-height: 90vh;
 		background: var(--td-surface);
 		border: 1px solid var(--td-line-strong);
 		box-shadow: 0 20px 44px rgba(17, 20, 24, 0.22);
@@ -314,6 +430,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
+		overflow-y: auto;
 	}
 
 	.dropzone {
@@ -376,9 +493,100 @@
 		line-height: 1.45;
 	}
 
+	.warn-box {
+		padding: 10px 12px;
+		border: 1px solid #fcd34d;
+		background: var(--td-warn-soft);
+		color: #92400e;
+		font-size: 12.5px;
+		line-height: 1.45;
+	}
+
+	.layer-filter-box {
+		border: 1px solid var(--td-line);
+		background: var(--td-bg);
+		padding: 10px 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.layer-filter-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.layer-quick-btns {
+		display: flex;
+		gap: 6px;
+	}
+
+	.mini-btn {
+		padding: 4px 8px;
+		font-size: 11.5px;
+		font-weight: 600;
+		border: 1px solid var(--td-line-strong);
+		background: var(--td-surface);
+		color: var(--td-ink);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+
+	.mini-btn:hover {
+		border-color: var(--td-accent);
+		color: var(--td-accent);
+	}
+
+	.layer-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
+		max-height: 150px;
+		overflow-y: auto;
+	}
+
+	.layer-item {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 5px 8px;
+		background: var(--td-surface);
+		border: 1px solid var(--td-line);
+		font-size: 12px;
+		cursor: pointer;
+		min-width: 0;
+	}
+
+	.layer-item.checked {
+		border-color: var(--td-accent-border);
+		background: var(--td-accent-soft);
+	}
+
+	.layer-item input {
+		margin: 0;
+		flex-shrink: 0;
+	}
+
+	.layer-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		flex: 1;
+		color: var(--td-ink);
+	}
+
+	.layer-count {
+		font-size: 11px;
+		color: var(--td-ink-muted);
+		flex-shrink: 0;
+	}
+
 	.stats-grid {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		border: 1px solid var(--td-line);
 		background: var(--td-bg);
 	}
@@ -390,15 +598,33 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		gap: 8px;
 		font-size: 12px;
+		min-width: 0;
 	}
 
 	.stat-cell:nth-child(2n) {
 		border-right: none;
 	}
 
-	.stat-cell:nth-last-child(-n + 2) {
+	.stat-cell-wide {
+		grid-column: 1 / -1;
+		border-right: none;
 		border-bottom: none;
+	}
+
+	@media (max-width: 480px) {
+		.layer-grid {
+			grid-template-columns: 1fr;
+		}
+		.unit-row {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.unit-select {
+			min-width: 0;
+			width: 100%;
+		}
 	}
 
 	.stat-label {

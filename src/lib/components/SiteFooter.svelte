@@ -18,7 +18,7 @@
 							<a href="/templates">Floor Plan Templates</a>
 							<a href="/studio?template=craftsman-2br">2-Bed Craftsman Demo</a>
 							<a href="/studio?template=kitchen-remodel">Kitchen Remodel Demo</a>
-							<a href="/#pricing">One-Time Pricing</a>
+							<a href="/pricing">One-Time Pricing</a>
 								<div class="td-footer-head td-footer-subhead">Compare</div>
 								<a href="/roomsketcher-alternative">RoomSketcher Alternative</a>
 								<a href="/chief-architect-alternative">Chief Architect Alternative</a>
@@ -32,6 +32,8 @@
 
 				<div class="td-footer-col">
 					<div class="td-footer-head">Workflows &amp; Tools</div>
+					<a href="/free-blueprint-maker">Free Online Blueprint Maker</a>
+					<a href="/3d-house-plan-maker">3D House Plan Maker</a>
 					<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
 					<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
 					<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
@@ -55,6 +57,7 @@
 
 			<div class="td-footer-col">
 				<div class="td-footer-head">Transparency</div>
+				<a href="/about">About TrueDraft CAD</a>
 				<a href="/open-source">Open Source (AGPL-3.0)</a>
 				<a href="/refunds">14-Day Refund Guarantee</a>
 				<a href="/account">Account &amp; License Keys</a>

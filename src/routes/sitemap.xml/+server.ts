@@ -3,7 +3,10 @@ import type { RequestHandler } from './$types';
 const ROUTES: Array<{ path: string; priority: string }> = [
 	{ path: '/', priority: '1.0' },
 	{ path: '/studio', priority: '0.9' },
+	{ path: '/pricing', priority: '0.9' },
 	{ path: '/templates', priority: '0.9' },
+	{ path: '/free-blueprint-maker', priority: '0.85' },
+	{ path: '/3d-house-plan-maker', priority: '0.85' },
 	{ path: '/sketch-to-cad', priority: '0.85' },
 	{ path: '/floor-plan-to-dxf', priority: '0.85' },
 	{ path: '/free-dxf-floor-plan-editor', priority: '0.85' },
@@ -31,7 +34,8 @@ const ROUTES: Array<{ path: string; priority: string }> = [
 			{ path: '/autocad-floor-plan-alternative', priority: '0.85' },
 			{ path: '/planner-5d-alternative', priority: '0.85' },
 			{ path: '/magicplan-alternative', priority: '0.85' },
-		{ path: '/open-source', priority: '0.6' },
+		{ path: '/about', priority: '0.7' },
+	{ path: '/open-source', priority: '0.6' },
 	{ path: '/refunds', priority: '0.5' },
 	{ path: '/account', priority: '0.5' },
 	{ path: '/legal', priority: '0.4' }

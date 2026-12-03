@@ -16,7 +16,7 @@
 				<nav class="td-nav" aria-label="Primary">
 					<a href="/studio" class="nav-desktop-only" class:active={active === 'studio'}>Studio</a>
 					<a href="/templates" class:active={active === 'templates'}>Templates</a>
-					<a href="/#pricing" class:active={active === 'pricing'}>Pricing</a>
+					<a href="/pricing" class:active={active === 'pricing'}>Pricing</a>
 					<a href="/open-source" class="nav-desktop-only" class:active={active === 'open-source'}>Open Source</a>
 						<a href="/refunds" class="nav-tablet-only" class:active={active === 'refunds'}>Refunds</a>
 					<a href="/account" class="nav-desktop-only" class:active={active === 'account'}>Account</a>

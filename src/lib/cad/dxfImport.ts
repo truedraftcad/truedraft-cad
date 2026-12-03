@@ -11,6 +11,19 @@ export type DxfUnitOverride = 'auto' | 'inches' | 'feet' | 'mm' | 'cm' | 'meters
 
 export type DetectedDxfUnit = Exclude<DxfUnitOverride, 'auto'>;
 
+export interface DxfLayerSummary {
+	name: string;
+	segmentCount: number;
+	isWallLayer: boolean;
+	selected: boolean;
+}
+
+export interface DxfImportOptions {
+	name?: string;
+	unitOverride?: DxfUnitOverride;
+	includeLayers?: string[];
+}
+
 export interface DxfImportResult {
 	plan: FloorPlan;
 	stats: {
@@ -20,6 +33,8 @@ export interface DxfImportResult {
 		detectedUnit: DetectedDxfUnit;
 		collapsedPairs: number;
 		ignoredEntities: number;
+		layerSummaries: DxfLayerSummary[];
+		truncatedWallCount: number;
 	};
 }
 
@@ -119,7 +134,7 @@ const MAX_SHELL_WIDTH_M = 0.36;
 const MIN_SHELL_LEN_M = 0.2;
 const MIN_UNPAIRED_LEN_M = 0.25;
 const SNAP_TOL_M = 0.06;
-const MAX_WALLS = 400;
+const MAX_WALLS = 1200;
 
 function normLayer(layer: string): string {
 	return (layer || '0').trim().toUpperCase();
@@ -637,8 +652,8 @@ function deduplicateWalls(walls: WallDraft[]): WallDraft[] {
 }
 
 const MAX_DXF_TEXT_CHARS = 12 * 1024 * 1024;
-const MAX_SOLVER_SEGMENTS = 2500;
-const MAX_PRE_CLEANUP_WALLS = 1200;
+const MAX_SOLVER_SEGMENTS = 4000;
+const MAX_PRE_CLEANUP_WALLS = 2400;
 
 /**
  * Parse an ASCII AutoCAD .DXF file into a TrueDraft FloorPlan.
@@ -647,7 +662,7 @@ const MAX_PRE_CLEANUP_WALLS = 1200;
  */
 export function parseDxfToFloorPlan(
 	dxfText: string,
-	options?: { name?: string; unitOverride?: DxfUnitOverride }
+	options?: DxfImportOptions
 ): DxfImportResult {
 	if (!dxfText || typeof dxfText !== 'string' || dxfText.trim().length < 10) {
 		throw new Error('The DXF file is empty or unreadable.');
@@ -867,7 +882,7 @@ export function parseDxfToFloorPlan(
 		}
 	}
 
-	// ---- Layer Filtering ----
+	// ---- Layer Inventory & Filtering ----
 	const nonSkippedLines = dxfLines.filter((l) => !isNonWallLayer(l.layer));
 	const nonSkippedPolys = dxfPolylines.filter((p) => !isNonWallLayer(p.layer));
 
@@ -875,12 +890,67 @@ export function parseDxfToFloorPlan(
 	const explicitWallPolys = nonSkippedPolys.filter((p) => isExplicitWallLayer(p.layer));
 	const hasExplicitWalls = explicitWallLines.length > 0 || explicitWallPolys.length > 0;
 
-	const keptLines = hasExplicitWalls ? explicitWallLines : nonSkippedLines;
-	const keptPolys = hasExplicitWalls ? explicitWallPolys : nonSkippedPolys;
+	const layerMap = new Map<string, { name: string; segmentCount: number }>();
+	const addLayerCount = (rawLayer: string, count: number) => {
+		if (count <= 0) return;
+		const key = normLayer(rawLayer);
+		const displayName = (rawLayer || '0').trim() || '0';
+		const existing = layerMap.get(key);
+		if (existing) {
+			existing.segmentCount += count;
+		} else {
+			layerMap.set(key, { name: displayName, segmentCount: count });
+		}
+	};
+	for (const l of dxfLines) {
+		addLayerCount(l.layer, 1);
+	}
+	for (const p of dxfPolylines) {
+		if (p.vertices.length >= 2) {
+			addLayerCount(p.layer, p.closed ? p.vertices.length : p.vertices.length - 1);
+		}
+	}
+
+	const hasCustomLayerFilter = options?.includeLayers !== undefined;
+	const includeLayerSet = hasCustomLayerFilter
+		? new Set((options?.includeLayers ?? []).map(normLayer))
+		: null;
+
+	const layerSummaries: DxfLayerSummary[] = Array.from(layerMap.entries())
+		.map(([key, info]) => {
+			const isWall = hasExplicitWalls
+				? isExplicitWallLayer(key) && !isNonWallLayer(key)
+				: !isNonWallLayer(key);
+			const selected = includeLayerSet ? includeLayerSet.has(key) : isWall;
+			return {
+				name: info.name,
+				segmentCount: info.segmentCount,
+				isWallLayer: isWall,
+				selected
+			};
+		})
+		.sort((a, b) => {
+			if (a.isWallLayer !== b.isWallLayer) return a.isWallLayer ? -1 : 1;
+			if (b.segmentCount !== a.segmentCount) return b.segmentCount - a.segmentCount;
+			return a.name.localeCompare(b.name);
+		});
+
+	const keptLines = includeLayerSet
+		? dxfLines.filter((l) => includeLayerSet.has(normLayer(l.layer)))
+		: hasExplicitWalls
+			? explicitWallLines
+			: nonSkippedLines;
+	const keptPolys = includeLayerSet
+		? dxfPolylines.filter((p) => includeLayerSet.has(normLayer(p.layer)))
+		: hasExplicitWalls
+			? explicitWallPolys
+			: nonSkippedPolys;
 
 	if (keptLines.length === 0 && keptPolys.length === 0) {
 		throw new Error(
-			'No wall geometry could be extracted from this DXF file. Ensure it is an ASCII .DXF containing LINE, LWPOLYLINE, or POLYLINE entities.'
+			hasCustomLayerFilter
+				? 'No wall geometry found in the selected DXF layers. Enable at least one layer containing walls.'
+				: 'No wall geometry could be extracted from this DXF file. Ensure it is an ASCII .DXF containing LINE, LWPOLYLINE, or POLYLINE entities.'
 		);
 	}
 
@@ -987,8 +1057,10 @@ export function parseDxfToFloorPlan(
 	wallDrafts.push(...paired.walls);
 	collapsedPairs += paired.collapsedPairs;
 
+	let truncatedWallCount = 0;
 	let preCleanupWalls = wallDrafts;
 	if (preCleanupWalls.length > MAX_PRE_CLEANUP_WALLS) {
+		truncatedWallCount += preCleanupWalls.length - MAX_PRE_CLEANUP_WALLS;
 		preCleanupWalls = [...preCleanupWalls]
 			.sort((a, b) => segLength(b) - segLength(a))
 			.slice(0, MAX_PRE_CLEANUP_WALLS);
@@ -1000,6 +1072,7 @@ export function parseDxfToFloorPlan(
 	cleaned = deduplicateWalls(cleaned);
 
 	if (cleaned.length > MAX_WALLS) {
+		truncatedWallCount += cleaned.length - MAX_WALLS;
 		cleaned.sort((a, b) => segLength(b) - segLength(a));
 		cleaned = cleaned.slice(0, MAX_WALLS);
 	}
@@ -1112,7 +1185,9 @@ export function parseDxfToFloorPlan(
 			rawSegments,
 			detectedUnit,
 			collapsedPairs,
-			ignoredEntities
+			ignoredEntities,
+			layerSummaries,
+			truncatedWallCount
 		}
 	};
 }

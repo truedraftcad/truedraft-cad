@@ -202,6 +202,91 @@ describe('AutoCAD .DXF Floor Plan Importer', () => {
 		expect(parsed.stats.wallCount).toBe(4);
 		expect(computePlan(parsed.plan).rooms.length).toBe(1);
 	});
+
+	it('imports more than 400 walls intact (500 walls without capping at 400)', () => {
+		const lines: string[] = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$INSUNITS',
+			'70', '6', // meters
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES'
+		];
+		// Generate 500 distinct non-collinear, non-overlapping wall segments spaced 1m apart
+		for (let i = 0; i < 500; i++) {
+			const row = Math.floor(i / 25);
+			const col = i % 25;
+			const x1 = col * 3;
+			const y1 = row * 3;
+			const x2 = x1 + 1.5;
+			const y2 = y1;
+			lines.push(
+				'0', 'LINE',
+				'8', 'A-WALL',
+				'10', String(x1), '20', String(y1),
+				'11', String(x2), '21', String(y2)
+			);
+		}
+		lines.push('0', 'ENDSEC', '0', 'EOF');
+
+		const start = performance.now();
+		const res = parseDxfToFloorPlan(lines.join('\n'), { name: 'Large 500-Wall Metric Plan' });
+		const elapsedMs = performance.now() - start;
+
+		expect(res.stats.detectedUnit).toBe('meters');
+		expect(res.stats.wallCount).toBe(500);
+		expect(res.stats.truncatedWallCount).toBe(0);
+		expect(elapsedMs).toBeLessThan(1000);
+	});
+
+	it('reports layerSummaries for multiple layers and filters strictly via includeLayers', () => {
+		const rawDxf = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$INSUNITS',
+			'70', '6',
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES',
+			// 2 wall segments on A-WALL
+			'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '0', '11', '10', '21', '0',
+			'0', 'LINE', '8', 'A-WALL', '10', '10', '20', '0', '11', '10', '21', '8',
+			// 1 interior wall on A-WALL-INTR
+			'0', 'LINE', '8', 'A-WALL-INTR', '10', '5', '20', '0', '11', '5', '21', '8',
+			// 2 furniture segments on A-FURN (non-wall layer by default)
+			'0', 'LINE', '8', 'A-FURN', '10', '1', '20', '2', '11', '3', '21', '2',
+			'0', 'LINE', '8', 'A-FURN', '10', '1', '20', '4', '11', '3', '21', '4',
+			// 1 site line on SITE-BOUNDARY
+			'0', 'LINE', '8', 'SITE-BOUNDARY', '10', '0', '20', '12', '11', '12', '21', '12',
+			'0', 'ENDSEC',
+			'0', 'EOF'
+		].join('\n');
+
+		const defaultRes = parseDxfToFloorPlan(rawDxf);
+		expect(defaultRes.stats.layerSummaries).toHaveLength(4);
+		const byName = new Map(defaultRes.stats.layerSummaries.map((l) => [l.name, l]));
+		expect(byName.get('A-WALL')).toMatchObject({ segmentCount: 2, isWallLayer: true, selected: true });
+		expect(byName.get('A-WALL-INTR')).toMatchObject({ segmentCount: 1, isWallLayer: true, selected: true });
+		expect(byName.get('A-FURN')).toMatchObject({ segmentCount: 2, isWallLayer: false, selected: false });
+		expect(byName.get('SITE-BOUNDARY')).toMatchObject({ segmentCount: 1, isWallLayer: false, selected: false });
+		expect(defaultRes.stats.wallCount).toBe(3);
+
+		// Filter strictly to A-WALL only
+		const wallOnlyRes = parseDxfToFloorPlan(rawDxf, { includeLayers: ['A-WALL'] });
+		expect(wallOnlyRes.stats.wallCount).toBe(2);
+		expect(wallOnlyRes.stats.layerSummaries.filter((l) => l.selected).map((l) => l.name)).toEqual(['A-WALL']);
+
+		// Filter strictly to A-FURN + SITE-BOUNDARY (overrides default non-wall skip)
+		const customRes = parseDxfToFloorPlan(rawDxf, { includeLayers: ['A-FURN', 'SITE-BOUNDARY'] });
+		expect(customRes.stats.wallCount).toBe(3);
+		expect(
+			customRes.stats.layerSummaries
+				.filter((l) => l.selected)
+				.map((l) => l.name)
+				.sort()
+		).toEqual(['A-FURN', 'SITE-BOUNDARY']);
+	});
 });
 
 describe('v1.2 Electrical & MEP Symbols and New ADU Templates', () => {

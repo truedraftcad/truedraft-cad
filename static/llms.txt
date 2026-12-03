@@ -8,7 +8,7 @@
 - Multi-story building support with aligned floor levels, basements, lofts, and combined whole-building material takeoffs.
 - Real-time 3D cutaway and first-person walkthrough viewport powered by Three.js.
 - Sketch and photo tracing to convert hand-drawn floor plans or reference images into editable CAD walls.
-- AutoCAD .DXF import and layered R12 .DXF export using standard AIA architectural layers (A-WALL, A-DOOR, A-GLAZ, A-ELEC, A-PLMB, A-AREA).
+- AutoCAD .DXF import (up to 1,200 walls with live per-layer filtering) and layered R12 .DXF export using standard AIA architectural layers (A-WALL, A-DOOR, A-GLAZ, A-ELEC, A-PLMB, A-AREA).
 - True-to-scale 1/4" = 1'-0" (plus 3/16"=1', 1/8"=1', 1:50, 1:100) vector Blueprint PDF sheets on Letter, Tabloid 11x17, and Arch D 24x36 with title blocks, door and window schedules, 3D .OBJ export, watertight binary .STL 3D-print export (1:50 to 1:200 with 1.2 mm FDM wall enforcement and Split-by-Floor multi-story support), and .CSV drywall, paint, baseboard, and flooring material takeoffs.
 
 ## Free vs One-Time Licenses
@@ -23,7 +23,11 @@
 
 - [TrueDraft CAD Home](https://www.truedraftcad.com/): Overview of the browser-native 2D/3D architectural floor plan CAD studio and one-time license options.
 - [Interactive CAD Studio](https://www.truedraftcad.com/studio): Full-screen 2D/3D floor plan editor with zero signup required.
+- [One-Time Pricing](https://www.truedraftcad.com/pricing): Compare Free Studio ($0), Single Project Pack ($9), Pro Lifetime ($29), and Studio & Contractor ($79 for 5 seats) with a multi-year subscription savings calculator.
+- [About TrueDraft CAD](https://www.truedraftcad.com/about): Engineering overview, browser-native CAD architecture, conceptual drafting scope, and Lindberg Moore LLC contact details.
 - [Floor Plan Templates Catalog](https://www.truedraftcad.com/templates): 14 editable architectural starter templates including houses, ADUs, barndominiums, basements, garages, and kitchens.
+- [Free Online Blueprint Maker](https://www.truedraftcad.com/free-blueprint-maker): Draft scaled blueprints in the browser with an interactive Blueprint Sheet & Architectural Scale Calculator (Letter, 11x17, Arch D 24x36) and vector PDF Sheets A1.0 + A2.0.
+- [3D House Plan Maker](https://www.truedraftcad.com/3d-house-plan-maker): Configure 1-story, 2-story, and walkout-basement house plans with real-time 2D-to-3D extrusion, multi-story stacking, and watertight .OBJ/.STL 3D print exports.
 - [Sketch & Photo to CAD](https://www.truedraftcad.com/sketch-to-cad): Trace hand-drawn sketches and floor plan photos into scaled editable CAD drawings.
 - [Floor Plan to AutoCAD .DXF](https://www.truedraftcad.com/floor-plan-to-dxf): Convert floor plans into layered AutoCAD R12 .DXF files organized by AIA layers.
 - [Free Online .DXF Floor Plan Editor](https://www.truedraftcad.com/free-dxf-floor-plan-editor): Open and edit ASCII AutoCAD .DXF (R12-R2018) floor plans locally in the browser with an interactive AIA layer compatibility inspector and conversion to scaled PDF and 3D .STL.
@@ -62,7 +66,7 @@
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.3
+- **Release:** v1.4.4
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.
