@@ -208,13 +208,14 @@
 			}
 		];
 
-		const relatedLinks = [
-			{ href: '/two-story-house-plan-maker', label: '2-Story House Plan Maker' },
-			{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Import & Export' },
-			{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
-			{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
-			{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
-		];
+			const relatedLinks = [
+				{ href: '/floor-plan-software-for-mac', label: 'Floor Plan Software for Mac, Chromebook & Linux' },
+				{ href: '/two-story-house-plan-maker', label: '2-Story House Plan Maker' },
+				{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Import & Export' },
+				{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
+				{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
+				{ href: '/material-takeoff-calculator', label: 'Material Takeoff Calculator' }
+			];
 
 	const SCHEMA_JSON = JSON.stringify({
 		'@context': 'https://schema.org',

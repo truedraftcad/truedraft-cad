@@ -34,9 +34,10 @@
 					<div class="td-footer-head">Workflows &amp; Tools</div>
 					<a href="/free-blueprint-maker">Free Online Blueprint Maker</a>
 					<a href="/3d-house-plan-maker">3D House Plan Maker</a>
-					<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
-					<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
-					<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
+						<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
+						<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
+						<a href="/pdf-floor-plan-to-dxf">PDF Floor Plan to .DXF</a>
+						<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
 					<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
 					<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
 					<a href="/garage-conversion-adu-floor-plan">Garage Conversion ADU</a>
@@ -52,8 +53,9 @@
 					<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
 					<a href="/floor-plan-to-stl">Floor Plan to 3D Print .STL</a>
 					<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
-				<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>
-			</div>
+					<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>
+					<a href="/floor-plan-software-for-mac">Floor Plan Software for Mac</a>
+				</div>
 
 			<div class="td-footer-col">
 				<div class="td-footer-head">Transparency</div>

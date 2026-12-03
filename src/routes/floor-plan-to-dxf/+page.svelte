@@ -101,6 +101,7 @@
 	];
 
 	const relatedLinks = [
+		{ href: '/pdf-floor-plan-to-dxf', label: 'Convert PDF Floor Plan to .DXF' },
 		{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
 		{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },
 		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },

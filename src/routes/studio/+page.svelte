@@ -314,11 +314,11 @@
 				}
 			}
 
-		// Handle ?modal=trace, ?modal=quickroom, or ?modal=dxf
-		const modalParam = params.get('modal');
-		if (modalParam === 'trace') {
-			traceModalOpen = true;
-		} else if (modalParam === 'quickroom') {
+			// Handle ?modal=trace, ?trace=1, ?modal=quickroom, or ?modal=dxf
+			const modalParam = params.get('modal');
+			if (modalParam === 'trace' || params.get('trace') === '1') {
+				traceModalOpen = true;
+			} else if (modalParam === 'quickroom') {
 			quickRoomModalOpen = true;
 		} else if (modalParam === 'dxf') {
 			dxfImportModalOpen = true;
