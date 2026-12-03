@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
 	const barndoTemplate =
@@ -607,6 +608,15 @@
 				loads, fire-separation walls between shop and living space, and permit drawings with your
 				local building department and a licensed structural engineer (PE) or architect.
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO EMBED -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="barndo-adu"
+				heading="Watch: 60x40 Barndominium & High-Bay Shop Floor Plan in 2D and 3D"
+				subheading="See the 2,400 sq ft 3-bedroom barndominium template edited in TrueDraft CAD, inspected in live 3D cutaway, and exported to scaled Blueprint PDF, AutoCAD .DXF, and watertight .STL."
+			/>
 		</section>
 
 		<!-- COMMON US BARNDOMINIUM FOOTPRINTS TABLE -->

@@ -355,8 +355,9 @@
 		<!-- DEMO VIDEO EMBED -->
 		<section class="section">
 			<DemoVideoEmbed
-				heading="Watch: Multi-Story 3D House Plan to Watertight .STL & AutoCAD .DXF"
-				subheading="See a 2-story house floor plan inspected in live 3D cutaway and exported to Split-by-Floor 3D-print .STL plates and AIA-layered .DXF in 35 seconds."
+				variant="barndo-adu"
+				heading="Watch: 60x40 Barndominium & Backyard ADU House Plan in Live 3D Cutaway"
+				subheading="See real 2D architectural floor plans orbit in live 3D cutaway and export to watertight 3D-printable .STL scale models, 3D .OBJ meshes, and AIA-layered AutoCAD .DXF in 38 seconds."
 			/>
 		</section>
 

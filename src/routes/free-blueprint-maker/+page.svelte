@@ -348,8 +348,9 @@
 		<!-- DEMO VIDEO EMBED -->
 		<section class="section">
 			<DemoVideoEmbed
-				heading="Watch: Draft, Inspect in 3D, and Export Clean Blueprint & CAD Files"
-				subheading="See TrueDraft CAD generate scaled architectural sheets, AIA-layered AutoCAD .DXF, and watertight 3D-print .STL directly in the browser."
+				variant="barndo-adu"
+				heading="Watch: Draft a 60x40 Barndominium or ADU & Export Scaled Blueprint Sheets"
+				subheading="See TrueDraft CAD draft 2D plans with live square-footage takeoff, switch to 3D cutaway, and export scaled Blueprint PDF (Sheet A1.0 + A2.0), AutoCAD .DXF, and watertight .STL."
 			/>
 		</section>
 

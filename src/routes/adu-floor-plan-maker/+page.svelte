@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	const templates = [
 		{
@@ -235,6 +236,14 @@
 				Building permit submission in your jurisdiction may require review and a stamp from a
 				licensed architect or structural engineer.
 			</div>
+		</section>
+
+		<section class="section">
+			<DemoVideoEmbed
+				variant="barndo-adu"
+				heading="Watch: 960 sq ft 2-Bedroom Backyard ADU & 60x40 Barndominium in 2D and 3D"
+				subheading="See the 32x30 backyard ADU floor plan edited in TrueDraft CAD, inspected in live 3D cutaway, and exported to scaled Blueprint PDF, AutoCAD .DXF, and 1:100 3D-printable .STL."
+			/>
 		</section>
 
 		<section class="section">
