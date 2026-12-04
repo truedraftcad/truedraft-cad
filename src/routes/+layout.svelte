@@ -1,13 +1,34 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount } from 'svelte';
-	import { captureAttribution } from '#lib/analytics.js';
+	import { afterNavigate } from '$app/navigation';
+	import { captureAttribution, trackEvent } from '#lib/analytics.js';
 
 	let { children } = $props();
 
-	onMount(() => {
+	let lastTrackedPath = '';
+
+	function shouldTrackMarketingPath(pathname: string): boolean {
+		if (!pathname || pathname === '/') return false;
+		if (
+			pathname.startsWith('/studio') ||
+			pathname.startsWith('/account') ||
+			pathname.startsWith('/checkout') ||
+			pathname.startsWith('/api')
+		) {
+			return false;
+		}
+		return true;
+	}
+
+	afterNavigate(({ to }) => {
 		captureAttribution();
+		const pathname = to?.url.pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '');
+		if (shouldTrackMarketingPath(pathname) && pathname !== lastTrackedPath) {
+			lastTrackedPath = pathname;
+			trackEvent('landing_view');
+		}
 	});
 </script>
 
 {@render children()}
+

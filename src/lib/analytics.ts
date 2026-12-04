@@ -54,6 +54,28 @@ export function getSessionId(): string {
 	return sid;
 }
 
+export function extractReferrerSource(referrer: string, ownHost = ''): string | undefined {
+	if (!referrer) return undefined;
+	try {
+		const url = new URL(referrer);
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+		const host = url.hostname.replace(/^www\./i, '').toLowerCase();
+		if (!host) return undefined;
+		const normalizedOwn = ownHost.replace(/^www\./i, '').toLowerCase();
+		if (
+			host === normalizedOwn ||
+			host === 'truedraftcad.com' ||
+			host === 'localhost' ||
+			host === '127.0.0.1'
+		) {
+			return undefined;
+		}
+		return host.slice(0, 200);
+	} catch {
+		return undefined;
+	}
+}
+
 export function captureAttribution(): UtmAttribution {
 	if (typeof window === 'undefined') return {};
 	let existing: UtmAttribution = {};
@@ -80,6 +102,15 @@ export function captureAttribution(): UtmAttribution {
 	] as const) {
 		const val = params.get(key);
 		if (val) incoming[key] = val.slice(0, 200);
+	}
+	if (!incoming.utm_source && !existing.utm_source && typeof document !== 'undefined') {
+		const refSource = extractReferrerSource(document.referrer, window.location.hostname);
+		if (refSource) {
+			incoming.utm_source = refSource;
+			if (!incoming.utm_medium && !existing.utm_medium) {
+				incoming.utm_medium = 'referral';
+			}
+		}
 	}
 	if (Object.keys(incoming).length > 0 || !existing.landing_path) {
 		const merged: UtmAttribution = {
