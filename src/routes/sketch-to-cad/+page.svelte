@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	const steps = [
 		{
@@ -134,11 +135,19 @@
 				<a href="/studio?modal=trace" class="btn btn-primary">Trace a Sketch or Photo Free</a>
 				<a href="/studio" class="btn">Open Blank CAD Studio</a>
 			</div>
-			<p class="hero-note">
-				Free to draw, trace 1 plan, and preview scaled sheets with zero account required. Pay once
-				only when you want clean, unwatermarked exports.
-			</p>
-		</section>
+				<p class="hero-note">
+					Free to draw, trace up to 2 plans per day, and preview scaled sheets with zero account required. Pay once
+					only when you want clean, unwatermarked exports.
+				</p>
+			</section>
+
+			<section class="section">
+				<DemoVideoEmbed
+					variant="sketch-dxf-3d"
+					heading="Watch: Hand Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D in 40 Seconds"
+					subheading="See TrueDraft CAD trace a floor plan image into editable vector walls, extrude a real-time 3D cutaway, and export AIA-layered AutoCAD R12 .DXF and scaled vector Blueprint PDFs."
+				/>
+			</section>
 
 		<section class="section">
 			<h2>4-Step Sketch-to-CAD Drafting Workflow</h2>

@@ -288,7 +288,7 @@
 		},
 		{
 			q: 'Can I test it on my own floor plan before paying?',
-			a: 'Yes — zero account required. Open the CAD Studio right now, draw your rooms to exact dimensions (or trace 1 hand sketch / floor plan image with AI), walk through in 3D, check your live material takeoff, and inspect the Blueprint Sheet preview before deciding to unlock exports.'
+				a: 'Yes — zero account required. Open the CAD Studio right now, draw your rooms to exact dimensions (or trace up to 2 hand sketches or floor plan images per day with AI), walk through in 3D, check your live material takeoff, and inspect the Blueprint Sheet preview before deciding to unlock exports.'
 		},
 		{
 			q: 'Will my PDF print to exact 1/4" = 1\'-0" architectural scale?',

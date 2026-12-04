@@ -471,14 +471,14 @@
 			</div>
 		</section>
 
-		<!-- DEMO VIDEO EMBED -->
-		<section class="section">
-			<DemoVideoEmbed
-				variant="stl-dxf"
-				heading="Watch: Export AIA-Layered AutoCAD .DXF & 3D-Print .STL From Your Browser"
-				subheading="See a multi-story floor plan edited in TrueDraft CAD, inspected in 3D cutaway, and exported to clean AIA-layered AutoCAD R12 .DXF and watertight .STL with zero subscription."
-			/>
-		</section>
+			<!-- DEMO VIDEO EMBED -->
+			<section class="section">
+				<DemoVideoEmbed
+					variant="sketch-dxf-3d"
+					heading="Watch: Convert a PDF Floor Plan or Sketch to AutoCAD .DXF & Live 3D in 40 Seconds"
+					subheading="See a scanned floor plan traced into dimension-locked vector walls, inspected in 3D cutaway, and exported to AIA-layered AutoCAD R12 .DXF and scaled Blueprint PDF with zero subscription."
+				/>
+			</section>
 
 		<!-- FAQ -->
 		<section class="section">

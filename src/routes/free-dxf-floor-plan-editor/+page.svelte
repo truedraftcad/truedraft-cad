@@ -304,12 +304,13 @@
 			</p>
 		</section>
 
-		<section class="section">
-			<DemoVideoEmbed
-				heading="Watch: Edit a Floor Plan & Export AIA-Layered .DXF and 3D .STL in 35 Seconds"
-				subheading="See TrueDraft CAD edit architectural walls, inspect 3D cutaways, and generate clean AutoCAD R12 .DXF layers alongside watertight 3D-print .STL plates."
-			/>
-		</section>
+			<section class="section">
+				<DemoVideoEmbed
+					variant="sketch-dxf-3d"
+					heading="Watch: Trace, Edit & Export AIA-Layered AutoCAD .DXF in Your Browser (40s)"
+					subheading="See TrueDraft CAD trace a floor plan image into parametric walls, inspect 3D cutaways, and export standard AIA-layered AutoCAD R12 .DXF and scaled vector PDFs with no subscription."
+				/>
+			</section>
 
 		<section class="section">
 			<h2>Interactive AutoCAD AIA Layer &amp; Compatibility Inspector</h2>

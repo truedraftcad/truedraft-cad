@@ -181,12 +181,13 @@
 			</p>
 		</section>
 
-		<section class="section">
-			<DemoVideoEmbed
-				heading="Watch: Floor Plan to AutoCAD .DXF & 3D-Print .STL in 35 Seconds"
-				subheading="Preview how TrueDraft CAD turns a browser-drafted floor plan into layered AutoCAD R12 .DXF geometry and watertight 3D-printable .STL files."
-			/>
-		</section>
+			<section class="section">
+				<DemoVideoEmbed
+					variant="sketch-dxf-3d"
+					heading="Watch: Convert a Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D (40s)"
+					subheading="Preview how TrueDraft CAD turns a floor plan sketch or PDF into editable vector walls, live 3D cutaway, and clean AIA-layered AutoCAD R12 .DXF files in your browser."
+				/>
+			</section>
 
 		<section class="section">
 			<h2>Technical .DXF Specification</h2>

@@ -30,7 +30,9 @@
 - [3D House Plan Maker](https://www.truedraftcad.com/3d-house-plan-maker): Configure 1-story, 2-story, and walkout-basement house plans with real-time 2D-to-3D extrusion, multi-story stacking, and watertight .OBJ/.STL 3D print exports.
 - [Sketch & Photo to CAD](https://www.truedraftcad.com/sketch-to-cad): Trace hand-drawn sketches and floor plan photos into scaled editable CAD drawings.
 - [Floor Plan to AutoCAD .DXF](https://www.truedraftcad.com/floor-plan-to-dxf): Convert floor plans into layered AutoCAD R12 .DXF files organized by AIA layers.
+- [PDF Floor Plan to .DXF Converter](https://www.truedraftcad.com/pdf-floor-plan-to-dxf): Convert PDF blueprints and raster floor plans into editable AIA-layered AutoCAD R12 .DXF files in the browser with 2-point scale calibration.
 - [Free Online .DXF Floor Plan Editor](https://www.truedraftcad.com/free-dxf-floor-plan-editor): Open and edit ASCII AutoCAD .DXF (R12-R2018) floor plans locally in the browser with an interactive AIA layer compatibility inspector and conversion to scaled PDF and 3D .STL.
+- [Floor Plan Software for Mac](https://www.truedraftcad.com/floor-plan-software-for-mac): Native browser CAD floor plan software for macOS Apple Silicon (M1/M2/M3/M4) and Intel Macs with zero install, zero Parallels/Boot Camp, and AutoCAD .DXF, Blueprint PDF, and 3D .STL export.
 - [Two-Story House Plan Maker](https://www.truedraftcad.com/two-story-house-plan-maker): Draft aligned multi-level residential house plans with stair alignment and combined takeoffs.
 - [ADU Floor Plan Maker](https://www.truedraftcad.com/adu-floor-plan-maker): Plan backyard ADUs and garage conversions with square-footage and setback reference tools.
 - [Garage Conversion ADU Floor Plan Maker](https://www.truedraftcad.com/garage-conversion-adu-floor-plan): Plan 20x20 to 24x24 2-car garage ADU conversions with an interactive studio vs 1-bedroom layout and drywall/flooring takeoff estimator.
@@ -62,11 +64,24 @@
 
 ## Video Demos
 
+- [Convert Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D in 40 Seconds (YouTube)](https://youtu.be/N8re7-DuOVw): Walkthrough showing a floor plan image traced into dimension-locked CAD walls, inspected in 3D cutaway, and exported to AIA-layered AutoCAD R12 .DXF and scaled vector Blueprint PDF.
 - [Floor Plan to 3D-Print .STL & AutoCAD .DXF in 35 Seconds (YouTube)](https://youtu.be/OVR4Bs4YrZY): Walkthrough showing TrueDraft CAD exporting a multi-story floor plan to watertight FDM .STL plates and AIA-layered AutoCAD R12 .DXF.
+- [60x40 Barndominium & Backyard ADU Floor Plan Maker in 3D (YouTube)](https://youtu.be/XpJcYWnkOZw): Walkthrough showing 2D/3D cutaway editing and scaled Blueprint PDF, AutoCAD .DXF, and .STL export for a 60x40 barndominium and 960 sq ft backyard ADU.
+- [TrueDraft CAD Browser Studio Overview (YouTube)](https://youtu.be/UL8NWvUv5Fg): 39-second overview of 2D precision drafting, live 3D walkthroughs, material takeoffs, and scaled blueprint PDF export.
+
+## Open-Source 3D-Printable Architectural Scale Model Kits (AGPL-3.0)
+
+Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits published on Printables, Thingiverse, Thangs, and SourceForge:
+
+- **2-Story Suburban Home (1,840 sq ft, Split-by-Floor 1:100 & 1:150):** Printables #1938932, Thingiverse #7444796, Thangs #1672302
+- **60x40 Post-Frame Barndominium with High-Bay Shop (2,400 sq ft, 1:100 & 1:150):** Printables #1939927, Thingiverse #7445443, Thangs #1672544
+- **960 sq ft 2-Bedroom Backyard ADU (32x30, 1:50 & 1:100):** Printables #1939937, Thingiverse #7445444, Thangs #1672554
+- **440 sq ft 2-Car Garage Conversion ADU (22x20, 1:50 & 1:100):** Printables #1940915, Thingiverse #7445729, Thangs #1672840
+- **1,680 sq ft 3-Bedroom Ranch Home (52x34, 1:100 & 1:150):** Printables #1940922, Thingiverse #7445731, Thangs #1672851
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.7
+- **Release:** v1.4.9
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.

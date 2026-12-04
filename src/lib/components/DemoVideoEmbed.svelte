@@ -1,5 +1,5 @@
 <script lang="ts">
-	type VideoVariant = 'stl-dxf' | 'barndo-adu';
+	type VideoVariant = 'stl-dxf' | 'barndo-adu' | 'sketch-dxf-3d';
 
 	interface VideoPreset {
 		videoId: string;
@@ -48,6 +48,22 @@
 				'See a 60x40 3-bedroom barndominium and a 960 sq ft 2-bedroom backyard ADU edited in browser CAD, inspected in live 3D cutaway, and exported to scaled Blueprint PDF, AutoCAD .DXF, and watertight .STL.',
 			caption: 'Watch: 60x40 Barndominium & Backyard ADU in 2D & Live 3D Cutaway (38s)',
 			iframeTitle: '60x40 Barndominium & Backyard ADU Floor Plan Maker in 3D | TrueDraft CAD'
+		},
+		'sketch-dxf-3d': {
+			videoId: 'N8re7-DuOVw',
+			poster: '/demo-sketch-dxf-3d-poster.jpg',
+			posterAlt: 'TrueDraft CAD demo preview: Sketch or PDF Floor Plan to AutoCAD .DXF and Live 3D',
+			durationLabel: '0:40',
+			durationIso: 'PT40S',
+			uploadDate: '2026-12-04T09:15:00Z',
+			schemaName: 'Convert Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D (Browser CAD, No Subscription)',
+			schemaDescription:
+				'40-second walkthrough showing TrueDraft CAD converting a hand-drawn floor plan sketch or PDF blueprint into editable vector walls, live 3D cutaway and walkthrough, and AIA-layered AutoCAD R12 .DXF plus scaled vector Blueprint PDF directly in the browser with no subscription.',
+			defaultHeading: 'Watch: Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D in 40 seconds',
+			defaultSubheading:
+				'See a scanned floor plan traced into parametric walls in the browser, inspected in live 3D cutaway, and exported to AIA-layered AutoCAD R12 .DXF and scaled vector Blueprint PDF.',
+			caption: 'Watch: Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D (40s)',
+			iframeTitle: 'Convert Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D | TrueDraft CAD'
 		}
 	};
 

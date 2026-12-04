@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	const geometrySpecs = [
 		{
@@ -130,11 +131,19 @@
 				<a href="/studio?view=3d" class="btn">Launch 3D Walkthrough</a>
 				<a href="/studio?modal=trace" class="btn">Trace 2D Blueprint to 3D</a>
 			</div>
-			<p class="hero-note">
-				Runs in WebGL directly in your browser. Draw, trace 1 blueprint, and walk through in 3D for
-				free before deciding whether to unlock clean exports.
-			</p>
-		</section>
+				<p class="hero-note">
+					Runs in WebGL directly in your browser. Draw, trace up to 2 blueprints per day, and walk through in 3D for
+					free before deciding whether to unlock clean exports.
+				</p>
+			</section>
+
+			<section class="section">
+				<DemoVideoEmbed
+					variant="sketch-dxf-3d"
+					heading="Watch: 2D Sketch & PDF Blueprint to Live 3D Cutaway & AutoCAD .DXF (40s)"
+					subheading="Watch a 2D floor plan traced into dimension-locked walls, extruded into a live 3D cutaway in Three.js, and exported to layered .DXF and scaled vector PDF."
+				/>
+			</section>
 
 		<section class="section">
 			<h2>3D Geometry and Mesh Specification</h2>
@@ -185,7 +194,7 @@
 					<div>
 						<h2>One-Time Export Pricing. Zero Subscription.</h2>
 						<p class="section-sub">
-							Draw, inspect in 3D, and trace 1 blueprint free. Unlock clean
+							Draw, inspect in 3D, and trace up to 2 blueprints per day free. Unlock clean
 							<span class="mono">.OBJ</span>, <span class="mono">.DXF</span>, and Scaled PDF
 							exports once, backed by
 							<a href="/refunds" class="inline-link">14-day easy refunds</a> and

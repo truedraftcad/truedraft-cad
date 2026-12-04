@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
 	type LayoutMode = 'studio' | '1br';
@@ -502,8 +503,16 @@
 			</div>
 		</section>
 
-		<section class="section">
-			<div class="pricing-strip">
+			<section class="section">
+				<DemoVideoEmbed
+					variant="barndo-adu"
+					heading="Watch: ADU & Barndominium Floor Plans Edited in 2D and Live 3D Cutaway (38s)"
+					subheading="See TrueDraft CAD draft an ADU floor plan in the browser, verify clearances in 3D cutaway, and export scaled Blueprint PDFs, AutoCAD .DXF, and watertight 1:50 / 1:100 3D-printable .STL models."
+				/>
+			</section>
+
+			<section class="section">
+				<div class="pricing-strip">
 				<div class="pricing-head">
 					<div>
 						<h2>One-Time Pricing, Zero Subscriptions</h2>

@@ -294,7 +294,7 @@
 		},
 		{
 			q: 'Does exporting .STL require a monthly subscription?',
-			a: 'No. You can draw, trace 1 floor plan, and preview your 3D cutaway free with zero signup. Active-floor binary .STL export is included in the $9 one-time Single Project Pack, and multi-story Stacked + Split-by-Floor .STL export is included in the $29 one-time Pro Lifetime license.'
+				a: 'No. You can draw, trace up to 2 floor plans per day, and preview your 3D cutaway free with zero signup. Active-floor binary .STL export is included in the $9 one-time Single Project Pack, and multi-story Stacked + Split-by-Floor .STL export is included in the $29 one-time Pro Lifetime license.'
 		}
 	];
 
@@ -862,7 +862,7 @@
 					<div>
 						<h2>One-Time Export Pricing. Zero Subscription.</h2>
 						<p class="section-sub">
-							Draft, trace 1 floor plan, and inspect in 3D free. Unlock watertight
+							Draft, trace up to 2 floor plans per day, and inspect in 3D free. Unlock watertight
 							<span class="mono">.STL</span>, <span class="mono">.OBJ</span>,
 							<span class="mono">.DXF</span>, and Scaled PDF exports once, backed by
 							<a href="/refunds" class="inline-link">14-day easy refunds</a> and
