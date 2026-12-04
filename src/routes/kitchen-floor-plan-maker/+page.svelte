@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
@@ -1088,6 +1089,15 @@
 					</tbody>
 				</table>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: Kitchen Sketch or Floor Plan to Clean AutoCAD .DXF & Live 3D in 40 Seconds"
+				subheading="See how a hand-drawn remodel sketch or PDF floor plan snaps into dimensioned CAD walls, 3D cutaway walkthrough, and AIA-layered .DXF + Blueprint PDF in the browser."
+			/>
 		</section>
 
 		<!-- HONEST ONE-TIME PRICING STRIP -->

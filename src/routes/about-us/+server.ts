@@ -1,0 +1,7 @@
+import type { RequestHandler } from './$types';
+
+export const GET: RequestHandler = () =>
+	new Response(null, { status: 301, headers: { location: '/about' } });
+
+export const HEAD: RequestHandler = () =>
+	new Response(null, { status: 301, headers: { location: '/about' } });

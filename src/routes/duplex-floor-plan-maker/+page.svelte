@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
@@ -819,6 +820,15 @@
 					</tbody>
 				</table>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Duplex & Multi-Unit Floor Plan to AutoCAD .DXF & Watertight 3D-Print .STL"
+				subheading="See mirrored floor plans drafted to 1/16 inch precision in the browser, previewed in live 3D cutaway, and exported to AIA-layered .DXF, Blueprint PDF, and 3D-printable .STL."
+			/>
 		</section>
 
 		<!-- HONEST ONE-TIME PRICING STRIP -->

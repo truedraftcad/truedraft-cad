@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type AutoCadProduct = 'lt' | 'full';
 	type BillingCycle = 'annual' | 'monthly';
@@ -572,6 +573,15 @@
 					</ul>
 				</div>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: Browser Floor Plan CAD to AIA-Layered AutoCAD R12 .DXF & Live 3D (40s)"
+				subheading="Draft walls to 1/16 inch precision or trace a PDF blueprint, preview live 3D cutaway, and export clean A-WALL / A-DOOR / A-GLAZ AutoCAD .DXF with zero subscription."
+			/>
 		</section>
 
 		<!-- HONEST SECTION -->

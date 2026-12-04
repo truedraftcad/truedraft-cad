@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
@@ -485,6 +486,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Finished Basement Floor Plan to 3D Cutaway, AutoCAD .DXF & 3D-Print .STL"
+				subheading="Inspect a multi-level layout in real-time 3D cutaway, verify clearances, and export layered AutoCAD .DXF, Blueprint PDF, and watertight .STL scale models without a subscription."
+			/>
 		</section>
 
 		<!-- HONEST ONE-TIME PRICING STRIP -->
