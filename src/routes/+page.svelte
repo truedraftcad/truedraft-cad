@@ -159,10 +159,6 @@
 		applicationCategory: 'DesignApplication',
 		operatingSystem: 'Web',
 		license: 'https://www.truedraftcad.com/open-source',
-		publisher: {
-			'@type': 'Organization',
-			name: 'Lindberg Moore LLC'
-		},
 		offers: [
 			{
 				'@type': 'Offer',

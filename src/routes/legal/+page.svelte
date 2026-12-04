@@ -13,7 +13,7 @@
 <main class="page">
 	<div class="td-container narrow">
 		<h1>Terms, Privacy &amp; Architectural Notice</h1>
-		<p class="mono muted">Effective November 25, 2026 · Lindberg Moore LLC (dba TrueDraft CAD)</p>
+		<p class="mono muted">Effective November 25, 2026 · TrueDraft CAD</p>
 
 		<section class="block">
 			<h2>1. Conceptual Architectural Drafting Notice</h2>
@@ -63,8 +63,7 @@
 		<section class="block">
 			<h2>5. Contact</h2>
 			<p>
-				Lindberg Moore LLC (dba TrueDraft CAD)<br />
-				2261 Market Street #31560, San Francisco, CA 94114<br />
+				TrueDraft CAD<br />
 				Email: <a href="mailto:anders@truedraftcad.com" class="link">anders@truedraftcad.com</a> ·
 				Phone: <a href="tel:+12563776675" class="link">+1 (256) 377-6675</a>
 			</p>

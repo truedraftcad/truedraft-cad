@@ -24,7 +24,7 @@
 - [TrueDraft CAD Home](https://www.truedraftcad.com/): Overview of the browser-native 2D/3D architectural floor plan CAD studio and one-time license options.
 - [Interactive CAD Studio](https://www.truedraftcad.com/studio): Full-screen 2D/3D floor plan editor with zero signup required.
 - [One-Time Pricing](https://www.truedraftcad.com/pricing): Compare Free Studio ($0), Single Project Pack ($9), Pro Lifetime ($29), and Studio & Contractor ($79 for 5 seats) with a multi-year subscription savings calculator.
-- [About TrueDraft CAD](https://www.truedraftcad.com/about): Engineering overview, browser-native CAD architecture, conceptual drafting scope, and Lindberg Moore LLC contact details.
+- [About TrueDraft CAD](https://www.truedraftcad.com/about): Engineering overview, browser-native CAD architecture, conceptual drafting scope, and direct support contact details.
 - [Floor Plan Templates Catalog](https://www.truedraftcad.com/templates): 14 editable architectural starter templates including houses, ADUs, barndominiums, basements, garages, and kitchens.
 - [Free Online Blueprint Maker](https://www.truedraftcad.com/free-blueprint-maker): Draft scaled blueprints in the browser with an interactive Blueprint Sheet & Architectural Scale Calculator (Letter, 11x17, Arch D 24x36) and vector PDF Sheets A1.0 + A2.0.
 - [3D House Plan Maker](https://www.truedraftcad.com/3d-house-plan-maker): Configure 1-story, 2-story, and walkout-basement house plans with real-time 2D-to-3D extrusion, multi-story stacking, and watertight .OBJ/.STL 3D print exports.
@@ -66,7 +66,7 @@
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.4
+- **Release:** v1.4.7
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.
@@ -75,5 +75,4 @@
 
 - **Email:** anders@truedraftcad.com
 - **Phone:** +1 (256) 377-6675
-- **Operator:** Lindberg Moore LLC, 2261 Market Street #31560, San Francisco, CA 94114, United States
 - **Conceptual Drafting Disclaimer:** TrueDraft CAD generates scaled architectural floor plans, CAD files, and material estimates for space planning, renovation design, and contractor communication. Verify all measurements on site before construction. Building permit submissions in your jurisdiction may require review and a stamp from a licensed architect or structural engineer.

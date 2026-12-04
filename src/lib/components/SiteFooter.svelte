@@ -1,16 +1,13 @@
 <footer class="td-footer">
 	<div class="td-container">
 		<div class="td-footer-grid">
-			<div class="td-footer-brand">
-				<div class="td-footer-title">TrueDraft CAD</div>
-				<p class="td-footer-desc">
-					Open-source browser 2D/3D floor plan CAD, sketch-to-CAD tracing, and true-to-scale
-					architectural blueprint &amp; AutoCAD DXF drafting studio.
-				</p>
-				<p class="td-footer-entity">
-					Operated by Lindberg Moore LLC · 2261 Market Street #31560, San Francisco, CA 94114
-				</p>
-			</div>
+				<div class="td-footer-brand">
+					<div class="td-footer-title">TrueDraft CAD</div>
+					<p class="td-footer-desc">
+						Open-source browser 2D/3D floor plan CAD, sketch-to-CAD tracing, and true-to-scale
+						architectural blueprint &amp; AutoCAD DXF drafting studio.
+					</p>
+				</div>
 
 						<div class="td-footer-col">
 							<div class="td-footer-head">Product</div>
@@ -113,15 +110,9 @@
 	}
 
 	.td-footer-desc {
-		margin: 0 0 12px;
+		margin: 0;
 		max-width: 380px;
 		line-height: 1.55;
-	}
-
-	.td-footer-entity {
-		margin: 0;
-		font-size: 12.5px;
-		color: var(--td-ink-muted);
 	}
 
 	.td-footer-col {

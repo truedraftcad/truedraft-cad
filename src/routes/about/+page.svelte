@@ -53,20 +53,11 @@
 	const SCHEMA_JSON = JSON.stringify({
 		'@context': 'https://schema.org',
 		'@type': 'Organization',
-		name: 'Lindberg Moore LLC',
-		alternateName: 'TrueDraft CAD',
+		name: 'TrueDraft CAD',
 		url: 'https://www.truedraftcad.com',
 		email: 'anders@truedraftcad.com',
 		telephone: '+1-256-377-6675',
-		sameAs: ['https://github.com/truedraftcad/truedraft-cad'],
-		address: {
-			'@type': 'PostalAddress',
-			streetAddress: '2261 Market Street #31560',
-			addressLocality: 'San Francisco',
-			addressRegion: 'CA',
-			postalCode: '94114',
-			addressCountry: 'US'
-		}
+		sameAs: ['https://github.com/truedraftcad/truedraft-cad']
 	});
 </script>
 
@@ -74,7 +65,7 @@
 	<title>About TrueDraft CAD | Open-Source Browser Floor Plan CAD</title>
 	<meta
 		name="description"
-		content="Learn why TrueDraft CAD was built, how its browser-native 2D/3D CAD, AutoCAD .DXF, scaled PDF, and watertight .STL engine works, and how to contact Lindberg Moore LLC."
+		content="Learn why TrueDraft CAD was built, how its browser-native 2D/3D CAD, AutoCAD .DXF, scaled PDF, and watertight .STL engine works, and how to contact support."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/about" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
@@ -164,17 +155,9 @@
 		</section>
 
 		<section class="section">
-			<h2>Operator &amp; Direct Contact</h2>
+			<h2>Direct Contact &amp; Source</h2>
 			<div class="contact-card">
 				<div class="contact-grid">
-					<div>
-						<div class="contact-label">Operator</div>
-						<div class="contact-val">Lindberg Moore LLC</div>
-					</div>
-					<div>
-						<div class="contact-label">Mailing Address</div>
-						<div class="contact-val">2261 Market Street #31560, San Francisco, CA 94114, USA</div>
-					</div>
 					<div>
 						<div class="contact-label">Email Support</div>
 						<div class="contact-val">
