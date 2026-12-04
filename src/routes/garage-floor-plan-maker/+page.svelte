@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
@@ -290,10 +291,10 @@
 </script>
 
 <svelte:head>
-	<title>Detached Garage &amp; Workshop Floor Plan Maker (Bay Clearance Calculator) | TrueDraft CAD</title>
+	<title>Garage Size Calculator &amp; Detached Workshop Floor Plan Maker | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Free browser detached garage and 2-car workshop floor plan maker. Check vehicle door-swing clearances, overhead doors, workbench depth, and slab concrete CY, then export 1/4&quot;=1' PDF and AutoCAD .DXF."
+		content="Free browser garage size calculator and detached 2-car workshop floor plan maker. Check vehicle door-swing clearances, overhead doors, workbench depth, and slab concrete CY, then export 1/4&quot;=1' PDF and AutoCAD .DXF."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/garage-floor-plan-maker" />
 	<meta
@@ -821,6 +822,15 @@
 				>
 				<a href="/#pricing" class="btn">Compare Licenses</a>
 			</div>
+		</section>
+
+		<!-- VIDEO WALKTHROUGH -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: Trace or Edit a Floor Plan &amp; Export AutoCAD .DXF + Live 3D (40s)"
+				subheading="Draft a detached garage or trace an existing sketch directly in the browser, inspect clearances in 3D cutaway, and export scaled Blueprint PDF, AutoCAD R12 .DXF, and watertight .STL."
+			/>
 		</section>
 
 		<!-- FAQ -->

@@ -984,7 +984,7 @@ function buildTwoStoryHouse1840(): FloorPlan {
 		makeFixture('l2_wc_h', 'toilet', 32, 18.5, 270),
 		// Electrical & MEP
 		makeFixture('l2_smoke_hall', 'elec_smoke_detector', 21, 15, 0),
-		makeFixture('l2_fan_p', 'elec_ceiling_fan', 7.5, 9, 0)
+		makeFixture('l2_fan_p', 'elec_ceiling_fan', 7.5, 14.0, 0)
 	];
 
 	const l2Rooms: RoomOverride[] = [

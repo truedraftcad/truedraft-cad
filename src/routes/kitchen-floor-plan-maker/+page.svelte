@@ -331,7 +331,7 @@
 </script>
 
 <svelte:head>
-	<title>Kitchen Floor Plan Maker (NKBA Work Triangle &amp; Island Clearance Calculator) | TrueDraft CAD</title>
+	<title>Kitchen Floor Plan Maker &amp; NKBA Island Clearance Calculator | TrueDraft CAD</title>
 	<meta
 		name="description"
 		content="Free browser kitchen floor plan maker and remodel layout planner. Verify NKBA work triangle legs, 42&quot;/48&quot; island work aisles, and countertop area in 2D/3D, then export 1/4&quot;=1' Blueprint PDF and AutoCAD .DXF."

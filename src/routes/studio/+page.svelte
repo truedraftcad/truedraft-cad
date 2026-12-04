@@ -271,17 +271,15 @@
 		mounted = true;
 		trackEvent('studio_open');
 
-		const initialUrl = new URL(window.location.href);
-		if (initialUrl.searchParams.get('action') === 'import-dxf') {
-			dxfImportBannerOpen = true;
-		}
-
-		await store.refreshLicense();
-
 		const url = new URL(window.location.href);
 		const params = url.searchParams;
 
-		// Handle ?template=
+		if (params.get('action') === 'import-dxf') {
+			dxfImportBannerOpen = true;
+		}
+
+		// Apply client-side URL intents (?template=, ?modal=, ?trace=1, ?view=) immediately
+		// before waiting on /api/license so deep links never flash the default Craftsman plan.
 		const tpl = params.get('template');
 		if (tpl) {
 			if (tpl === 'blank' || tpl === 'new') {
@@ -289,42 +287,18 @@
 			} else if (STARTER_TEMPLATES.some((t) => t.id === tpl)) {
 				store.loadTemplate(tpl);
 			}
+			void tick().then(() => canvas2dRef?.fitToPlan());
 		}
 
-			// Handle ?project= (requires verified sign-in at /account)
-			const projectId = params.get('project');
-			if (projectId) {
-				try {
-					const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
-						credentials: 'include'
-					});
-					if (res.ok) {
-						const data = (await res.json()) as { plan?: FloorPlan };
-						if (data.plan && data.plan.version === 1) {
-							store.loadPlan(data.plan);
-							store.showToast(`Loaded cloud project "${data.plan.name}"`, 'success');
-							await tick();
-							canvas2dRef?.fitToPlan();
-						}
-					} else {
-						store.showToast('Sign in at Account to load cloud-saved projects.', 'error');
-					}
-				} catch {
-					store.showToast('Network error loading cloud project.', 'error');
-				}
-			}
-
-			// Handle ?modal=trace, ?trace=1, ?modal=quickroom, or ?modal=dxf
-			const modalParam = params.get('modal');
-			if (modalParam === 'trace' || params.get('trace') === '1') {
-				traceModalOpen = true;
-			} else if (modalParam === 'quickroom') {
+		const modalParam = params.get('modal');
+		if (modalParam === 'trace' || params.get('trace') === '1') {
+			traceModalOpen = true;
+		} else if (modalParam === 'quickroom') {
 			quickRoomModalOpen = true;
 		} else if (modalParam === 'dxf') {
 			dxfImportModalOpen = true;
 		}
 
-		// Handle ?view=2d|3d|split|blueprint
 		const viewParam = params.get('view');
 		if (
 			viewParam === '2d' ||
@@ -333,6 +307,31 @@
 			viewParam === 'blueprint'
 		) {
 			store.viewMode = viewParam;
+		}
+
+		await store.refreshLicense();
+
+		// Handle ?project= (requires verified sign-in at /account)
+		const projectId = params.get('project');
+		if (projectId) {
+			try {
+				const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
+					credentials: 'include'
+				});
+				if (res.ok) {
+					const data = (await res.json()) as { plan?: FloorPlan };
+					if (data.plan && data.plan.version === 1) {
+						store.loadPlan(data.plan);
+						store.showToast(`Loaded cloud project "${data.plan.name}"`, 'success');
+						await tick();
+						canvas2dRef?.fitToPlan();
+					}
+				} else {
+					store.showToast('Sign in at Account to load cloud-saved projects.', 'error');
+				}
+			} catch {
+				store.showToast('Network error loading cloud project.', 'error');
+			}
 		}
 
 		// Handle post-checkout redirects (?checkout=complete | claimed | signin_required | pending | error | canceled)

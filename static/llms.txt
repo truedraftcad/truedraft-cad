@@ -71,18 +71,22 @@
 
 ## Open-Source 3D-Printable Architectural Scale Model Kits (AGPL-3.0)
 
-Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits published on Printables, Thingiverse, Thangs, and SourceForge:
+Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits published on Printables, Thingiverse, Thangs, SourceForge, and itch.io:
 
 - **2-Story Suburban Home (1,840 sq ft, Split-by-Floor 1:100 & 1:150):** Printables #1938932, Thingiverse #7444796, Thangs #1672302
 - **60x40 Post-Frame Barndominium with High-Bay Shop (2,400 sq ft, 1:100 & 1:150):** Printables #1939927, Thingiverse #7445443, Thangs #1672544
 - **960 sq ft 2-Bedroom Backyard ADU (32x30, 1:50 & 1:100):** Printables #1939937, Thingiverse #7445444, Thangs #1672554
 - **440 sq ft 2-Car Garage Conversion ADU (22x20, 1:50 & 1:100):** Printables #1940915, Thingiverse #7445729, Thangs #1672840
 - **1,680 sq ft 3-Bedroom Ranch Home (52x34, 1:100 & 1:150):** Printables #1940922, Thingiverse #7445731, Thangs #1672851
+- **672 sq ft Detached 2-Car Garage & Workshop (28x24, 1:50 & 1:100):** Printables #1940987, Thingiverse #7445745, Thangs #1672906
+- **936 sq ft Finished Basement Suite (36x26, 1:50 & 1:100):** Printables #1940988, Thingiverse #7445746, Thangs #1672912
+- **All-in-One 7-Plan Starter Kit (28 .DXF/.OBJ/.STL files):** https://truedraftcad.itch.io/truedraft-cad & https://sourceforge.net/projects/truedraft-cad/files/
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.9
+- **Release:** v1.4.11
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
+- **Open Source Directories:** https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.
 

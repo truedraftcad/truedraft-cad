@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	let stories = $state<2 | 3 | 4>(2);
 	let includeBasement = $state(false);
@@ -450,6 +451,14 @@
 				>
 				<a href="/#pricing" class="btn">Compare All One-Time Licenses</a>
 			</div>
+		</section>
+
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: 2-Story House Cutaway, Split-by-Floor .STL &amp; AutoCAD .DXF (35s)"
+				subheading="See a 2-story house plan edited in TrueDraft CAD, inspected in multi-story 3D cutaway, and exported to Split-by-Floor FDM .STL and AIA-layered AutoCAD R12 .DXF with zero subscription."
+			/>
 		</section>
 
 		<section class="section">
