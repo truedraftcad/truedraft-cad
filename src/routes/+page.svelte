@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import { PRICING_TIERS } from '#lib/cad/types.js';
+	import { TRUEDRAFT_SAME_AS, TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import {
 		captureAttribution,
 		getSessionId,
@@ -152,13 +153,19 @@
 		'@context': 'https://schema.org',
 		'@type': 'SoftwareApplication',
 		name: 'TrueDraft CAD',
-		softwareVersion: '1.3.0',
+		softwareVersion: TRUEDRAFT_VERSION,
 		url: 'https://www.truedraftcad.com',
 		description:
-			'Open-source browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement), bidirectional AutoCAD .DXF import and AIA-layered export, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDF (A1.1, A1.2, A2.0).',
+			'Open-source (AGPL-3.0) browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement, 14 starter templates), bidirectional AutoCAD .DXF import (up to 1,200 walls) and AIA-layered export, watertight 3D-print .STL scale models, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDF (A1.1, A1.2, A2.0).',
 		applicationCategory: 'DesignApplication',
 		operatingSystem: 'Web',
 		license: 'https://www.truedraftcad.com/open-source',
+		publisher: {
+			'@type': 'Organization',
+			name: 'TrueDraft CAD',
+			url: 'https://www.truedraftcad.com',
+			sameAs: TRUEDRAFT_SAME_AS
+		},
 		offers: [
 			{
 				'@type': 'Offer',

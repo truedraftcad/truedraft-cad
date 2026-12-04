@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import { TRUEDRAFT_SAME_AS } from '#lib/seo/entity.js';
 
 	const ARCHITECTURE_PILLARS = [
 		{
@@ -57,7 +58,7 @@
 		url: 'https://www.truedraftcad.com',
 		email: 'anders@truedraftcad.com',
 		telephone: '+1-256-377-6675',
-		sameAs: ['https://github.com/truedraftcad/truedraft-cad']
+		sameAs: TRUEDRAFT_SAME_AS
 	});
 </script>
 

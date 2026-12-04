@@ -62,16 +62,19 @@
 - [Account & License Recovery](https://www.truedraftcad.com/account): Email sign-in, saved cloud projects, and license key lookup.
 - [Legal, Terms & Privacy](https://www.truedraftcad.com/legal): Terms of service, privacy policy, and conceptual drafting disclaimer.
 
-## Video Demos
+## Video Demos & Shorts
 
 - [Convert Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D in 40 Seconds (YouTube)](https://youtu.be/N8re7-DuOVw): Walkthrough showing a floor plan image traced into dimension-locked CAD walls, inspected in 3D cutaway, and exported to AIA-layered AutoCAD R12 .DXF and scaled vector Blueprint PDF.
 - [Floor Plan to 3D-Print .STL & AutoCAD .DXF in 35 Seconds (YouTube)](https://youtu.be/OVR4Bs4YrZY): Walkthrough showing TrueDraft CAD exporting a multi-story floor plan to watertight FDM .STL plates and AIA-layered AutoCAD R12 .DXF.
 - [60x40 Barndominium & Backyard ADU Floor Plan Maker in 3D (YouTube)](https://youtu.be/XpJcYWnkOZw): Walkthrough showing 2D/3D cutaway editing and scaled Blueprint PDF, AutoCAD .DXF, and .STL export for a 60x40 barndominium and 960 sq ft backyard ADU.
 - [TrueDraft CAD Browser Studio Overview (YouTube)](https://youtu.be/UL8NWvUv5Fg): 39-second overview of 2D precision drafting, live 3D walkthroughs, material takeoffs, and scaled blueprint PDF export.
+- [Stop Paying $70/mo for Floor Plan CAD — Open-Source Browser Alternative (YouTube Short)](https://youtube.com/shorts/vh1uzU-jiiE): 38-second vertical demo comparing browser-native open-source floor plan CAD against subscription tools.
+- [Turn Any 2D Floor Plan Into a 3D-Printable House Model (.STL) (YouTube Short)](https://youtube.com/shorts/Nx5MvxS1yrw): 39-second vertical demo showing 2D plan to watertight 1:100 split-by-floor 3D-printable .STL export.
+- [Convert Any Floor Plan Sketch or PDF to AutoCAD .DXF & Live 3D (YouTube Short)](https://youtube.com/shorts/S4JZfjexvOA): 38-second vertical demo tracing a hand-drawn sketch or multi-page PDF into editable 2D CAD walls, live 3D cutaway, material takeoffs, and 1/4"=1' Blueprint PDF + AutoCAD .DXF + 3D-print .STL.
 
 ## Open-Source 3D-Printable Architectural Scale Model Kits (AGPL-3.0)
 
-Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits published on Printables, Thingiverse, Thangs, MyMiniFactory, SourceForge, and itch.io:
+Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits published across 7 global CAD and 3D-printing libraries (Printables, Thingiverse, Thangs, Sketchfab, Cults3D, GrabCAD, MyMiniFactory), plus the all-in-one pack on GitHub Releases, SourceForge, and itch.io:
 
 - **2-Story Suburban Home (1,840 sq ft, Split-by-Floor 1:100 & 1:150):** Printables #1938932, Thingiverse #7444796, Thangs #1672302
 - **60x40 Post-Frame Barndominium with High-Bay Shop (2,400 sq ft, 1:100 & 1:150):** Printables #1939927, Thingiverse #7445443, Thangs #1672544, MyMiniFactory #887580
@@ -87,10 +90,11 @@ Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.12
+- **Release:** v1.4.13
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
-- **Open Source & Maker Directories:** https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.myminifactory.com/users/TrueDraftCAD | https://www.cgtrader.com/designers/truedraftcad
-- **Engineering Articles:** https://dev.to/truedraftcad | https://truedraftcad.hashnode.dev
+- **CAD & 3D-Printing Libraries:** https://www.printables.com/@TrueDraftCAD_4418193 | https://www.thingiverse.com/truedraftcad/designs | https://thangs.com/designer/truedraftcad | https://sketchfab.com/truedraftcad | https://cults3d.com/en/users/TrueDraftCAD | https://grabcad.com/truedraft.cad-1 | https://www.myminifactory.com/users/TrueDraftCAD
+- **Open Source & Visual Channels:** https://www.youtube.com/@truedraftcad | https://www.pinterest.com/truedraftcad/ | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives
+- **Engineering Articles:** https://medium.com/@truedraftcad | https://dev.to/truedraftcad | https://truedraftcad.hashnode.dev
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.
 
