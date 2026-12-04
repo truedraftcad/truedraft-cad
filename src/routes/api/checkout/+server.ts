@@ -1,5 +1,13 @@
 import type { RequestHandler } from './$types';
-import { getSignedInUser } from '#lib/server/auth.js';
+import {
+	CHECKOUT_BIND_COOKIE,
+	getSignedInUser,
+	serializeHttpOnlyCookie
+} from '#lib/server/auth.js';
+import {
+	BIND_COOKIE_TTL_SECONDS,
+	createCheckoutBindToken
+} from '#lib/server/checkoutFlow.js';
 import { isPaidTier, TIER_CONFIG } from '#lib/server/licenses.js';
 import { db } from '#lib/server/platform.js';
 import { createCheckoutSession } from '#lib/server/stripe.js';
@@ -50,14 +58,17 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	const funnelSessionId = utm.sessionId;
 
 	const orderId = crypto.randomUUID();
+	const { rawToken: checkoutBindToken, tokenHash: checkoutTokenHash } =
+		await createCheckoutBindToken();
 	const database = db();
 
 	await database
 		.prepare(
 			`INSERT INTO orders (
 				id, tier, amount_cents, currency, status, customer_email, project_id,
-				utm_source, utm_medium, utm_campaign, utm_term, gclid, landing_path
-			) VALUES (?, ?, ?, 'usd', 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`
+				utm_source, utm_medium, utm_campaign, utm_term, gclid, landing_path,
+				checkout_token_hash
+			) VALUES (?, ?, ?, 'usd', 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			orderId,
@@ -70,7 +81,8 @@ export const POST: RequestHandler = async ({ request, url }) => {
 			utmCampaign,
 			utmTerm,
 			gclid,
-			landingPath
+			landingPath,
+			checkoutTokenHash
 		)
 		.run();
 
@@ -116,5 +128,18 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		)
 		.run();
 
-	return Response.json({ url: session.url, orderId });
+	const bindCookie = serializeHttpOnlyCookie(CHECKOUT_BIND_COOKIE, checkoutBindToken, {
+		maxAge: BIND_COOKIE_TTL_SECONDS,
+		secure: url.protocol === 'https:'
+	});
+
+	return Response.json(
+		{ url: session.url, orderId },
+		{
+			headers: {
+				'set-cookie': bindCookie,
+				'cache-control': 'no-store, private'
+			}
+		}
+	);
 };

@@ -28,8 +28,17 @@
 				dataLayer.push(arguments);
 			}
 			gtag('js', new Date());
-			gtag('config', 'G-K0EDEHTV9G');
-			gtag('config', 'AW-18596437012');
+			(function () {
+				var cleanLocation = window.location.href;
+				try {
+					var u = new URL(window.location.href);
+					u.searchParams.delete('session_id');
+					u.searchParams.delete('ref');
+					cleanLocation = u.toString();
+				} catch (e) {}
+				gtag('config', 'G-K0EDEHTV9G', { page_location: cleanLocation });
+				gtag('config', 'AW-18596437012', { page_location: cleanLocation });
+			})();
 		</script>
 		%sveltekit.head%
 	</head>

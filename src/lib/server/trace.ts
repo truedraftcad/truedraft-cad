@@ -483,40 +483,53 @@ export function extractJsonFromModelText(text: string): TracedPlanInput {
 	throw new Error('Could not parse JSON from model response');
 }
 
-const TRACE_MODELS = [process.env.VISION_MODEL || 'vision-floorplan-default'] as const;
+const TRACE_MODELS = [process.env.VISION_MODEL || 'vision-floorplan-default', process.env.VISION_FALLBACK_MODEL || 'vision-floorplan-fallback'] as const;
+
+export interface TraceExecutionOptions {
+	fetcher?: typeof fetch;
+	beforeFallbackAttempt?: (model: string) => Promise<boolean>;
+}
 
 export async function runAiFloorPlanTrace(
 	imageBase64: string,
 	hintWidthM: number,
-	aspectRatio: number
+	aspectRatio: number,
+	options: TraceExecutionOptions = {}
 ): Promise<{
 	walls: Wall[];
 	openings: Opening[];
 	rooms: RoomOverride[];
 	modelUsed: string;
 	imageWidthMeters: number;
+	attemptsMade: number;
 }> {
 	// Strip any data URL prefix defensively so data_base64 is strictly raw base64
 	const rawBase64 = imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '').replace(/\s+/g, '');
+	const fetcher = options.fetcher ?? fetch;
 
 	let lastError: Error | null = null;
-	let fallbackEmpty: {
-		walls: Wall[];
-		openings: Opening[];
-		rooms: RoomOverride[];
-		modelUsed: string;
-		imageWidthMeters: number;
-	} | null = null;
+	let attemptsMade = 0;
 
 	const safeWidthM = isFiniteNum(hintWidthM) && hintWidthM > 0 ? clamp(hintWidthM, 3, 60) : 12;
 	const safeAspect =
 		isFiniteNum(aspectRatio) && aspectRatio > 0 ? clamp(aspectRatio, 0.3, 3.5) : 4 / 3;
 
-	for (const model of TRACE_MODELS) {
+	for (let i = 0; i < TRACE_MODELS.length; i++) {
+		const model = TRACE_MODELS[i];
+		if (i > 0) {
+			const canFallback = options.beforeFallbackAttempt
+				? await options.beforeFallbackAttempt(model)
+				: false;
+			if (!canFallback) {
+				break;
+			}
+		}
+
+		attemptsMade++;
 		try {
 			const visionUrl = process.env.VISION_API_URL || '';
-			if (!visionUrl) throw new Error('Set VISION_API_URL to enable AI sketch tracing.');
-			const res = await fetch(visionUrl, {
+			if (!visionUrl && fetcher === fetch) throw new Error('Set VISION_API_URL to enable AI sketch tracing.');
+			const res = await fetcher(visionUrl || 'https://vision.example.invalid/', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
@@ -566,20 +579,11 @@ export async function runAiFloorPlanTrace(
 				targetHeightM
 			);
 
-			const result = { walls, openings, rooms, modelUsed, imageWidthMeters };
-			if (walls.length >= 2) {
-				return result;
-			}
-			// Fewer than 2 walls detected — keep as fallback and try secondary vision model
-			fallbackEmpty = result;
-			lastError = new Error(`Model ${model} detected ${walls.length} walls`);
+			// Return immediately even when < 2 walls were found — do not burn a second model call on non-floorplan images
+			return { walls, openings, rooms, modelUsed, imageWidthMeters, attemptsMade };
 		} catch (err) {
 			lastError = err instanceof Error ? err : new Error(String(err));
 		}
-	}
-
-	if (fallbackEmpty) {
-		return fallbackEmpty;
 	}
 
 	throw lastError ?? new Error('All AI trace models failed');

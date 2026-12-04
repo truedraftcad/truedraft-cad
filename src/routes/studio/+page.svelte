@@ -335,54 +335,94 @@
 			store.viewMode = viewParam;
 		}
 
-		// Handle ?checkout=success or canceled
+		// Handle post-checkout redirects (?checkout=complete | claimed | signin_required | pending | error | canceled)
 		const checkoutState = params.get('checkout');
-		if (checkoutState === 'success') {
-			const sessionId = params.get('session_id') || '';
-			const ref = params.get('ref') || '';
-			if (sessionId && ref) {
-				try {
-					const res = await fetch(
-						`/api/checkout/verify?session_id=${encodeURIComponent(sessionId)}&ref=${encodeURIComponent(ref)}`,
-						{ credentials: 'include' }
-					);
-					const data = (await res.json().catch(() => ({}))) as {
-						ok?: boolean;
-						licenseKey?: string;
-						tier?: string;
-						email?: string;
-						amountUsd?: number;
-						transactionId?: string;
-						error?: string;
-					};
-					if (res.ok && data.ok && data.licenseKey) {
-						try {
-							window.localStorage.setItem('truedraft_license_key', data.licenseKey);
-						} catch {
-							// ignore
-						}
-						store.licenseKey = data.licenseKey;
-						if (data.transactionId && typeof data.amountUsd === 'number' && data.tier) {
-							trackPurchaseConversion(data.transactionId, data.amountUsd, data.tier);
-						}
-						await store.refreshLicense();
-						unlockedBanner = {
-							licenseKey: data.licenseKey,
-							tier: data.tier || store.license.tier,
-							email: data.email
-						};
-						exportModalOpen = true;
-						store.showToast('License unlocked! Your clean Blueprint PDF & CAD exports are ready.', 'success', 5000);
-					} else {
-						store.showToast(data.error || 'Could not verify checkout session.', 'error', 5000);
+		if (checkoutState === 'complete') {
+			try {
+				const res = await fetch('/api/checkout/verify', {
+					method: 'POST',
+					credentials: 'include',
+					headers: { 'content-type': 'application/json' },
+					body: '{}'
+				});
+				const data = (await res.json().catch(() => ({}))) as {
+					ok?: boolean;
+					licenseKey?: string;
+					tier?: string;
+					email?: string;
+					amountUsd?: number;
+					transactionId?: string;
+					error?: string;
+				};
+				if (res.ok && data.ok && data.licenseKey) {
+					try {
+						window.localStorage.setItem('truedraft_license_key', data.licenseKey);
+					} catch {
+						// ignore
 					}
-				} catch {
-					store.showToast('Network error verifying checkout.', 'error', 5000);
+					store.licenseKey = data.licenseKey;
+					if (data.transactionId && typeof data.amountUsd === 'number' && data.tier) {
+						trackPurchaseConversion(data.transactionId, data.amountUsd, data.tier);
+					}
+					await store.refreshLicense();
+					unlockedBanner = {
+						licenseKey: data.licenseKey,
+						tier: data.tier || store.license.tier,
+						email: data.email
+					};
+					exportModalOpen = true;
+					store.showToast(
+						'License unlocked! Your clean Blueprint PDF & CAD exports are ready.',
+						'success',
+						5000
+					);
+				} else {
+					store.showToast(
+						data.error || 'Could not claim checkout session. Sign in at /account to view your license.',
+						'error',
+						6000
+					);
 				}
+			} catch {
+				store.showToast('Network error verifying checkout.', 'error', 5000);
 			}
 			params.delete('checkout');
-			params.delete('session_id');
-			params.delete('ref');
+			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+			window.history.replaceState({}, '', nextUrl);
+		} else if (checkoutState === 'claimed') {
+			store.showToast(
+				'This checkout link was already redeemed. Sign in at /account with your checkout email if you need to recover your license key.',
+				'info',
+				6500
+			);
+			params.delete('checkout');
+			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+			window.history.replaceState({}, '', nextUrl);
+		} else if (checkoutState === 'signin_required') {
+			store.showToast(
+				'Payment confirmed! Sign in at /account with your checkout email to retrieve your license key.',
+				'info',
+				6500
+			);
+			params.delete('checkout');
+			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+			window.history.replaceState({}, '', nextUrl);
+		} else if (checkoutState === 'pending') {
+			store.showToast(
+				'Payment is still finalizing. Once complete, sign in at /account with your checkout email to access your license.',
+				'info',
+				6000
+			);
+			params.delete('checkout');
+			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+			window.history.replaceState({}, '', nextUrl);
+		} else if (checkoutState === 'error') {
+			store.showToast(
+				'Could not verify that checkout return link. Sign in at /account or contact anders@truedraftcad.com if you completed a payment.',
+				'error',
+				6000
+			);
+			params.delete('checkout');
 			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
 			window.history.replaceState({}, '', nextUrl);
 		} else if (checkoutState === 'canceled') {

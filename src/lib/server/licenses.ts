@@ -1,3 +1,4 @@
+import type { D1Database } from '@cloudflare/workers-types';
 import type { LicenseStatus, LicenseTier } from '#lib/cad/types.js';
 import {
 	getLicenseKeyFromRequest,
@@ -78,6 +79,8 @@ export interface OrderRow {
 	utm_term: string | null;
 	gclid: string | null;
 	landing_path: string | null;
+	checkout_token_hash?: string | null;
+	key_claimed_at?: string | null;
 	created_at: string;
 	paid_at: string | null;
 }
@@ -107,7 +110,7 @@ export function licenseRowToStatus(row: LicenseRow | null, includeEmail = false)
 			licenseKey: null,
 			email: null,
 			allowedProjectId: null,
-			aiTracesLimit: 1,
+			aiTracesLimit: 2,
 			aiTracesUsed: 0,
 			firmName: ''
 		};
@@ -124,10 +127,13 @@ export function licenseRowToStatus(row: LicenseRow | null, includeEmail = false)
 	};
 }
 
-export async function findActiveLicenseByKey(licenseKey: string): Promise<LicenseRow | null> {
+export async function findActiveLicenseByKey(
+	licenseKey: string,
+	database: D1Database = db()
+): Promise<LicenseRow | null> {
 	const normalized = licenseKey.trim().toUpperCase();
 	if (!normalized) return null;
-	return db()
+	return database
 		.prepare("SELECT * FROM licenses WHERE id = ? AND status = 'active' LIMIT 1")
 		.bind(normalized)
 		.first<LicenseRow>();
@@ -135,7 +141,8 @@ export async function findActiveLicenseByKey(licenseKey: string): Promise<Licens
 
 export async function resolveLicenseStatus(
 	request: Request,
-	explicitLicenseKey?: string | null
+	explicitLicenseKey?: string | null,
+	database: D1Database = db()
 ): Promise<{
 	user: SignedInUser | null;
 	license: LicenseStatus;
@@ -146,7 +153,7 @@ export async function resolveLicenseStatus(
 
 	const ownedRows: LicenseRow[] = [];
 	if (user) {
-		const res = await db()
+		const res = await database
 			.prepare(
 				"SELECT * FROM licenses WHERE status = 'active' AND lower(email) = ? ORDER BY created_at DESC"
 			)
@@ -157,7 +164,7 @@ export async function resolveLicenseStatus(
 
 	let keyRow: LicenseRow | null = null;
 	if (keyFromReq) {
-		keyRow = await db()
+		keyRow = await database
 			.prepare("SELECT * FROM licenses WHERE status = 'active' AND id = ? LIMIT 1")
 			.bind(keyFromReq)
 			.first<LicenseRow>();
@@ -192,21 +199,23 @@ export async function resolveLicenseStatus(
 	};
 }
 
-export async function fulfillPaidOrder(params: {
-	orderId: string;
-	stripeSessionId?: string;
-	stripePaymentIntent?: string;
-	customerEmail: string;
-	amountTotal: number;
-	currency: string;
-}): Promise<{
+export async function fulfillPaidOrder(
+	params: {
+		orderId: string;
+		stripeSessionId?: string;
+		stripePaymentIntent?: string;
+		customerEmail: string;
+		amountTotal: number;
+		currency: string;
+	},
+	database: D1Database = db()
+): Promise<{
 	fulfilled: boolean;
 	newlyPaid: boolean;
 	licenseKey: string | null;
 	order: OrderRow | null;
 	error?: string;
 }> {
-	const database = db();
 	const order = await database
 		.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1')
 		.bind(params.orderId)
@@ -323,7 +332,7 @@ export async function fulfillPaidOrder(params: {
 			order.utm_term,
 			order.gclid,
 			order.landing_path,
-			JSON.stringify({ orderId: order.id, licenseKey })
+			JSON.stringify({ orderId: order.id })
 		)
 		.run();
 

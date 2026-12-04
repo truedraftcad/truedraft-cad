@@ -153,19 +153,32 @@ describe('extractJsonFromModelText', () => {
 	});
 });
 
-describe('runAiFloorPlanTrace fallback', () => {
+describe('runAiFloorPlanTrace fallback gating', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 	});
 
-	it('falls back to secondary model when primary returns zero walls', async () => {
+	it('stops after 1 model attempt when primary returns valid JSON with zero walls', async () => {
+		const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+			new Response(
+				JSON.stringify({ text: '{"walls":[],"openings":[],"rooms":[]}', model: 'vision-primary' }),
+				{ status: 200 }
+			)
+		);
+
+		const res = await runAiFloorPlanTrace('AAAA', 12, 4 / 3, {
+			beforeFallbackAttempt: async () => true
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(res.walls).toHaveLength(0);
+		expect(res.attemptsMade).toBe(1);
+		expect(res.modelUsed).toBe('vision-primary');
+	});
+
+	it('falls back on provider error only when beforeFallbackAttempt reserves the second attempt', async () => {
 		const fetchMock = vi
 			.spyOn(globalThis, 'fetch')
-			.mockResolvedValueOnce(
-				new Response(JSON.stringify({ text: '{"walls":[],"openings":[],"rooms":[]}', model: 'vision-primary' }), {
-					status: 200
-				})
-			)
+			.mockResolvedValueOnce(new Response('upstream 503', { status: 503 }))
 			.mockResolvedValueOnce(
 				new Response(
 					JSON.stringify({
@@ -183,9 +196,25 @@ describe('runAiFloorPlanTrace fallback', () => {
 				)
 			);
 
-		const res = await runAiFloorPlanTrace('AAAA', 12, 4 / 3);
+		const res = await runAiFloorPlanTrace('AAAA', 12, 4 / 3, {
+			beforeFallbackAttempt: async () => true
+		});
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(res.walls).toHaveLength(2);
+		expect(res.attemptsMade).toBe(2);
 		expect(res.modelUsed).toBe('vision-fallback');
+	});
+
+	it('refuses fallback when beforeFallbackAttempt denies quota', async () => {
+		const fetchMock = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(new Response('upstream 503', { status: 503 }));
+
+		await expect(
+			runAiFloorPlanTrace('AAAA', 12, 4 / 3, {
+				beforeFallbackAttempt: async () => false
+			})
+		).rejects.toThrow(/HTTP 503/);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });

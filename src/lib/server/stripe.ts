@@ -83,7 +83,7 @@ export async function createCheckoutSession(params: {
 		customer_creation: 'always',
 		'metadata[order_id]': params.orderId,
 		'metadata[tier]': params.tier,
-		success_url: `${params.origin}/studio?checkout=success&session_id={CHECKOUT_SESSION_ID}&ref=${encodeURIComponent(params.orderId)}`,
+		success_url: `${params.origin}/checkout/return?session_id={CHECKOUT_SESSION_ID}&ref=${encodeURIComponent(params.orderId)}`,
 		cancel_url: `${params.origin}/studio?checkout=canceled`
 	};
 
