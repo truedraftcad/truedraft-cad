@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+	import { TRUEDRAFT_SAME_AS, TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 
 	const steps = [
 		{
@@ -74,19 +75,39 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD',
+				softwareVersion: TRUEDRAFT_VERSION,
 				applicationCategory: 'DesignApplication',
 				operatingSystem: 'Web Browser',
 				url: 'https://www.truedraftcad.com/sketch-to-cad',
+				codeRepository: 'https://github.com/truedraftcad/truedraft-cad',
 				description:
-					'Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, scaled architectural PDF blueprints, and AIA-layered AutoCAD .DXF files in the browser.',
+					'Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, scaled architectural PDF blueprints, AIA-layered AutoCAD .DXF files, and watertight 3D-print .STL models in the browser.',
 				license: 'https://www.gnu.org/licenses/agpl-3.0.en.html',
+				publisher: {
+					'@type': 'Organization',
+					name: 'TrueDraft CAD',
+					url: 'https://www.truedraftcad.com',
+					sameAs: TRUEDRAFT_SAME_AS
+				},
 				offers: {
 					'@type': 'AggregateOffer',
 					priceCurrency: 'USD',
-					lowPrice: '9',
+					lowPrice: '0',
 					highPrice: '79',
-					offerCount: '3'
+					offerCount: '4'
 				}
+			},
+			{
+				'@type': 'HowTo',
+				name: 'How to Convert a Floor Plan Sketch, Photo, or PDF into Editable CAD',
+				description:
+					'Four-step browser workflow to trace a floor plan sketch or PDF into editable vector walls, live 3D cutaway, AutoCAD .DXF, and scaled architectural PDF blueprints.',
+				step: steps.map((item, idx) => ({
+					'@type': 'HowToStep',
+					position: idx + 1,
+					name: item.title,
+					text: item.desc
+				}))
 			},
 			{
 				'@type': 'BreadcrumbList',

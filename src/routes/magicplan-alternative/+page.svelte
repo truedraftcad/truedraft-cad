@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 
@@ -171,7 +172,7 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD: magicplan Alternative Without Monthly Project Minimums',
-				softwareVersion: '1.4.2',
+				softwareVersion: TRUEDRAFT_VERSION,
 				applicationCategory: 'DesignApplication',
 				operatingSystem: 'Web Browser',
 				url: 'https://www.truedraftcad.com/magicplan-alternative',

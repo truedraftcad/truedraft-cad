@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.13';
+export const TRUEDRAFT_VERSION = '1.4.14';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -8,6 +8,10 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://github.com/truedraftcad/truedraft-cad',
 	'https://www.youtube.com/@truedraftcad',
 	'https://www.pinterest.com/truedraftcad/',
+	'https://www.instructables.com/member/TrueDraftCAD/',
+	'https://hackaday.io/truedraftcad',
+	'https://www.hackster.io/truedraftcad',
+	'https://makerworld.com/en/@TrueDraftCAD',
 	'https://www.printables.com/@TrueDraftCAD_4418193',
 	'https://www.thingiverse.com/truedraftcad/designs',
 	'https://thangs.com/designer/truedraftcad',

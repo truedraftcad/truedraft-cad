@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
@@ -197,7 +198,7 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD: AutoCAD & AutoCAD LT Alternative for Floor Plans',
-				softwareVersion: '1.4.2',
+				softwareVersion: TRUEDRAFT_VERSION,
 				applicationCategory: 'DesignApplication',
 				operatingSystem: 'Web Browser',
 				url: 'https://www.truedraftcad.com/autocad-floor-plan-alternative',

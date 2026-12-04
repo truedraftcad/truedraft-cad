@@ -240,9 +240,9 @@
 				offers: {
 					'@type': 'AggregateOffer',
 					priceCurrency: 'USD',
-					lowPrice: '9',
+					lowPrice: '0',
 					highPrice: '79',
-					offerCount: '3'
+					offerCount: '4'
 				}
 			},
 			{

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
@@ -133,7 +134,7 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD — Multi-Story & 2-Story House Plan Maker',
-				softwareVersion: '1.3.0',
+				softwareVersion: TRUEDRAFT_VERSION,
 				applicationCategory: 'DesignApplication',
 				operatingSystem: 'Web Browser',
 				url: 'https://www.truedraftcad.com/two-story-house-plan-maker',
@@ -143,9 +144,9 @@
 				offers: {
 					'@type': 'AggregateOffer',
 					priceCurrency: 'USD',
-					lowPrice: '9',
+					lowPrice: '0',
 					highPrice: '79',
-					offerCount: '3'
+					offerCount: '4'
 				}
 			},
 			{

@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+	import { TRUEDRAFT_SAME_AS, TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 
 	type HorizonMonths = 3 | 12 | 24 | 36;
 	type SeatMode = 'solo' | 'team';
@@ -223,14 +224,28 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD — Floor Plan CAD Software With No Subscription',
-					softwareVersion: '1.4.1',
-					applicationCategory: 'DesignApplication',
-					operatingSystem: 'Web Browser',
-					url: 'https://www.truedraftcad.com/floor-plan-software-no-subscription',
-					description:
-						'Open-source browser 2D/3D multi-story floor plan CAD with no monthly subscription. Draft free and unlock one-time $9, $29, or $79 licenses for true-scale vector PDF, AutoCAD .DXF R12, 3D .OBJ, and watertight 3D-print .STL export.',
+				softwareVersion: TRUEDRAFT_VERSION,
+				applicationCategory: 'DesignApplication',
+				operatingSystem: 'Web Browser',
+				url: 'https://www.truedraftcad.com/floor-plan-software-no-subscription',
+				codeRepository: 'https://github.com/truedraftcad/truedraft-cad',
+				description:
+					'Open-source browser 2D/3D multi-story floor plan CAD with no monthly subscription. Draft free and unlock one-time $9, $29, or $79 licenses for true-scale vector PDF, AutoCAD .DXF R12, 3D .OBJ, and watertight 3D-print .STL export.',
 				license: 'https://www.gnu.org/licenses/agpl-3.0.en.html',
+				publisher: {
+					'@type': 'Organization',
+					name: 'TrueDraft CAD',
+					url: 'https://www.truedraftcad.com',
+					sameAs: TRUEDRAFT_SAME_AS
+				},
 				offers: [
+					{
+						'@type': 'Offer',
+						name: 'Free Browser CAD Studio',
+						price: '0',
+						priceCurrency: 'USD',
+						availability: 'https://schema.org/InStock'
+					},
 					{
 						'@type': 'Offer',
 						name: 'Single Project Pack',
@@ -253,6 +268,17 @@
 						availability: 'https://schema.org/InStock'
 					}
 				]
+			},
+			{
+				'@type': 'FAQPage',
+				mainEntity: faqs.map((item) => ({
+					'@type': 'Question',
+					name: item.q,
+					acceptedAnswer: {
+						'@type': 'Answer',
+						text: item.a
+					}
+				}))
 			},
 			{
 				'@type': 'BreadcrumbList',
@@ -279,7 +305,7 @@
 	<title>Floor Plan CAD Software with No Subscription (One-Time License) | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Open-source browser 2D/3D multi-story floor plan CAD with no monthly subscription. Compare subscription room planners vs one-time $9/$29 CAD export licenses for scaled PDF, AutoCAD .DXF, and 3D .OBJ."
+		content="Open-source browser 2D/3D multi-story floor plan CAD with no monthly subscription. Compare subscription planners vs one-time $9/$29/$79 licenses for scaled PDF, AutoCAD .DXF, 3D .OBJ, and 3D-print .STL."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/floor-plan-software-no-subscription" />
 	<meta

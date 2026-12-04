@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 
@@ -207,7 +208,7 @@
 			{
 				'@type': 'SoftwareApplication',
 				name: 'TrueDraft CAD: RoomSketcher Alternative Without Subscriptions or Credits',
-				softwareVersion: '1.3.0',
+				softwareVersion: TRUEDRAFT_VERSION,
 				applicationCategory: 'DesignApplication',
 				operatingSystem: 'Web Browser',
 				url: 'https://www.truedraftcad.com/roomsketcher-alternative',
