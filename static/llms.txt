@@ -75,27 +75,27 @@
 
 ## Open-Source 3D-Printable Architectural Scale Model Kits (AGPL-3.0)
 
-Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits published across 7 global CAD and 3D-printing libraries (Printables, Thingiverse, Thangs, Sketchfab, Cults3D, GrabCAD, MyMiniFactory), plus the all-in-one pack on GitHub Releases, SourceForge, and itch.io:
+Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits (71 live assets published across 9 global CAD and 3D-printing libraries: Printables, Thingiverse, Thangs, Sketchfab, Cults3D, GrabCAD, MyMiniFactory, CADblocksfree, and Pinshape), plus the all-in-one pack on GitHub Releases, SourceForge, and itch.io:
 
-- **2-Story Suburban Home (1,840 sq ft, Split-by-Floor 1:100 & 1:150):** Printables #1938932, Thingiverse #7444796, Thangs #1672302
-- **60x40 Post-Frame Barndominium with High-Bay Shop (2,400 sq ft, 1:100 & 1:150):** Printables #1939927, Thingiverse #7445443, Thangs #1672544, MyMiniFactory #887580
-- **960 sq ft 2-Bedroom Backyard ADU (32x30, 1:50 & 1:100):** Printables #1939937, Thingiverse #7445444, Thangs #1672554
+- **2-Story Suburban Home (1,840 sq ft, Split-by-Floor 1:100 & 1:150):** Printables #1938932, Thingiverse #7444796, Thangs #1672302, MyMiniFactory #887919, Pinshape #133298, CADblocksfree #112789
+- **60x40 Post-Frame Barndominium with High-Bay Shop (2,400 sq ft, 1:100 & 1:150):** Printables #1939927, Thingiverse #7445443, Thangs #1672544, MyMiniFactory #887580, Pinshape #133299, CADblocksfree #112787
+- **960 sq ft 2-Bedroom Backyard ADU (32x30, 1:50 & 1:100):** Printables #1939937, Thingiverse #7445444, Thangs #1672554, MyMiniFactory #887928, Pinshape #133300, CADblocksfree #112788
 - **440 sq ft 2-Car Garage Conversion ADU (22x20, 1:50 & 1:100):** Printables #1940915, Thingiverse #7445729, Thangs #1672840
-- **1,680 sq ft 3-Bedroom Ranch Home (52x34, 1:100 & 1:150):** Printables #1940922, Thingiverse #7445731, Thangs #1672851
+- **1,680 sq ft 3-Bedroom Ranch Home (52x34, 1:100 & 1:150):** Printables #1940922, Thingiverse #7445731, Thangs #1672851, MyMiniFactory #887943, CADblocksfree #112790
 - **672 sq ft Detached 2-Car Garage & Workshop (28x24, 1:50 & 1:100):** Printables #1940987, Thingiverse #7445745, Thangs #1672906
 - **936 sq ft Finished Basement Suite (36x26, 1:50 & 1:100):** Printables #1940988, Thingiverse #7445746, Thangs #1672912
-- **1,176 sq ft 2-Bedroom Craftsman Cottage (42x28, 1:100 & 1:150):** Printables #1941181, Thingiverse #7445816, Thangs #1672981, MyMiniFactory #887586
-- **1,560 sq ft Side-by-Side 2-Unit Duplex (60x26, 1:100 & 1:150):** Printables #1941183, Thingiverse #7445817, Thangs #1672984, MyMiniFactory #887589
+- **1,176 sq ft 2-Bedroom Craftsman Cottage (42x28, 1:100 & 1:150):** Printables #1941181, Thingiverse #7445816, Thangs #1672981, MyMiniFactory #887586, CADblocksfree #112791
+- **1,560 sq ft Side-by-Side 2-Unit Duplex (60x26, 1:100 & 1:150):** Printables #1941183, Thingiverse #7445817, Thangs #1672984, MyMiniFactory #887589, CADblocksfree #112792
 - **540 sq ft Backyard ADU Tiny Studio (27x20, 1:50 & 1:100):** Printables #1941192, Thingiverse #7445821, Thangs #1672995
 - **All-in-One 10-Plan Architectural Starter Pack (40 .DXF/.OBJ/.STL/.truedraft.json files):** https://github.com/truedraftcad/truedraft-cad/releases | https://sourceforge.net/projects/truedraft-cad/files/ | https://truedraftcad.itch.io/truedraft-cad
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.14
+- **Release:** v1.4.15
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
-- **CAD & 3D-Printing Libraries:** https://www.printables.com/@TrueDraftCAD_4418193 | https://www.thingiverse.com/truedraftcad/designs | https://thangs.com/designer/truedraftcad | https://sketchfab.com/truedraftcad | https://cults3d.com/en/users/TrueDraftCAD | https://grabcad.com/truedraft.cad-1 | https://www.myminifactory.com/users/TrueDraftCAD | https://makerworld.com/en/@TrueDraftCAD
-- **Maker & Engineering Hubs:** https://www.instructables.com/Turn-Any-2D-Floor-Plan-Into-a-3D-Printable-House-S/ | https://hackaday.io/truedraftcad | https://www.hackster.io/truedraftcad
-- **Open Source & Visual Channels:** https://www.youtube.com/@truedraftcad | https://www.pinterest.com/truedraftcad/ | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives
+- **CAD & 3D-Printing Libraries:** https://www.printables.com/@TrueDraftCAD_4418193 | https://www.thingiverse.com/truedraftcad/designs | https://thangs.com/designer/truedraftcad | https://sketchfab.com/truedraftcad | https://cults3d.com/en/users/TrueDraftCAD | https://grabcad.com/truedraft.cad-1 | https://www.myminifactory.com/users/TrueDraftCAD | https://www.cadblocksfree.com/en/marketplace/seller/profile/shop/truedraftcad | https://pinshape.com/users/9135924-truedraftcad | https://www.bibliocad.com/profile/truedraftcad/ | https://makerworld.com/en/@TrueDraftCAD
+- **Maker & Engineering Hubs:** https://www.instructables.com/Turn-Any-2D-Floor-Plan-Into-a-3D-Printable-House-S/ | https://www.hackster.io/truedraftcad/turn-any-2d-floor-plan-into-a-3d-printable-scale-model-kit-d87d9d | https://hackaday.io/truedraftcad
+- **Software Directories & Profiles:** https://www.trustpilot.com/review/truedraftcad.com | https://stackshare.io/truedraft-cad | https://crozdesk.com/software/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.producthunt.com/products/truedraft-cad | https://www.youtube.com/@truedraftcad
 - **Engineering Articles:** https://medium.com/@truedraftcad | https://dev.to/truedraftcad | https://truedraftcad.hashnode.dev
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.

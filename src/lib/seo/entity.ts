@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.14';
+export const TRUEDRAFT_VERSION = '1.4.15';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -19,6 +19,9 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://grabcad.com/truedraft.cad-1',
 	'https://cults3d.com/en/users/TrueDraftCAD',
 	'https://www.myminifactory.com/users/TrueDraftCAD',
+	'https://pinshape.com/users/9135924-truedraftcad',
+	'https://www.cadblocksfree.com/en/marketplace/seller/profile/shop/truedraftcad',
+	'https://www.bibliocad.com/profile/truedraftcad/',
 	'https://medium.com/@truedraftcad',
 	'https://dev.to/truedraftcad',
 	'https://truedraftcad.hashnode.dev',
@@ -26,5 +29,8 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://truedraftcad.itch.io/truedraft-cad',
 	'https://openhub.net/p/truedraft-cad',
 	'https://www.saashub.com/truedraft-cad-alternatives',
-	'https://www.producthunt.com/products/truedraft-cad'
+	'https://www.producthunt.com/products/truedraft-cad',
+	'https://www.trustpilot.com/review/truedraftcad.com',
+	'https://stackshare.io/truedraft-cad',
+	'https://crozdesk.com/software/truedraft-cad'
 ];
