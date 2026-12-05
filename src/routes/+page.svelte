@@ -9,6 +9,7 @@
 		trackBeginCheckout,
 		trackEvent
 	} from '#lib/analytics.js';
+	import { applyPromoCents, readStoredPromoOffer } from '#lib/promo.js';
 	import { onMount } from 'svelte';
 
 	interface HeroVariant {
@@ -128,13 +129,16 @@
 	async function buyDirect(tier: 'single' | 'pro' | 'studio', priceUsd: number) {
 		checkoutBusyTier = tier;
 		checkoutError = '';
+		const activePromo = readStoredPromoOffer();
+		const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
 		try {
-			trackBeginCheckout(tier, priceUsd);
+			trackBeginCheckout(tier, finalCents / 100);
 			const res = await fetch('/api/checkout', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
 					tier,
+					promoCode: activePromo?.code,
 					utm: { ...captureAttribution(), sessionId: getSessionId() }
 				})
 			});

@@ -65,16 +65,27 @@ export async function stripeFetch<T = unknown>(
 export async function createCheckoutSession(params: {
 	orderId: string;
 	tier: PaidTier;
+	amountCents?: number;
+	promoCode?: string | null;
+	promoPercentOff?: number | null;
 	projectId?: string | null;
 	email?: string | null;
 	origin: string;
 }): Promise<StripeCheckoutSession> {
 	const cfg = TIER_CONFIG[params.tier];
+	const unitAmount =
+		typeof params.amountCents === 'number' && params.amountCents >= 50
+			? params.amountCents
+			: cfg.amountCents;
+	const productName =
+		params.promoCode && params.promoPercentOff
+			? `${cfg.name} (${params.promoCode} · ${params.promoPercentOff}% off)`
+			: cfg.name;
 	const fields: Record<string, string> = {
 		mode: 'payment',
 		'line_items[0][price_data][currency]': 'usd',
-		'line_items[0][price_data][unit_amount]': String(cfg.amountCents),
-		'line_items[0][price_data][product_data][name]': cfg.name,
+		'line_items[0][price_data][unit_amount]': String(unitAmount),
+		'line_items[0][price_data][product_data][name]': productName,
 		'line_items[0][price_data][product_data][description]': cfg.description,
 		'line_items[0][quantity]': '1',
 		'custom_text[submit][message]':
@@ -86,6 +97,12 @@ export async function createCheckoutSession(params: {
 		success_url: `${params.origin}/checkout/return?session_id={CHECKOUT_SESSION_ID}&ref=${encodeURIComponent(params.orderId)}`,
 		cancel_url: `${params.origin}/studio?checkout=canceled`
 	};
+
+	if (params.promoCode && params.promoPercentOff) {
+		fields['metadata[promo_code]'] = params.promoCode;
+		fields['metadata[base_amount_cents]'] = String(cfg.amountCents);
+		fields['metadata[discount_percent]'] = String(params.promoPercentOff);
+	}
 
 	if (params.projectId) {
 		fields['metadata[project_id]'] = params.projectId;

@@ -75,7 +75,7 @@
 
 ## Open-Source 3D-Printable Architectural Scale Model Kits (AGPL-3.0)
 
-Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits (71 live assets published across 9 global CAD and 3D-printing libraries: Printables, Thingiverse, Thangs, Sketchfab, Cults3D, GrabCAD, MyMiniFactory, CADblocksfree, and Pinshape), plus the all-in-one pack on GitHub Releases, SourceForge, and itch.io:
+Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and editable .truedraft.json architectural model kits (89 live assets published across 9 global CAD and 3D-printing libraries: Printables, Thingiverse, Thangs, Sketchfab, Cults3D, GrabCAD, MyMiniFactory, CADblocksfree, and Pinshape), plus the all-in-one pack on GitHub Releases, SourceForge, and itch.io:
 
 - **2-Story Suburban Home (1,840 sq ft, Split-by-Floor 1:100 & 1:150):** Printables #1938932, Thingiverse #7444796, Thangs #1672302, MyMiniFactory #887919, Pinshape #133298, CADblocksfree #112789
 - **60x40 Post-Frame Barndominium with High-Bay Shop (2,400 sq ft, 1:100 & 1:150):** Printables #1939927, Thingiverse #7445443, Thangs #1672544, MyMiniFactory #887580, Pinshape #133299, CADblocksfree #112787
@@ -91,11 +91,11 @@ Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.15
+- **Release:** v1.4.16
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
 - **CAD & 3D-Printing Libraries:** https://www.printables.com/@TrueDraftCAD_4418193 | https://www.thingiverse.com/truedraftcad/designs | https://thangs.com/designer/truedraftcad | https://sketchfab.com/truedraftcad | https://cults3d.com/en/users/TrueDraftCAD | https://grabcad.com/truedraft.cad-1 | https://www.myminifactory.com/users/TrueDraftCAD | https://www.cadblocksfree.com/en/marketplace/seller/profile/shop/truedraftcad | https://pinshape.com/users/9135924-truedraftcad | https://www.bibliocad.com/profile/truedraftcad/ | https://makerworld.com/en/@TrueDraftCAD
 - **Maker & Engineering Hubs:** https://www.instructables.com/Turn-Any-2D-Floor-Plan-Into-a-3D-Printable-House-S/ | https://www.hackster.io/truedraftcad/turn-any-2d-floor-plan-into-a-3d-printable-scale-model-kit-d87d9d | https://hackaday.io/truedraftcad
-- **Software Directories & Profiles:** https://www.trustpilot.com/review/truedraftcad.com | https://stackshare.io/truedraft-cad | https://crozdesk.com/software/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.producthunt.com/products/truedraft-cad | https://www.youtube.com/@truedraftcad
+- **Software Directories & Profiles:** https://sourceforge.net/software/product/TrueDraft-CAD/ | https://slashdot.org/software/p/TrueDraft-CAD/ | https://topbusinesssoftware.com/products/TrueDraft-CAD/reviews/ | https://www.trustpilot.com/review/truedraftcad.com | https://stackshare.io/truedraft-cad | https://crozdesk.com/software/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.producthunt.com/products/truedraft-cad | https://www.youtube.com/@truedraftcad
 - **Engineering Articles:** https://medium.com/@truedraftcad | https://dev.to/truedraftcad | https://truedraftcad.hashnode.dev
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.

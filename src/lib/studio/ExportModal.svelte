@@ -24,6 +24,7 @@
 		trackBeginCheckout,
 		trackEvent
 	} from '#lib/analytics.js';
+	import { applyPromoCents, formatUsdCents, readStoredPromoOffer } from '#lib/promo.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -35,6 +36,7 @@
 	}
 
 	let { store, open, onClose, onExport2dPng, onExport3dPng }: Props = $props();
+	let modalPromo = $derived.by(() => (open ? readStoredPromoOffer() : null));
 
 	const SHEET_OPTIONS: Array<{ value: SheetSize; label: string }> = [
 		{ value: 'letter', label: 'Letter 8.5×11' },
@@ -356,7 +358,9 @@
 
 		try {
 			const attr = captureAttribution();
-			trackBeginCheckout(tier, priceUsd);
+			const activePromo = readStoredPromoOffer();
+			const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
+			trackBeginCheckout(tier, finalCents / 100);
 
 			const res = await fetch('/api/checkout', {
 				method: 'POST',
@@ -366,6 +370,7 @@
 					tier,
 					projectId: store.plan.id,
 					email: store.user?.email ?? undefined,
+					promoCode: activePromo?.code,
 					utm: {
 						source: attr.utm_source,
 						medium: attr.utm_medium,
@@ -696,8 +701,15 @@
 									<div class="error-box">{checkoutError}</div>
 								{/if}
 
+								{#if modalPromo}
+									<div class="reassurance-strip" style="margin-bottom: 10px; border-color: var(--td-success);">
+										<strong>{modalPromo.headline} ({modalPromo.code})</strong> · Applied automatically at Stripe Checkout.
+									</div>
+								{/if}
+
 								<div class="tier-grid">
 									{#each PRICING_TIERS as t}
+										{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(t.priceUsd * 100), modalPromo))}
 										<div
 											class="tier-card"
 											class:featured={t.tier === 'pro'}
@@ -711,8 +723,10 @@
 										</div>
 
 										<div class="tier-price">
-											<span class="price-num mono">${t.priceUsd}</span>
-											{#if t.compareAtUsd}
+											<span class="price-num mono">{finalLabel}</span>
+											{#if modalPromo}
+												<span class="price-compare mono">${t.priceUsd}</span>
+											{:else if t.compareAtUsd}
 												<span class="price-compare mono">${t.compareAtUsd}</span>
 											{/if}
 											<span class="price-once">one-time</span>
@@ -740,7 +754,7 @@
 													{#if checkoutLoadingTier === t.tier}
 														Redirecting to Checkout…
 													{:else}
-														{t.tier === 'single' ? `Unlock All Formats ($${t.priceUsd})` : t.tier === 'pro' ? `Unlock Pro Lifetime ($${t.priceUsd})` : `Unlock Studio ($${t.priceUsd})`}
+														{t.tier === 'single' ? `Unlock All Formats (${finalLabel})` : t.tier === 'pro' ? `Unlock Pro Lifetime (${finalLabel})` : `Unlock Studio (${finalLabel})`}
 													{/if}
 											</button>
 										</div>

@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { applyPromoCents, formatUsdCents, resolvePromoCode } from './promo.js';
+
+describe('partner promo codes', () => {
+	it('resolves valid codes case-insensitively before expiration', () => {
+		const offer = resolvePromoCode(' fushly30 ', new Date('2026-12-05T12:00:00Z'));
+		expect(offer).not.toBeNull();
+		expect(offer?.code).toBe('FUSHLY30');
+		expect(offer?.partner).toBe('Fushly');
+		expect(offer?.percentOff).toBe(30);
+	});
+
+	it('rejects unknown or expired codes', () => {
+		expect(resolvePromoCode('NOTREAL', new Date('2026-12-05T12:00:00Z'))).toBeNull();
+		expect(resolvePromoCode('', new Date('2026-12-05T12:00:00Z'))).toBeNull();
+		expect(resolvePromoCode(null)).toBeNull();
+		expect(resolvePromoCode('FUSHLY30', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+	});
+
+	it('computes exact discounted cents for all one-time tiers', () => {
+		const offer = resolvePromoCode('FUSHLY30', new Date('2026-12-05T12:00:00Z'));
+		expect(applyPromoCents(900, offer)).toBe(630);
+		expect(applyPromoCents(2900, offer)).toBe(2030);
+		expect(applyPromoCents(7900, offer)).toBe(5530);
+		expect(applyPromoCents(2900, null)).toBe(2900);
+	});
+
+	it('formats whole dollar and fractional cent USD amounts cleanly', () => {
+		expect(formatUsdCents(900)).toBe('$9');
+		expect(formatUsdCents(2900)).toBe('$29');
+		expect(formatUsdCents(630)).toBe('$6.30');
+		expect(formatUsdCents(2030)).toBe('$20.30');
+		expect(formatUsdCents(5530)).toBe('$55.30');
+	});
+});

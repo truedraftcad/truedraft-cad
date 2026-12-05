@@ -4,6 +4,7 @@
 	import type { Opening, RoomOverride, Wall } from '#lib/cad/types.js';
 	import { feetToMeters, metersToFeet, parseLength } from '#lib/cad/units.js';
 	import { captureAttribution, getSessionId, trackBeginCheckout, trackEvent } from '#lib/analytics.js';
+	import { applyPromoCents, readStoredPromoOffer } from '#lib/promo.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -446,11 +447,13 @@
 				store.persistNow();
 				try {
 					const utm = captureAttribution();
-					trackBeginCheckout(tier, priceUsd);
+					const activePromo = readStoredPromoOffer();
+					const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
+					trackBeginCheckout(tier, finalCents / 100);
 					trackEvent('checkout_start', {
 						tier,
-						valueCents: priceUsd * 100,
-						meta: { source: 'trace_modal', planId: store.plan.id }
+						valueCents: finalCents,
+						meta: { source: 'trace_modal', planId: store.plan.id, promoCode: activePromo?.code ?? null }
 					});
 					const res = await fetch('/api/checkout', {
 						method: 'POST',
@@ -459,6 +462,7 @@
 						body: JSON.stringify({
 							tier,
 							projectId: store.plan.id,
+							promoCode: activePromo?.code,
 							utm: {
 								source: utm.utm_source,
 								medium: utm.utm_medium,

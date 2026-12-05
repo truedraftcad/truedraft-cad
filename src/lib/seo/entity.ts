@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.15';
+export const TRUEDRAFT_VERSION = '1.4.16';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -7,7 +7,6 @@ export const TRUEDRAFT_VERSION = '1.4.15';
 export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://github.com/truedraftcad/truedraft-cad',
 	'https://www.youtube.com/@truedraftcad',
-	'https://www.pinterest.com/truedraftcad/',
 	'https://www.instructables.com/member/TrueDraftCAD/',
 	'https://hackaday.io/truedraftcad',
 	'https://www.hackster.io/truedraftcad',
@@ -26,6 +25,9 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://dev.to/truedraftcad',
 	'https://truedraftcad.hashnode.dev',
 	'https://sourceforge.net/projects/truedraft-cad/',
+	'https://sourceforge.net/software/product/TrueDraft-CAD/',
+	'https://slashdot.org/software/p/TrueDraft-CAD/',
+	'https://topbusinesssoftware.com/products/TrueDraft-CAD/reviews/',
 	'https://truedraftcad.itch.io/truedraft-cad',
 	'https://openhub.net/p/truedraft-cad',
 	'https://www.saashub.com/truedraft-cad-alternatives',

@@ -1,22 +1,64 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import { PRICING_TIERS } from '#lib/cad/types.js';
 	import { captureAttribution, getSessionId, trackBeginCheckout } from '#lib/analytics.js';
+	import {
+		applyPromoCents,
+		capturePromoFromUrl,
+		clearStoredPromoCode,
+		formatUsdCents,
+		savePromoCode,
+		type PromoOffer
+	} from '#lib/promo.js';
 
 	let checkoutBusyTier = $state<string | null>(null);
 	let checkoutError = $state('');
+	let activePromo = $state<PromoOffer | null>(null);
+	let showPromoInput = $state(false);
+	let promoInput = $state('');
+	let promoError = $state('');
+
+	onMount(() => {
+		activePromo = capturePromoFromUrl();
+	});
+
+	function tierFinalCents(priceUsd: number): number {
+		return applyPromoCents(Math.round(priceUsd * 100), activePromo);
+	}
+
+	function applyPromoForm(e: SubmitEvent) {
+		e.preventDefault();
+		promoError = '';
+		const resolved = savePromoCode(promoInput);
+		if (!resolved) {
+			promoError = 'Invalid or expired partner code.';
+			return;
+		}
+		activePromo = resolved;
+		promoInput = '';
+		showPromoInput = false;
+	}
+
+	function removePromo() {
+		clearStoredPromoCode();
+		activePromo = null;
+		promoError = '';
+	}
 
 	async function buyDirect(tier: 'single' | 'pro' | 'studio', priceUsd: number) {
 		checkoutBusyTier = tier;
 		checkoutError = '';
+		const finalCents = tierFinalCents(priceUsd);
 		try {
-			trackBeginCheckout(tier, priceUsd);
+			trackBeginCheckout(tier, finalCents / 100);
 			const res = await fetch('/api/checkout', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
 					tier,
+					promoCode: activePromo?.code,
 					utm: { ...captureAttribution(), sessionId: getSessionId() }
 				})
 			});
@@ -285,6 +327,17 @@
 			<div class="checkout-err" role="alert">{checkoutError}</div>
 		{/if}
 
+		{#if activePromo}
+			<div class="promo-active-bar" role="status">
+				<div>
+					<strong>{activePromo.headline}</strong>
+					<span class="mono promo-code-pill">{activePromo.code}</span>
+					<span class="promo-applied-note">Applied automatically at checkout (and carried into Studio).</span>
+				</div>
+				<button type="button" class="promo-remove-btn" onclick={removePromo}>Remove</button>
+			</div>
+		{/if}
+
 		<!-- 4-TIER PRICING GRID -->
 		<section class="section">
 			<div class="pricing-grid">
@@ -330,7 +383,12 @@
 								{/if}
 							</div>
 							<div class="price-figure">
-								<span class="amount">${tier.priceUsd}</span>
+								{#if activePromo}
+									<span class="amount">{formatUsdCents(tierFinalCents(tier.priceUsd))}</span>
+									<span class="amount-regular mono">${tier.priceUsd}</span>
+								{:else}
+									<span class="amount">${tier.priceUsd}</span>
+								{/if}
 								<span class="cadence">one-time</span>
 							</div>
 							<p class="price-summary">{tier.summary}</p>
@@ -352,7 +410,7 @@
 							>
 								{checkoutBusyTier === tier.tier
 									? 'Opening Stripe Checkout...'
-									: `Buy ${tier.tier === 'single' ? 'Single Pack' : tier.tier === 'pro' ? 'Pro Lifetime' : 'Studio'} - $${tier.priceUsd}`}
+									: `Buy ${tier.tier === 'single' ? 'Single Pack' : tier.tier === 'pro' ? 'Pro Lifetime' : 'Studio'} - ${formatUsdCents(tierFinalCents(tier.priceUsd))}`}
 							</button>
 							<a href="/studio" class="try-link">Or try free in Studio first &rarr;</a>
 						</div>
@@ -367,7 +425,37 @@
 					<a href="/refunds" class="inline-link">/refunds</a>. Already purchased? Recover your key
 					at <a href="/account" class="inline-link">/account</a>.
 				</div>
-				<div class="mono guarantee-meta">Stripe Checkout · Instant Unlock · Zero Auto-Renewal</div>
+				<div class="guarantee-right">
+					<div class="mono guarantee-meta">Stripe Checkout · Instant Unlock · Zero Auto-Renewal</div>
+					{#if !activePromo}
+						{#if showPromoInput}
+							<form class="promo-inline-form" onsubmit={applyPromoForm}>
+								<input
+									type="text"
+									class="promo-input mono"
+									placeholder="Partner code"
+									bind:value={promoInput}
+									aria-label="Partner promo code"
+								/>
+								<button type="submit" class="btn btn-sm">Apply</button>
+							</form>
+							{#if promoError}
+								<div class="promo-err">{promoError}</div>
+							{/if}
+						{:else}
+							<button
+								type="button"
+								class="promo-toggle-btn"
+								onclick={() => {
+									showPromoInput = true;
+									promoError = '';
+								}}
+							>
+								Have a partner code?
+							</button>
+						{/if}
+					{/if}
+				</div>
 			</div>
 		</section>
 
@@ -695,6 +783,90 @@
 	.guarantee-meta {
 		font-size: 12px;
 		color: var(--td-ink-muted);
+	}
+
+	.guarantee-right {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 6px;
+	}
+
+	.amount-regular {
+		font-size: 17px;
+		color: var(--td-ink-muted);
+		text-decoration: line-through;
+	}
+
+	.promo-active-bar {
+		margin-bottom: 18px;
+		padding: 12px 16px;
+		background: var(--td-surface);
+		border: 1px solid var(--td-success);
+		border-left: 4px solid var(--td-success);
+		border-radius: var(--radius-md);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		font-size: 14px;
+	}
+
+	.promo-code-pill {
+		display: inline-block;
+		margin: 0 8px;
+		padding: 2px 7px;
+		font-size: 12px;
+		font-weight: 700;
+		background: var(--td-bg);
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		color: var(--td-ink);
+	}
+
+	.promo-applied-note {
+		color: var(--td-ink-secondary);
+		font-size: 13px;
+	}
+
+	.promo-remove-btn,
+	.promo-toggle-btn {
+		background: none;
+		border: none;
+		padding: 0;
+		font: inherit;
+		font-size: 12.5px;
+		color: var(--td-ink-muted);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.promo-remove-btn:hover,
+	.promo-toggle-btn:hover {
+		color: var(--td-ink);
+	}
+
+	.promo-inline-form {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.promo-input {
+		width: 136px;
+		padding: 5px 8px;
+		font-size: 12.5px;
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--td-bg);
+		color: var(--td-ink);
+		text-transform: uppercase;
+	}
+
+	.promo-err {
+		font-size: 12px;
+		color: var(--td-danger, #b42318);
 	}
 
 	.inline-link {

@@ -12,11 +12,13 @@ import { isPaidTier, TIER_CONFIG } from '#lib/server/licenses.js';
 import { db } from '#lib/server/platform.js';
 import { createCheckoutSession } from '#lib/server/stripe.js';
 import { normalizeUtmInput, type RawUtmInput } from '#lib/server/utm.js';
+import { applyPromoCents, resolvePromoCode } from '#lib/promo.js';
 
 interface CheckoutBody {
 	tier?: unknown;
 	projectId?: unknown;
 	email?: unknown;
+	promoCode?: unknown;
 	utm?: RawUtmInput | null;
 }
 
@@ -43,6 +45,8 @@ export const POST: RequestHandler = async ({ request, url }) => {
 
 	const tier = body.tier;
 	const cfg = TIER_CONFIG[tier];
+	const promo = resolvePromoCode(body.promoCode);
+	const amountCents = applyPromoCents(cfg.amountCents, promo);
 	const user = getSignedInUser(request);
 	// Only pre-bind checkout email when verified via platform auth (never trust arbitrary body.email)
 	const email = user?.email ?? null;
@@ -73,7 +77,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		.bind(
 			orderId,
 			tier,
-			cfg.amountCents,
+			amountCents,
 			email,
 			projectId,
 			utmSource,
@@ -91,6 +95,9 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		session = await createCheckoutSession({
 			orderId,
 			tier,
+			amountCents,
+			promoCode: promo?.code ?? null,
+			promoPercentOff: promo?.percentOff ?? null,
 			projectId,
 			email,
 			origin: url.origin
@@ -118,13 +125,13 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		.bind(
 			funnelSessionId ?? orderId,
 			tier,
-			cfg.amountCents,
+			amountCents,
 			utmSource,
 			utmCampaign,
 			utmTerm,
 			gclid,
 			landingPath ?? '/studio',
-			JSON.stringify({ orderId, projectId })
+			JSON.stringify({ orderId, projectId, promoCode: promo?.code ?? null })
 		)
 		.run();
 
