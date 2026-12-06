@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type ProductChoice = 'premier' | 'home-designer';
 	type BillingMode = 'annual' | 'monthly';
@@ -600,6 +601,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Browser Floor Plan CAD with Live 3D Cutaway, AutoCAD .DXF & Scaled PDF Sheets (35s)"
+				subheading="See TrueDraft CAD draft multi-story conceptual floor plans in the browser, inspect live 3D cutaways, and export scaled architectural PDF sheets, AIA-layered .DXF, and watertight .STL."
+			/>
 		</section>
 
 		<!-- FAQ -->

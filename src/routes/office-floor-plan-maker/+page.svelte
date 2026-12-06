@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
@@ -848,6 +849,15 @@
 				>
 				<a href="/#pricing" class="btn">Compare Licenses</a>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: Office Layout or PDF Sketch to Editable CAD Walls, 3D Cutaway & Layered .DXF (40s)"
+				subheading="See how a commercial suite sketch or PDF floor plan converts into dimensioned CAD walls, live 3D cutaway inspection, and AIA-layered AutoCAD R12 .DXF + scaled Blueprint PDF in the browser."
+			/>
 		</section>
 
 		<!-- FAQ -->

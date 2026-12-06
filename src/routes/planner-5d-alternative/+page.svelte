@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type BillingCycle = 'annual' | 'monthly';
 	type HorizonYears = 1 | 2 | 3;
@@ -545,6 +546,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: True-Scale 2D Drafting, Live 3D Walkthrough & Clean AutoCAD .DXF Without Monthly Fees (40s)"
+				subheading="See precision 2D floor plan drafting and live 3D cutaway walkthroughs in the browser, exporting scaled Blueprint PDFs and layered AutoCAD R12 .DXF with zero recurring subscription."
+			/>
 		</section>
 
 		<!-- FAQ ACCORDION -->

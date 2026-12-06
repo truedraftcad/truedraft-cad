@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type TinyMode = 'thow' | 'cabin';
 
@@ -480,6 +481,15 @@
 					</div>
 				</div>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="barndo-adu"
+				heading="Watch: Design Compact Tiny House & ADU Floor Plans in 2D/3D with .DXF & 3D-Print .STL (38s)"
+				subheading="See compact ADU and cabin footprints drafted with live dimensions in 2D and 3D cutaway, then exported to scaled Blueprint PDF, AutoCAD R12 .DXF, and watertight 3D-printable .STL."
+			/>
 		</section>
 
 		<section class="section">

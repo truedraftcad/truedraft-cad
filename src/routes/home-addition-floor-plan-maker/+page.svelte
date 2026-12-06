@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type AdditionTypeId = 'primary-suite' | 'family-bumpout' | 'kitchen-expansion' | 'second-story';
 
@@ -563,6 +564,15 @@
 					</div>
 				</div>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="barndo-adu"
+				heading="Watch: Plan Residential Additions & ADU Floor Plans in 2D and Live 3D Cutaway (38s)"
+				subheading="See how residential additions, shop-houses, and backyard ADU footprints are drafted in 2D, inspected in live 3D cutaway, and exported to true-scale Blueprint PDF, AutoCAD .DXF, and watertight .STL."
+			/>
 		</section>
 
 		<section class="section">

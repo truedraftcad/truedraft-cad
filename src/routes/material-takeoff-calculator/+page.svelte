@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type FlooringType = 'Hardwood' | 'Tile' | 'Carpet' | 'LVP / Concrete';
 	type CeilingHeightFt = 8 | 9 | 10;
@@ -657,6 +658,15 @@
 				Verify exact site measurements, cut layouts, ceiling texture, primer coats, and supplier
 				pack sizes before purchasing materials.
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Live 2D/3D Floor Plan Drafting with Automatic Room Schedules & Material Takeoffs (35s)"
+				subheading="See TrueDraft CAD compute live drywall, paint, baseboard, and flooring quantities directly from drawn walls, then export Sheet A2.0 schedules, scaled Blueprint PDF, AutoCAD .DXF, and .STL."
+			/>
 		</section>
 
 		<!-- CONVERSION CALLOUT TO CAD STUDIO -->

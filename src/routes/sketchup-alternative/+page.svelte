@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type SketchUpTier = 'go' | 'pro' | 'studio';
 	type HorizonYears = 1 | 2 | 3;
@@ -567,6 +568,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Parametric 2D Walls, Live 3D Cutaway & Watertight .STL + AutoCAD .DXF (35s)"
+				subheading="See how TrueDraft CAD replaces manual push-pull modeling for floor plans with parametric walls, instant 3D cutaways, watertight 3D-print .STL, and AIA-layered AutoCAD .DXF—zero subscription."
+			/>
 		</section>
 
 		<!-- FAQ ACCORDION -->

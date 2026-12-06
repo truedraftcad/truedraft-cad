@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type FloorplannerTier = 'plus' | 'pro';
 	type HorizonMonths = 12 | 24 | 36;
@@ -494,6 +495,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Edit 2D/3D Floor Plans in Your Browser & Export PDF, .DXF, .OBJ & .STL (35s)"
+				subheading="See TrueDraft CAD draft multi-story floor plans, inspect live 3D cutaways, and export clean Blueprint PDF, AIA-layered AutoCAD .DXF, 3D .OBJ, and watertight .STL with zero subscription."
+			/>
 		</section>
 
 		<!-- FAQ -->

@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type HorizonYears = 1 | 2 | 3;
 	type TrueDraftOption = 'pro' | 'studio';
@@ -532,6 +533,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: Convert Field Sketches or Floor Plan Scans to CAD Walls, 3D Cutaway & Layered .DXF (40s)"
+				subheading="See how a field sketch or scanned floor plan becomes editable dimensioned walls, a live 3D cutaway, and clean AIA-layered AutoCAD .DXF + Blueprint PDF without per-project subscription fees."
+			/>
 		</section>
 
 		<!-- FAQ ACCORDION -->

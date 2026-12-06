@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	interface FitItem {
 		id: string;
@@ -497,6 +498,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Modern Open-Source Browser 2D/3D Floor Plan CAD with AutoCAD .DXF & 3D-Print .STL (35s)"
+				subheading="See AGPL-3.0 browser-native 2D/3D floor plan drafting with zero Java install, live 3D cutaway inspection, AIA-layered AutoCAD R12 .DXF, and watertight FDM 3D-printable .STL export."
+			/>
 		</section>
 
 		<!-- FAQ -->

@@ -2,6 +2,7 @@
 	import { TRUEDRAFT_VERSION } from '#lib/seo/entity.js';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 
 	type BillingCycle = 'annual' | 'monthly';
 	type PlanTier = 'pro' | 'team';
@@ -578,6 +579,15 @@
 					</div>
 				{/each}
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="sketch-dxf-3d"
+				heading="Watch: Trace or Draft Floor Plans in 2D/3D & Export True-Scale Blueprints + .DXF (40s)"
+				subheading="See how TrueDraft CAD traces floor plans into editable walls, renders live 3D cutaways, and exports scaled Blueprint PDFs and AIA-layered AutoCAD .DXF with one-time pricing instead of credits."
+			/>
 		</section>
 
 		<!-- FAQ -->

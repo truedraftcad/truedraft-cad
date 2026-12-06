@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
+	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
 	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
@@ -954,6 +955,15 @@
 				>
 				<a href="/#pricing" class="btn">Compare Licenses</a>
 			</div>
+		</section>
+
+		<!-- DEMO VIDEO -->
+		<section class="section">
+			<DemoVideoEmbed
+				variant="stl-dxf"
+				heading="Watch: Draft Dimensioned Remodel Layouts in 2D/3D with Automatic Takeoffs & Blueprint PDF (35s)"
+				subheading="See how TrueDraft CAD lays out walls, fixtures, and clearances in 2D and live 3D cutaway while calculating material takeoffs and exporting clean scaled Blueprint PDF, AutoCAD .DXF, and .STL."
+			/>
 		</section>
 
 		<!-- FAQ -->
