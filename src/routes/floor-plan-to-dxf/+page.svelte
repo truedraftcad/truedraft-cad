@@ -150,7 +150,7 @@
 </script>
 
 <svelte:head>
-	<title>Floor Plan CAD Software with AutoCAD .DXF Export &amp; Import | TrueDraft CAD</title>
+	<title>Floor Plan to DXF Converter &amp; CAD Editor (AutoCAD R12) | TrueDraft CAD</title>
 	<meta
 		name="description"
 		content="Browser floor plan CAD software with native AutoCAD DXF R12 export, DXF floor plan import, AIA CAD layers, and one-time pricing without a subscription."
