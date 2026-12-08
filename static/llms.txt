@@ -62,7 +62,7 @@
 - [Account & License Recovery](https://www.truedraftcad.com/account): Email sign-in, saved cloud projects, and license key lookup.
 - [Legal, Terms & Privacy](https://www.truedraftcad.com/legal): Terms of service, privacy policy, and conceptual drafting disclaimer.
 
-## Video Demos & Shorts (11 Public Videos on @truedraftcad)
+## Video Demos & Shorts (12 Public Videos on @truedraftcad)
 
 - [Convert Sketch or PDF Floor Plan to AutoCAD .DXF & Live 3D in 40 Seconds (YouTube)](https://youtu.be/N8re7-DuOVw): Walkthrough showing a floor plan image traced into dimension-locked CAD walls, inspected in 3D cutaway, and exported to AIA-layered AutoCAD R12 .DXF and scaled vector Blueprint PDF.
 - [Floor Plan to 3D-Print .STL & AutoCAD .DXF in 35 Seconds (YouTube)](https://youtu.be/OVR4Bs4YrZY): Walkthrough showing TrueDraft CAD exporting a multi-story floor plan to watertight FDM .STL plates and AIA-layered AutoCAD R12 .DXF.
@@ -75,6 +75,7 @@
 - [Free Online AutoCAD .DXF Floor Plan Editor in the Browser (YouTube Short)](https://youtube.com/shorts/wse31LFrIbM): Vertical demo importing an ASCII AutoCAD .DXF floor plan locally in the browser, filtering AIA layers, editing walls in 2D/3D, and exporting clean .DXF, Blueprint PDF, and .STL.
 - [Kitchen Remodel Floor Plan + Automatic Material Takeoff in Browser CAD (YouTube Short)](https://youtube.com/shorts/MUguNKL-aJw): Vertical demo drafting a dimensioned kitchen remodel in 2D and live 3D cutaway with automatic drywall, paint, baseboard, and flooring material takeoffs.
 - [2-Story House Floor Plan to 3D-Print .STL & Blueprint PDF in Your Browser (YouTube Short)](https://youtube.com/shorts/ybV-TaH7SoA): Vertical demo stacking multi-story floor plans with Ghost Below wall and stair alignment, live 3D cutaway, room schedules, material takeoffs, multi-sheet Blueprint PDF, AutoCAD .DXF, and Split-by-Floor 3D-print .STL plates.
+- [Garage Conversion ADU Floor Plan + Material Takeoff in Live 3D (YouTube Short)](https://youtube.com/shorts/UJWuTk0kii8): 24-second vertical demo converting a 22x20 2-car garage into a 440 sq ft ADU studio with 2D drafting, live 3D cutaway, automatic drywall/paint/flooring material takeoffs, and Blueprint PDF, AutoCAD .DXF, and 3D-print .STL export.
 
 ## Open-Source 3D-Printable Architectural Scale Model Kits (AGPL-3.0)
 
@@ -94,12 +95,12 @@ Free downloadable watertight binary .STL, AIA-layered AutoCAD .DXF, 3D .OBJ, and
 
 ## Open Source & Technical Stack
 
-- **Release:** v1.4.19
+- **Release:** v1.4.20
 - **Repository:** https://github.com/truedraftcad/truedraft-cad
 - **CAD & 3D-Printing Libraries:** https://www.printables.com/@TrueDraftCAD_4418193 | https://www.thingiverse.com/truedraftcad/designs | https://thangs.com/designer/truedraftcad | https://sketchfab.com/truedraftcad | https://cults3d.com/en/users/TrueDraftCAD | https://grabcad.com/truedraft.cad-1 | https://www.myminifactory.com/users/TrueDraftCAD | https://www.cadblocksfree.com/en/marketplace/seller/profile/shop/truedraftcad | https://pinshape.com/users/9135924-truedraftcad | https://www.bibliocad.com/profile/truedraftcad/ | https://makerworld.com/en/@TrueDraftCAD
 - **Maker & Engineering Hubs:** https://www.instructables.com/Turn-Any-2D-Floor-Plan-Into-a-3D-Printable-House-S/ | https://www.hackster.io/truedraftcad/turn-any-2d-floor-plan-into-a-3d-printable-scale-model-kit-d87d9d | https://hackaday.io/truedraftcad
-- **Software Directories & Profiles (39 verified official profiles):** https://sourceforge.net/software/product/TrueDraft-CAD/ | https://slashdot.org/software/p/TrueDraft-CAD/ | https://topbusinesssoftware.com/products/TrueDraft-CAD/reviews/ | https://www.trustpilot.com/review/truedraftcad.com | https://www.goodfirms.co/software/truedraft-cad | https://webcatalog.io/en/apps/truedraft-cad | https://ossdrop.com/tool/truedraft-cad | https://itstillworks.app/apps/truedraft-cad | https://stackshare.io/truedraft-cad | https://crozdesk.com/software/truedraft-cad | https://www.f6s.com/truedraft-cad | https://www.libhunt.com/r/truedraft-cad | https://devhunt.org/tool/truedraft-cad | https://saasearch.io/product/truedraftcad | https://azn8.com/listing/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.producthunt.com/products/truedraft-cad | https://www.youtube.com/@truedraftcad
-- **Engineering Articles & Guides (34 published across Dev.to (12), Hashnode (12), Medium (9), and OSSDrop Blog (1)):** https://dev.to/truedraftcad | https://truedraftcad.hashnode.dev | https://medium.com/@truedraftcad | https://ossdrop.com/blog/draw-floor-plan-in-browser-truedraft-cad
+- **Software Directories & Profiles (43 verified official profiles):** https://sourceforge.net/software/product/TrueDraft-CAD/ | https://slashdot.org/software/p/TrueDraft-CAD/ | https://topbusinesssoftware.com/products/TrueDraft-CAD/reviews/ | https://www.trustpilot.com/review/truedraftcad.com | https://www.goodfirms.co/software/truedraft-cad | https://webcatalog.io/en/apps/truedraft-cad | https://ossdrop.com/tool/truedraft-cad | https://www.indieclash.com/products/truedraftcad | https://toolfound.com/tool/truedraft-cad | https://toolvind.com/products/truedraft-cad | https://www.truetier.app/p/truedraft-cad | https://itstillworks.app/apps/truedraft-cad | https://stackshare.io/truedraft-cad | https://crozdesk.com/software/truedraft-cad | https://www.f6s.com/truedraft-cad | https://www.libhunt.com/r/truedraft-cad | https://devhunt.org/tool/truedraft-cad | https://saasearch.io/product/truedraftcad | https://azn8.com/listing/truedraft-cad | https://www.saashub.com/truedraft-cad-alternatives | https://openhub.net/p/truedraft-cad | https://sourceforge.net/projects/truedraft-cad/ | https://truedraftcad.itch.io/truedraft-cad | https://www.producthunt.com/products/truedraft-cad | https://www.youtube.com/@truedraftcad
+- **Engineering Articles & Guides (36 published across Dev.to (13), Hashnode (13), Medium (9), and OSSDrop Blog (1)):** https://dev.to/truedraftcad | https://truedraftcad.hashnode.dev | https://medium.com/@truedraftcad | https://ossdrop.com/blog/draw-floor-plan-in-browser-truedraft-cad
 - **License:** GNU Affero General Public License v3.0 (AGPL-3.0)
 - **Stack:** SvelteKit 5, TypeScript, Three.js, pure-TypeScript 2D planar CAD geometry engine, jsPDF vector blueprint exporter, watertight binary .STL 3D-print exporter, and AutoCAD R12 .DXF importer/exporter.
 

@@ -564,15 +564,14 @@
 			} finally {
 				savingCloud = false;
 			}
-				} else {
-					store.persistNow();
-					store.showToast(
-						'Saved in browser · Unlock Clean Blueprint, AutoCAD .DXF & 3D .OBJ ($9) below.',
-						'success',
-						4500
-					);
-					exportModalOpen = true;
-				}
+					} else {
+						store.persistNow();
+						store.showToast(
+							'Saved locally in this browser (auto-saved on every edit). Click Export PDF / DXF / 3D when ready to download.',
+							'success',
+							4200
+						);
+					}
 		}
 
 	function handleGlobalKeyDown(e: KeyboardEvent): void {
@@ -1003,8 +1002,8 @@
 					class="tb-btn tb-primary"
 					onclick={() => (exportModalOpen = true)}
 				>
-					<span class="hide-xs">{store.license.licensed ? 'Download Files' : 'Download Blueprint'}</span>
-					<span class="show-xs">Download</span>
+						<span class="hide-xs">{store.license.licensed ? 'Download Files' : 'Export PDF / DXF / 3D'}</span>
+						<span class="show-xs">Export</span>
 				</button>
 
 			<button
@@ -1459,30 +1458,30 @@
 						<button
 							type="button"
 							class="btn btn-sm"
-							onclick={() => {
-								store.viewMode = '3d';
-								trackEvent('view_3d_toggle', { meta: { mode: '3d', source: 'trace_bar' } });
-							}}
-						>
-							View 3D
-						</button>
-						<button
-							type="button"
-							class="btn btn-sm"
-							onclick={() => {
-								store.viewMode = 'blueprint';
-								trackEvent('view_blueprint_toggle', { meta: { source: 'trace_bar' } });
-							}}
-						>
-							Preview Blueprint
-						</button>
-						<button
-							type="button"
-							class="btn btn-primary btn-sm"
-							onclick={() => (exportModalOpen = true)}
-						>
-							{store.license.licensed ? 'Download PDF / DXF' : 'Export PDF & DXF ($9)'}
-						</button>
+								onclick={() => {
+									store.viewMode = '3d';
+									trackEvent('view_3d_toggle', { meta: { mode: '3d', source: 'trace_bar' } });
+								}}
+							>
+								{store.viewMode === 'split' ? 'Full 3D' : 'View 3D'}
+							</button>
+							<button
+								type="button"
+								class="btn btn-sm"
+								onclick={() => {
+									store.viewMode = 'blueprint';
+									trackEvent('view_blueprint_toggle', { meta: { source: 'trace_bar' } });
+								}}
+							>
+								Preview Blueprint
+							</button>
+							<button
+								type="button"
+								class="btn btn-primary btn-sm"
+								onclick={() => (exportModalOpen = true)}
+							>
+								{store.license.licensed ? 'Download PDF / DXF / STL' : 'Export PDF / DXF / STL'}
+							</button>
 						<button
 							type="button"
 							class="trace-ready-close"
@@ -1576,7 +1575,7 @@
 								class="status-export-btn hide-sm"
 								onclick={() => (exportModalOpen = true)}
 							>
-								Export Clean Blueprint ($9) →
+									Export PDF / DXF / STL →
 							</button>
 						{/if}
 						<div class="status-zoom">
@@ -2063,7 +2062,7 @@
 										class="btn btn-primary btn-sm full-w qs-download-btn"
 										onclick={() => (exportModalOpen = true)}
 									>
-										{store.license.licensed ? 'Download Blueprint & CAD Files' : 'Download Clean Blueprint (from $9)'}
+										{store.license.licensed ? 'Download Blueprint & CAD Files' : 'Export Clean PDF / DXF / STL (from $9)'}
 									</button>
 								</div>
 
@@ -2401,7 +2400,7 @@
 								class="btn btn-primary btn-sm full-w"
 								onclick={() => (exportModalOpen = true)}
 							>
-								{store.license.licensed ? 'Download Blueprint & Takeoff' : 'Download Clean Blueprint (from $9)'}
+								{store.license.licensed ? 'Download Blueprint & Takeoff' : 'Export Clean PDF / DXF / STL (from $9)'}
 							</button>
 					</div>
 
@@ -2526,10 +2525,14 @@
 	{store}
 	open={traceModalOpen}
 	onClose={() => (traceModalOpen = false)}
-	onOpenExportModal={() => (exportModalOpen = true)}
 	onTraced={async (info) => {
-		store.viewMode = '2d';
-		if (info) tracedReadyBanner = info;
+		const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+		if (info) {
+			if (store.tool === 'calibrate') store.setTool('select');
+			pendingCalibrate = null;
+			tracedReadyBanner = info;
+		}
+		store.viewMode = info && isDesktop ? 'split' : '2d';
 		await tick();
 		canvas2dRef?.fitToPlan();
 	}}

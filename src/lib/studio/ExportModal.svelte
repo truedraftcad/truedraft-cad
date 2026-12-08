@@ -127,7 +127,16 @@
 
 	function focusTier(tier: 'single' | 'pro' | 'studio'): void {
 		highlightedTier = tier;
-		unlockSectionEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		unlockSectionEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		const singleLabel = formatUsdCents(applyPromoCents(900, modalPromo));
+		const proLabel = formatUsdCents(applyPromoCents(2900, modalPromo));
+		store.showToast(
+			store.license.licensed
+				? `Upgrade to Pro Lifetime (${proLabel}) below to unlock unlimited projects & multi-floor exports.`
+				: `Choose Single Project (${singleLabel}) or Pro Lifetime (${proLabel}) above to unlock instant downloads — or download the Free Proof PDF.`,
+			'info',
+			4200
+		);
 		setTimeout(() => {
 			if (highlightedTier === tier) highlightedTier = null;
 		}, 2400);
@@ -608,11 +617,11 @@
 					class:btn-primary={!stlActiveLocked}
 					onclick={handleExportStl}
 				>
-					{#if useAllLevels}
-						Download Stacked {store.levels.length}-Floor .STL (1:{stlScale})
-					{:else}
-						Download 3D Print .STL (1:{stlScale})
-					{/if}
+						{#if useAllLevels}
+							{stlActiveLocked ? `Unlock & Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})` : `Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})`}
+						{:else}
+							{stlActiveLocked ? `Unlock & Download 3D Print .STL (1:${stlScale})` : `Download 3D Print .STL (1:${stlScale})`}
+						{/if}
 				</button>
 
 				{#if store.isMultiLevel}
@@ -792,7 +801,7 @@
 											<span>4K 2D &amp; 3D PNG</span>
 											<span>Vector SVG</span>
 											<span>Takeoff CSV</span>
-											<span>5 AI Traces</span>
+												<span>5–500 AI Traces</span>
 										</div>
 								</div>
 								<div class="sheet-controls compact-controls">
@@ -1034,63 +1043,72 @@
 									</div>
 								</div>
 
-								{#if checkoutError}
-									<div class="error-box">{checkoutError}</div>
-								{/if}
+									{#if checkoutError}
+										<div class="error-box">{checkoutError}</div>
+									{/if}
 
-								<div class="tier-grid">
-									{#each PRICING_TIERS as t}
-										{@const isCurrent = store.license.licensed && store.license.tier === t.tier}
-										<div
-											class="tier-card"
-											class:featured={t.tier === 'pro'}
-											class:highlighted={highlightedTier === t.tier}
-										>
-											<div class="tier-top">
-												<div class="tier-name">{t.name}</div>
-												{#if t.badge}
-													<span class="tier-badge">{t.badge}</span>
-												{/if}
-											</div>
-
-											<div class="tier-price">
-												<span class="price-num mono">${t.priceUsd}</span>
-												{#if t.compareAtUsd}
-													<span class="price-compare mono">${t.compareAtUsd}</span>
-												{/if}
-												<span class="price-once">one-time</span>
-											</div>
-
-												<ul class="tier-features">
-													{#each t.features as feat}
-													<li>
-														<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
-															<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
-														</svg>
-														<span>{feat}</span>
-													</li>
-												{/each}
-											</ul>
-
-											<button
-												type="button"
-												class="btn tier-cta"
-												class:btn-primary={t.tier === 'pro'}
-												class:btn-dark={t.tier === 'studio'}
-												disabled={isCurrent || checkoutLoadingTier !== null}
-												onclick={() => startCheckout(t.tier, t.priceUsd)}
-											>
-												{#if isCurrent}
-													Current License
-												{:else if checkoutLoadingTier === t.tier}
-													Redirecting to Checkout…
-												{:else}
-														Unlock {t.tier === 'single' ? `Single ($${t.priceUsd})` : t.tier === 'pro' ? `Pro Lifetime ($${t.priceUsd})` : `Studio ($${t.priceUsd})`}
-												{/if}
-											</button>
+									{#if modalPromo}
+										<div class="reassurance-strip" style="margin-bottom: 10px; border-color: var(--td-success);">
+											<strong>{modalPromo.headline} ({modalPromo.code})</strong> · Applied automatically at Stripe Checkout.
 										</div>
-									{/each}
-								</div>
+									{/if}
+
+									<div class="tier-grid">
+										{#each PRICING_TIERS as t}
+											{@const isCurrent = store.license.licensed && store.license.tier === t.tier}
+											{@const finalLabel = formatUsdCents(applyPromoCents(Math.round(t.priceUsd * 100), modalPromo))}
+											<div
+												class="tier-card"
+												class:featured={t.tier === 'pro'}
+												class:highlighted={highlightedTier === t.tier}
+											>
+												<div class="tier-top">
+													<div class="tier-name">{t.name}</div>
+													{#if t.badge}
+														<span class="tier-badge">{t.badge}</span>
+													{/if}
+												</div>
+
+												<div class="tier-price">
+													<span class="price-num mono">{finalLabel}</span>
+													{#if modalPromo}
+														<span class="price-compare mono">${t.priceUsd}</span>
+													{:else if t.compareAtUsd}
+														<span class="price-compare mono">${t.compareAtUsd}</span>
+													{/if}
+													<span class="price-once">one-time</span>
+												</div>
+
+													<ul class="tier-features">
+														{#each t.features as feat}
+														<li>
+															<svg width="12" height="12" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+																<path d="M2.5 6.8L5.2 9.4L10.5 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+															</svg>
+															<span>{feat}</span>
+														</li>
+													{/each}
+												</ul>
+
+												<button
+													type="button"
+													class="btn tier-cta"
+													class:btn-primary={t.tier === 'pro'}
+													class:btn-dark={t.tier === 'studio'}
+													disabled={isCurrent || checkoutLoadingTier !== null}
+													onclick={() => startCheckout(t.tier, t.priceUsd)}
+												>
+													{#if isCurrent}
+														Current License
+													{:else if checkoutLoadingTier === t.tier}
+														Redirecting to Checkout…
+													{:else}
+															Unlock {t.tier === 'single' ? `Single (${finalLabel})` : t.tier === 'pro' ? `Pro Lifetime (${finalLabel})` : `Studio (${finalLabel})`}
+													{/if}
+												</button>
+											</div>
+										{/each}
+									</div>
 
 								<div class="reassurance-strip">
 									One-time payment · Zero subscriptions · 14-day 100% money-back guarantee · Your floor plan stays saved when you return.
@@ -1548,26 +1566,26 @@
 		padding-top: 0;
 	}
 
-		.sheet-preview-banner {
-			display: flex;
-			align-items: center;
-			gap: 14px;
-			padding: 8px 11px;
-			background: var(--td-bg);
-			border: 1px solid #dadde2;
-			border-radius: var(--radius-sm);
-		}
+			.sheet-preview-banner {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 7px 10px;
+				background: var(--td-bg);
+				border: 1px solid #dadde2;
+				border-radius: var(--radius-sm);
+			}
 
-		.sheet-thumb-col {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			gap: 3px;
-			flex-shrink: 0;
-		}
+			.sheet-thumb-col {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 3px;
+				flex-shrink: 0;
+			}
 
-		.sheet-thumb-box {
-			width: 184px;
+			.sheet-thumb-box {
+				width: 148px;
 			aspect-ratio: 17 / 11;
 			background: #ffffff;
 			border: 1px solid #dadde2;

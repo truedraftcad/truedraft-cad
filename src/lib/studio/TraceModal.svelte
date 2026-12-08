@@ -4,18 +4,20 @@
 	import type { Opening, RoomOverride, Wall } from '#lib/cad/types.js';
 	import { feetToMeters, metersToFeet, parseLength } from '#lib/cad/units.js';
 	import { captureAttribution, getSessionId, trackBeginCheckout, trackEvent } from '#lib/analytics.js';
-	import { applyPromoCents, readStoredPromoOffer } from '#lib/promo.js';
-	import type { StudioStore } from './store.svelte.js';
+		import { applyPromoCents, formatUsdCents, readStoredPromoOffer } from '#lib/promo.js';
+		import type { StudioStore } from './store.svelte.js';
 
-	interface Props {
-		store: StudioStore;
-		open: boolean;
-		onClose: () => void;
-		onOpenExportModal: () => void;
-		onTraced?: (info?: { wallCount: number; openingCount: number }) => void;
-	}
+		interface Props {
+			store: StudioStore;
+			open: boolean;
+			onClose: () => void;
+			onTraced?: (info?: { wallCount: number; openingCount: number }) => void;
+		}
 
-	let { store, open, onClose, onOpenExportModal, onTraced }: Props = $props();
+		let { store, open, onClose, onTraced }: Props = $props();
+		let modalPromo = $derived.by(() => (open ? readStoredPromoOffer() : null));
+		let singlePriceLabel = $derived(formatUsdCents(applyPromoCents(900, modalPromo)));
+		let proPriceLabel = $derived(formatUsdCents(applyPromoCents(2900, modalPromo)));
 
 	let dragActive = $state(false);
 	let fileInputEl = $state<HTMLInputElement | null>(null);
@@ -312,11 +314,12 @@
 		if (file) void processImageFile(file);
 	}
 
-	async function handleAiTrace(): Promise<void> {
-		if (!imageDataUrl || tracing) return;
-		tracing = true;
-		errorMsg = null;
-		quotaExceeded = false;
+		async function handleAiTrace(): Promise<void> {
+			if (!imageDataUrl || tracing) return;
+			tracing = true;
+			errorMsg = null;
+			quotaExceeded = false;
+			trackEvent('ai_trace_start', { tier: store.license.tier, meta: { planId: store.plan.id } });
 
 		const widthM = parseWidthMeters();
 		const widthFeet = Number(metersToFeet(widthM).toFixed(2));
@@ -359,17 +362,25 @@
 						return;
 					}
 
-			if (!res.ok || !data.ok || !Array.isArray(data.walls)) {
-				errorMsg = data.error || 'Could not trace walls from this image. Try placing it as a scale underlay instead.';
-				return;
-			}
-
-				const walls = data.walls;
-				if (walls.length < 2) {
-					errorMsg =
-						'No clear floor plan walls were detected in that image. Try cropping closer or placing it as a scale underlay below.';
+				if (!res.ok || !data.ok || !Array.isArray(data.walls)) {
+					trackEvent('ai_trace_error', {
+						tier: store.license.tier,
+						meta: { status: res.status, reason: 'api_error' }
+					});
+					errorMsg = data.error || 'Could not trace walls from this image. Try placing it as a scale underlay instead.';
 					return;
 				}
+
+					const walls = data.walls;
+					if (walls.length < 2) {
+						trackEvent('ai_trace_error', {
+							tier: store.license.tier,
+							meta: { status: res.status, reason: 'no_walls' }
+						});
+						errorMsg =
+							'No clear floor plan walls were detected in that image. Try cropping closer or placing it as a scale underlay below.';
+						return;
+					}
 				const openings = Array.isArray(data.openings) ? data.openings : [];
 			const rooms = Array.isArray(data.rooms) ? data.rooms : [];
 
@@ -402,16 +413,20 @@
 				if (!store.license.licensed && (data.remainingTraces ?? 0) <= 0) writeFreeTraceUsed(true);
 				void store.refreshLicense();
 
-				store.showToast(
-					`Traced ${walls.length} walls and ${openings.length} openings. Inspect in 3D or click Download Blueprint when ready.`,
-					'success',
-					5200
-				);
-				onTraced?.({ wallCount: walls.length, openingCount: openings.length });
-				onClose();
-		} catch {
-			errorMsg = 'Network error while tracing image. Please try again.';
-		} finally {
+					store.showToast(
+						`Traced ${walls.length} walls and ${openings.length} openings into 2D & 3D. Click Export PDF / DXF / 3D when ready.`,
+						'success',
+						5200
+					);
+					onTraced?.({ wallCount: walls.length, openingCount: openings.length });
+					onClose();
+			} catch {
+				trackEvent('ai_trace_error', {
+					tier: store.license.tier,
+					meta: { reason: 'network' }
+				});
+				errorMsg = 'Network error while tracing image. Please try again.';
+			} finally {
 			tracing = false;
 		}
 	}
@@ -450,15 +465,10 @@
 				store.persistNow();
 				try {
 					const utm = captureAttribution();
-					const activePromo = readStoredPromoOffer();
-					const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
-					trackBeginCheckout(tier, finalCents / 100);
-					trackEvent('checkout_start', {
-						tier,
-						valueCents: finalCents,
-						meta: { source: 'trace_modal', planId: store.plan.id, promoCode: activePromo?.code ?? null }
-					});
-					const res = await fetch('/api/checkout', {
+						const activePromo = readStoredPromoOffer();
+						const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
+						trackBeginCheckout(tier, finalCents / 100);
+						const res = await fetch('/api/checkout', {
 						method: 'POST',
 						credentials: 'include',
 						headers: { 'content-type': 'application/json' },
@@ -552,7 +562,7 @@
 					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
 						<div class="free-used-banner">
 									<div class="free-used-copy">
-										<strong>Daily free AI traces used (2/2)</strong>: Unlock 25 AI traces + unlimited clean PDF, AutoCAD .DXF, 3D .OBJ &amp; 3D-Print .STL exports ($29 lifetime) or 5 traces ($9 once). Manual scale underlay remains free below.
+											<strong>Daily free AI traces used (2/2)</strong>: Unlock 25 AI traces + unlimited clean PDF, AutoCAD .DXF, 3D .OBJ &amp; 3D-Print .STL exports ({proPriceLabel} lifetime) or 5 traces ({singlePriceLabel} once). Manual scale underlay remains free below.
 									</div>
 							<div class="quota-checkout-row">
 								<button
@@ -561,15 +571,15 @@
 									disabled={checkoutBusyTier !== null}
 									onclick={() => startTraceCheckout('pro', 29)}
 								>
-									{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · 25 Traces ($29)'}
-								</button>
-								<button
-									type="button"
-									class="btn btn-sm"
-									disabled={checkoutBusyTier !== null}
-									onclick={() => startTraceCheckout('single', 9)}
-								>
-									{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Single Project · 5 Traces ($9)'}
+										{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · 25 Traces (${proPriceLabel})`}
+									</button>
+									<button
+										type="button"
+										class="btn btn-sm"
+										disabled={checkoutBusyTier !== null}
+										onclick={() => startTraceCheckout('single', 9)}
+									>
+										{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces (${singlePriceLabel})`}
 								</button>
 							</div>
 						</div>
@@ -652,52 +662,64 @@
 					</div>
 				{/if}
 
-				<div class="controls-row">
-					<label class="field">
-						<span>Approximate Plan Width</span>
-						<input
-							type="text"
-							class="mono"
-							bind:value={widthInput}
-							disabled={tracing}
-							placeholder={store.plan.units === 'metric' ? '11 m' : '36 ft'}
-						/>
-						<small class="field-hint">Used to scale walls accurately (you can recalibrate anytime).</small>
-					</label>
+					{#if imageDataUrl}
+					<div class="controls-row">
+						<label class="field">
+							<span>Approximate Plan Width</span>
+							<input
+								type="text"
+								class="mono"
+								bind:value={widthInput}
+								disabled={tracing}
+								placeholder={store.plan.units === 'metric' ? '11 m' : '36 ft'}
+							/>
+							<small class="field-hint">Used to scale walls accurately (you can recalibrate anytime).</small>
+						</label>
 
-					<div class="field">
-						<span>Target Plan</span>
-						<div class="seg-row">
-							<button
-								type="button"
-								class="seg-btn"
-								class:active={replaceExisting}
-								disabled={tracing}
-								onclick={() => (replaceExisting = true)}
-							>
-								Replace Plan
-							</button>
-							<button
-								type="button"
-								class="seg-btn"
-								class:active={!replaceExisting}
-								disabled={tracing}
-								onclick={() => (replaceExisting = false)}
-							>
-								Add To Plan
-							</button>
+						<div class="field">
+							<span>Target Plan</span>
+							<div class="seg-row">
+								<button
+									type="button"
+									class="seg-btn"
+									class:active={replaceExisting}
+									disabled={tracing}
+									onclick={() => (replaceExisting = true)}
+								>
+									Replace Plan
+								</button>
+								<button
+									type="button"
+									class="seg-btn"
+									class:active={!replaceExisting}
+									disabled={tracing}
+									onclick={() => (replaceExisting = false)}
+								>
+									Add To Plan
+								</button>
+							</div>
+								<small class="field-hint">
+									{#if remainingAiTraces !== null}
+										{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license
+									{:else if freeTraceUsed}
+										Daily free AI traces used (0/2 left today) · Manual scale underlay is free &amp; unlimited
+									{:else}
+										2 free AI traces/day included · Unlimited manual underlay
+									{/if}
+								</small>
 						</div>
-							<small class="field-hint">
-								{#if remainingAiTraces !== null}
-									{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license
-								{:else if freeTraceUsed}
-									Daily free AI traces used (0/2 left today) · Manual scale underlay is free &amp; unlimited
-								{:else}
-									2 free AI traces/day included · Unlimited manual underlay
-								{/if}
-							</small>
 					</div>
-				</div>
+					{:else}
+						<div class="empty-trace-note">
+							{#if remainingAiTraces !== null}
+								<strong>{remainingAiTraces} AI {remainingAiTraces === 1 ? 'trace' : 'traces'} left on your license</strong> · Auto-traces into editable 2D CAD walls &amp; live 3D cutaway.
+							{:else if freeTraceUsed}
+								Daily free AI traces used (0/2 left today) · Upload any plan to place as a free unlimited scale underlay.
+							{:else}
+								<strong>2 free AI traces/day included</strong> · Zero signup · Auto-traces hand sketches, listing photos &amp; PDF plans into editable 2D walls &amp; live 3D.
+							{/if}
+						</div>
+					{/if}
 
 					{#if errorMsg}
 						<div class="error-box" bind:this={errorBoxEl}>
@@ -710,15 +732,15 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('pro', 29)}
 										>
-											{checkoutBusyTier === 'pro' ? 'Redirecting…' : 'Pro Lifetime · Unlimited + 25 Traces ($29)'}
-										</button>
-										<button
-											type="button"
-											class="btn btn-sm"
-											disabled={checkoutBusyTier !== null}
-											onclick={() => startTraceCheckout('single', 9)}
-										>
-												{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Single Project · 5 Traces + PDF/DXF/STL ($9)'}
+												{checkoutBusyTier === 'pro' ? 'Redirecting…' : `Pro Lifetime · Unlimited + 25 Traces (${proPriceLabel})`}
+											</button>
+											<button
+												type="button"
+												class="btn btn-sm"
+												disabled={checkoutBusyTier !== null}
+												onclick={() => startTraceCheckout('single', 9)}
+											>
+													{checkoutBusyTier === 'single' ? 'Redirecting…' : `Single Project · 5 Traces + PDF/DXF/STL (${singlePriceLabel})`}
 										</button>
 								</div>
 								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>
@@ -726,35 +748,37 @@
 						</div>
 					{/if}
 
-					<div class="actions-stack">
-						{#if !quotaExceeded}
+						{#if imageDataUrl}
+						<div class="actions-stack">
+							{#if !quotaExceeded}
+								<button
+									type="button"
+									class="btn btn-primary action-btn"
+									disabled={!imageDataUrl || tracing || pdfRendering}
+									onclick={handleAiTrace}
+								>
+									<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+										<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
+										<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
+									</svg>
+									<span>{tracing ? 'Tracing Walls & Openings (~10–20s)…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
+								</button>
+							{/if}
+
 							<button
 								type="button"
-								class="btn btn-primary action-btn"
+								class="btn action-btn"
 								disabled={!imageDataUrl || tracing || pdfRendering}
-								onclick={handleAiTrace}
+								onclick={handlePlaceUnderlay}
 							>
-								<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-									<path d="M2.5 13.5V4.5L8 2L13.5 4.5V13.5H2.5Z" stroke="currentColor" stroke-width="1.4" />
-									<path d="M2.5 8.5H9.5V13.5" stroke="currentColor" stroke-width="1.4" />
-								</svg>
-								<span>{tracing ? 'Tracing Walls & Openings…' : 'AI Auto-Trace to Editable CAD Walls'}</span>
-							</button>
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+								<path d="M2 12L14 12M4 10V12M8 9V12M12 10V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
+								<rect x="3" y="3" width="10" height="5" stroke="currentColor" stroke-width="1.4" />
+							</svg>
+							<span>Place as Scale Underlay (Free, Unlimited)</span>
+						</button>
+						</div>
 						{/if}
-
-						<button
-							type="button"
-							class="btn action-btn"
-							disabled={!imageDataUrl || tracing || pdfRendering}
-							onclick={handlePlaceUnderlay}
-						>
-						<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-							<path d="M2 12L14 12M4 10V12M8 9V12M12 10V12" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
-							<rect x="3" y="3" width="10" height="5" stroke="currentColor" stroke-width="1.4" />
-						</svg>
-						<span>Place as Scale Underlay (Free, Unlimited)</span>
-					</button>
-				</div>
 			</div>
 		</div>
 	</div>
@@ -1020,7 +1044,21 @@
 		color: #ffffff;
 	}
 
-	.free-used-banner {
+		.empty-trace-note {
+			padding: 9px 12px;
+			font-size: 12px;
+			line-height: 1.45;
+			color: var(--td-ink-secondary);
+			background: var(--td-bg);
+			border: 1px solid var(--td-line);
+			border-radius: var(--radius-sm);
+		}
+
+		.empty-trace-note strong {
+			color: var(--td-ink);
+		}
+
+		.free-used-banner {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;

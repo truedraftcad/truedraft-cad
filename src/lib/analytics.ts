@@ -170,7 +170,6 @@ export function trackEvent(
 }
 
 export function trackBeginCheckout(tier: string, amountUsd: number): void {
-	trackEvent('checkout_start', { tier, valueCents: Math.round(amountUsd * 100) });
 	if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
 		window.gtag('event', 'begin_checkout', {
 			value: amountUsd,
