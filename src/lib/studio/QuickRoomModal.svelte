@@ -102,7 +102,9 @@
 			exterior
 		});
 
-		store.addWallsBatch(walls, [], [], replaceExisting);
+			store.addWallsBatch(walls, [], [], replaceExisting, {
+				fallbackName: 'Custom Room Layout'
+			});
 		store.showToast(
 			`Generated ${shape === 'rectangle' ? 'rectangular' : 'L-shaped'} room (${formatLength(w, store.plan.units)} × ${formatLength(d, store.plan.units)})`,
 			'success'

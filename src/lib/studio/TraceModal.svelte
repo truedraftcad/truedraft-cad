@@ -373,7 +373,10 @@
 				const openings = Array.isArray(data.openings) ? data.openings : [];
 			const rooms = Array.isArray(data.rooms) ? data.rooms : [];
 
-			store.addWallsBatch(walls, openings, rooms, replaceExisting);
+				store.addWallsBatch(walls, openings, rooms, replaceExisting, {
+					sourceName: pdfFileName || imageName,
+					fallbackName: 'Traced Floor Plan'
+				});
 
 				// Align uploaded image pixel-for-pixel behind traced walls (wall coords live in [0..imageWidthMeters])
 				const fullImgW =
@@ -548,9 +551,9 @@
 			<div class="modal-body">
 					{#if !store.license.licensed && freeTraceUsed && !quotaExceeded}
 						<div class="free-used-banner">
-								<div class="free-used-copy">
-									<strong>Daily free AI traces used (2/2)</strong>: Unlock 25 AI traces + unlimited clean PDF, AutoCAD .DXF &amp; 3D .OBJ exports ($29 lifetime) or 5 traces ($9 once). Manual scale underlay remains free below.
-								</div>
+									<div class="free-used-copy">
+										<strong>Daily free AI traces used (2/2)</strong>: Unlock 25 AI traces + unlimited clean PDF, AutoCAD .DXF, 3D .OBJ &amp; 3D-Print .STL exports ($29 lifetime) or 5 traces ($9 once). Manual scale underlay remains free below.
+									</div>
 							<div class="quota-checkout-row">
 								<button
 									type="button"
@@ -715,7 +718,7 @@
 											disabled={checkoutBusyTier !== null}
 											onclick={() => startTraceCheckout('single', 9)}
 										>
-											{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Single Project · 5 Traces + PDF/DXF ($9)'}
+												{checkoutBusyTier === 'single' ? 'Redirecting…' : 'Single Project · 5 Traces + PDF/DXF/STL ($9)'}
 										</button>
 								</div>
 								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>

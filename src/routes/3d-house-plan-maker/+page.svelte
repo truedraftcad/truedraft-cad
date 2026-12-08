@@ -176,7 +176,7 @@
 </script>
 
 <svelte:head>
-	<title>3D House Plan Maker: Design Your Own House Floor Plans Online | TrueDraft CAD</title>
+	<title>Free 3D House Plan &amp; Blueprint Maker Online (2D/3D CAD) | TrueDraft CAD</title>
 	<meta
 		name="description"
 		content="Design 1-story, 2-story, and walkout-basement 3D house plans in your browser with zero signup. Real-time 2D-to-3D cutaway, multi-story stacking, scaled PDF blueprints, and watertight .OBJ/.STL exports."

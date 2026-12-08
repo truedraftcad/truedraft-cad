@@ -19,6 +19,7 @@ import {
 		type Wall
 	} from '#lib/cad/types.js';
 	import { computePlan, isDoorKind, isWindowKind } from '#lib/cad/geometry.js';
+	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import {
 		addFloorLevel,
 		computeAllLevels,
@@ -358,29 +359,24 @@ export class StudioStore {
 		walls: Wall[],
 		openings: Opening[] = [],
 		rooms: RoomOverride[] = [],
-		replace = false
+		replace = false,
+		options: TracedBatchOptions = {}
 	): void {
 		this.pushHistory();
 		const nextWalls = walls.map((w) => ({ ...w, id: w.id || uid('w') }));
 		const nextOpenings = openings.map((o) => ({ ...o, id: o.id || uid('op') }));
+		const preservePlanId =
+			options.preservePlanId ??
+			(this.license.licensed &&
+				this.license.tier === 'single' &&
+				this.license.allowedProjectId === this.plan.id);
+		this.plan = applyTracedBatchToPlan(this.plan, nextWalls, nextOpenings, rooms, replace, {
+			...options,
+			preservePlanId,
+			newPlanId: options.newPlanId || uid('plan')
+		});
 		if (replace) {
-			this.plan = {
-				...this.plan,
-				walls: nextWalls,
-				openings: nextOpenings,
-				rooms: rooms.length > 0 ? [...rooms] : [],
-				fixtures: [],
-				dimensions: [],
-				annotations: []
-			};
 			this.selection = null;
-		} else {
-			this.plan = {
-				...this.plan,
-				walls: [...this.plan.walls, ...nextWalls],
-				openings: [...this.plan.openings, ...nextOpenings],
-				rooms: [...this.plan.rooms, ...rooms]
-			};
 		}
 		this.#persist();
 	}

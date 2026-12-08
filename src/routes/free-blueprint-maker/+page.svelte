@@ -214,10 +214,10 @@
 </script>
 
 <svelte:head>
-	<title>Free Online Blueprint Maker (Scaled 1/4"=1' PDF &amp; DXF) | TrueDraft CAD</title>
+	<title>Free Online 3D Blueprint Builder &amp; Maker (Scaled PDF, DXF &amp; STL) | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Create true-to-scale architectural blueprints online for free with no signup. Includes a Blueprint Sheet & Scale Calculator (Letter, 11x17, Arch D 24x36), vector PDF sheets A1.0 + A2.0, and AutoCAD .DXF export."
+		content="Free browser blueprint builder and 3D blueprint maker with zero signup. Draft 2D/3D floor plans, calculate architectural sheet scale (Letter, 11x17, Arch D 24x36), and export scaled PDF, AutoCAD .DXF &amp; 3D .STL."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/free-blueprint-maker" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
