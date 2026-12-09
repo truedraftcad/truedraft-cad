@@ -72,8 +72,8 @@
 				applicationCategory: 'DesignApplication',
 				operatingSystem: 'Web Browser',
 				url: 'https://www.truedraftcad.com/blueprint-to-3d',
-				description:
-					'Convert 2D floor plans and blueprints into real-time 3D walkthroughs and watertight Wavefront .OBJ models in your browser.',
+					description:
+						'Create a 3D floor plan from a PDF, 2D blueprint, or sketch free in your browser with real-time 3D walkthroughs, Wavefront .OBJ, and watertight 3D-print .STL export.',
 				license: 'https://www.gnu.org/licenses/agpl-3.0.en.html',
 				offers: {
 					'@type': 'AggregateOffer',
@@ -105,10 +105,10 @@
 </script>
 
 <svelte:head>
-	<title>2D Floor Plan &amp; Blueprint to 3D (.OBJ &amp; .STL) Converter | TrueDraft CAD</title>
+	<title>3D Floor Plan from PDF &amp; Blueprint Maker Free | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Convert 2D floor plans and blueprints into real-time 3D walkthroughs, Wavefront .OBJ meshes for Blender and SketchUp, and watertight .STL files for 3D printing in your browser with no subscription."
+		content="Create a 3D floor plan from PDF, blueprint, or 2D sketch free online. Live Three.js walkthrough, AutoCAD .DXF, Blender .OBJ, and 3D-print .STL with zero signup."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/blueprint-to-3d" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
@@ -119,22 +119,24 @@
 <main class="page">
 	<div class="td-container">
 		<section class="hero">
-			<h1>Convert 2D Floor Plans and Blueprints Into Live 3D Models (.OBJ)</h1>
-			<p class="lead">
-				Every wall, door, window, and fixture you draw or trace in TrueDraft CAD updates a real-time
-				3D cutaway and eye-level walkthrough simultaneously. Export watertight Wavefront
-				<span class="mono">.OBJ</span> geometry ready for Blender, SketchUp, Rhino, Unity, and
-				Unreal Engine.
-			</p>
-			<div class="actions">
-				<a href="/studio?view=split" class="btn btn-primary">Open Split 2D + 3D Studio</a>
-				<a href="/studio?view=3d" class="btn">Launch 3D Walkthrough</a>
-				<a href="/studio?modal=trace" class="btn">Trace 2D Blueprint to 3D</a>
-			</div>
-				<p class="hero-note">
-					Runs in WebGL directly in your browser. Draw, trace up to 2 blueprints per day, and walk through in 3D for
-					free before deciding whether to unlock clean exports.
+				<h1>Convert PDF Floor Plans &amp; 2D Blueprints Into Live 3D Models (.OBJ &amp; .STL)</h1>
+				<p class="lead">
+					Upload a PDF floor plan, hand sketch, or 2D blueprint — or draw directly in TrueDraft CAD —
+					to generate a real-time 3D cutaway and eye-level walkthrough simultaneously. Export
+					watertight Wavefront <span class="mono">.OBJ</span> meshes for Blender, SketchUp, and Rhino,
+					plus 3D-printable <span class="mono">.STL</span> scale models and layered AutoCAD
+					<span class="mono">.DXF</span>.
 				</p>
+				<div class="actions">
+					<a href="/studio?view=split" class="btn btn-primary">Open Split 2D + 3D Studio</a>
+					<a href="/studio?modal=trace" class="btn">Trace PDF / Blueprint to 3D</a>
+					<a href="/studio?view=3d" class="btn">Launch 3D Walkthrough</a>
+				</div>
+					<p class="hero-note">
+						Free 3D blueprint maker in WebGL with zero signup. Draw, trace up to 2 PDF or image floor
+						plans per day, and walk through in 3D for free before deciding whether to unlock clean
+						exports.
+					</p>
 			</section>
 
 			<section class="section">

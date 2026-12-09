@@ -484,10 +484,12 @@ export function extractJsonFromModelText(text: string): TracedPlanInput {
 }
 
 const TRACE_MODELS = [process.env.VISION_MODEL || 'vision-floorplan-default', process.env.VISION_FALLBACK_MODEL || 'vision-floorplan-fallback'] as const;
+const DEFAULT_TRACE_TIMEOUT_MS = 40_000;
 
 export interface TraceExecutionOptions {
 	fetcher?: typeof fetch;
 	beforeFallbackAttempt?: (model: string) => Promise<boolean>;
+	timeoutMs?: number;
 }
 
 export async function runAiFloorPlanTrace(
@@ -514,77 +516,91 @@ export async function runAiFloorPlanTrace(
 	const safeAspect =
 		isFiniteNum(aspectRatio) && aspectRatio > 0 ? clamp(aspectRatio, 0.3, 3.5) : 4 / 3;
 
-	for (let i = 0; i < TRACE_MODELS.length; i++) {
-		const model = TRACE_MODELS[i];
-		if (i > 0) {
-			const canFallback = options.beforeFallbackAttempt
-				? await options.beforeFallbackAttempt(model)
-				: false;
-			if (!canFallback) {
-				break;
-			}
-		}
+		const attemptTimeoutMs =
+			typeof options.timeoutMs === 'number' &&
+			Number.isFinite(options.timeoutMs) &&
+			options.timeoutMs > 0
+				? options.timeoutMs
+				: DEFAULT_TRACE_TIMEOUT_MS;
 
-		attemptsMade++;
-		try {
-			const visionUrl = process.env.VISION_API_URL || '';
-			if (!visionUrl && fetcher === fetch) throw new Error('Set VISION_API_URL to enable AI sketch tracing.');
-			const res = await fetcher(visionUrl || 'https://vision.example.invalid/', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					model,
-					messages: [
-						{ role: 'system', text: TRACE_SYSTEM_PROMPT },
-						{
-							role: 'user',
-							text: TRACE_USER_PROMPT,
-							images: [{ data_base64: rawBase64 }]
-						}
-					]
-				})
-			});
-
-			if (!res.ok) {
-				lastError = new Error(`Model ${model} returned HTTP ${res.status}`);
-				continue;
-			}
-
-			const payload = (await res.json()) as { text?: unknown; model?: unknown };
-			if (typeof payload.text !== 'string' || !payload.text.trim()) {
-				lastError = new Error(`Model ${model} returned empty text`);
-				continue;
-			}
-
-			const parsed = extractJsonFromModelText(payload.text);
-			const modelUsed = typeof payload.model === 'string' && payload.model ? payload.model : model;
-
-			// Scale so the actual traced wall bounding box matches the user's entered plan width (ignoring paper margins)
-			let rawMinX = Infinity;
-			let rawMaxX = -Infinity;
-			for (const rw of parsed.walls ?? []) {
-				if (rw && isFiniteNum(rw.x1) && isFiniteNum(rw.x2)) {
-					rawMinX = Math.min(rawMinX, rw.x1, rw.x2);
-					rawMaxX = Math.max(rawMaxX, rw.x1, rw.x2);
+		for (let i = 0; i < TRACE_MODELS.length; i++) {
+			const model = TRACE_MODELS[i];
+			if (i > 0) {
+				const canFallback = options.beforeFallbackAttempt
+					? await options.beforeFallbackAttempt(model)
+					: false;
+				if (!canFallback) {
+					break;
 				}
 			}
-			const rawSpanX = rawMaxX > rawMinX ? rawMaxX - rawMinX : 1;
-			const effectiveSpanX = rawSpanX >= 0.25 && rawSpanX <= 1.0 ? rawSpanX : 1;
-			const imageWidthMeters = clamp(safeWidthM / effectiveSpanX, 3, 100);
-			const targetHeightM = imageWidthMeters / safeAspect;
 
-			const { walls, openings, rooms } = orthogonalizeTracedPlan(
-				parsed,
-				imageWidthMeters,
-				targetHeightM
-			);
+			attemptsMade++;
+			const controller = new AbortController();
+			const timer = setTimeout(() => {
+				controller.abort(new Error(`Model ${model} timed out after ${attemptTimeoutMs}ms`));
+			}, attemptTimeoutMs);
+			try {
+				const visionUrl = process.env.VISION_API_URL || '';
+			if (!visionUrl && fetcher === fetch) throw new Error('Set VISION_API_URL to enable AI sketch tracing.');
+			const res = await fetcher(visionUrl || 'https://vision.example.invalid/', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					signal: controller.signal,
+					body: JSON.stringify({
+						model,
+						messages: [
+							{ role: 'system', text: TRACE_SYSTEM_PROMPT },
+							{
+								role: 'user',
+								text: TRACE_USER_PROMPT,
+								images: [{ data_base64: rawBase64 }]
+							}
+						]
+					})
+				});
 
-			// Return immediately even when < 2 walls were found — do not burn a second model call on non-floorplan images
-			return { walls, openings, rooms, modelUsed, imageWidthMeters, attemptsMade };
-		} catch (err) {
-			lastError = err instanceof Error ? err : new Error(String(err));
+				if (!res.ok) {
+					lastError = new Error(`Model ${model} returned HTTP ${res.status}`);
+					continue;
+				}
+
+				const payload = (await res.json()) as { text?: unknown; model?: unknown };
+				if (typeof payload.text !== 'string' || !payload.text.trim()) {
+					lastError = new Error(`Model ${model} returned empty text`);
+					continue;
+				}
+
+				const parsed = extractJsonFromModelText(payload.text);
+				const modelUsed = typeof payload.model === 'string' && payload.model ? payload.model : model;
+
+				// Scale so the actual traced wall bounding box matches the user's entered plan width (ignoring paper margins)
+				let rawMinX = Infinity;
+				let rawMaxX = -Infinity;
+				for (const rw of parsed.walls ?? []) {
+					if (rw && isFiniteNum(rw.x1) && isFiniteNum(rw.x2)) {
+						rawMinX = Math.min(rawMinX, rw.x1, rw.x2);
+						rawMaxX = Math.max(rawMaxX, rw.x1, rw.x2);
+					}
+				}
+				const rawSpanX = rawMaxX > rawMinX ? rawMaxX - rawMinX : 1;
+				const effectiveSpanX = rawSpanX >= 0.25 && rawSpanX <= 1.0 ? rawSpanX : 1;
+				const imageWidthMeters = clamp(safeWidthM / effectiveSpanX, 3, 100);
+				const targetHeightM = imageWidthMeters / safeAspect;
+
+				const { walls, openings, rooms } = orthogonalizeTracedPlan(
+					parsed,
+					imageWidthMeters,
+					targetHeightM
+				);
+
+				// Return immediately even when < 2 walls were found — do not burn a second model call on non-floorplan images
+				return { walls, openings, rooms, modelUsed, imageWidthMeters, attemptsMade };
+			} catch (err) {
+				lastError = err instanceof Error ? err : new Error(String(err));
+			} finally {
+				clearTimeout(timer);
+			}
 		}
-	}
 
 	throw lastError ?? new Error('All AI trace models failed');
 }

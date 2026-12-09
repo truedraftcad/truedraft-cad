@@ -205,16 +205,57 @@ describe('runAiFloorPlanTrace fallback gating', () => {
 		expect(res.modelUsed).toBe('vision-fallback');
 	});
 
-	it('refuses fallback when beforeFallbackAttempt denies quota', async () => {
-		const fetchMock = vi
-			.spyOn(globalThis, 'fetch')
-			.mockResolvedValueOnce(new Response('upstream 503', { status: 503 }));
+		it('refuses fallback when beforeFallbackAttempt denies quota', async () => {
+			const fetchMock = vi
+				.spyOn(globalThis, 'fetch')
+				.mockResolvedValueOnce(new Response('upstream 503', { status: 503 }));
 
-		await expect(
-			runAiFloorPlanTrace('AAAA', 12, 4 / 3, {
-				beforeFallbackAttempt: async () => false
-			})
-		).rejects.toThrow(/HTTP 503/);
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+			await expect(
+				runAiFloorPlanTrace('AAAA', 12, 4 / 3, {
+					beforeFallbackAttempt: async () => false
+				})
+			).rejects.toThrow(/HTTP 503/);
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+		});
+
+		it('aborts a stalled primary model call after timeoutMs and succeeds via fallback', async () => {
+			let callCount = 0;
+			const customFetcher = ((_input: RequestInfo | URL, init?: RequestInit) => {
+				callCount += 1;
+				if (callCount === 1) {
+					return new Promise<Response>((_resolve, reject) => {
+						init?.signal?.addEventListener('abort', () => {
+							reject(init.signal?.reason ?? new Error('aborted'));
+						});
+					});
+				}
+				return Promise.resolve(
+					new Response(
+						JSON.stringify({
+							text: JSON.stringify({
+								walls: [
+									{ x1: 0.1, y1: 0.1, x2: 0.9, y2: 0.1, exterior: true },
+									{ x1: 0.9, y1: 0.1, x2: 0.9, y2: 0.9, exterior: true }
+								],
+								openings: [],
+								rooms: []
+							}),
+							model: 'vision-fallback'
+						}),
+						{ status: 200 }
+					)
+				);
+			}) as typeof fetch;
+
+			const res = await runAiFloorPlanTrace('AAAA', 12, 4 / 3, {
+				fetcher: customFetcher,
+				timeoutMs: 25,
+				beforeFallbackAttempt: async () => true
+			});
+
+			expect(callCount).toBe(2);
+			expect(res.attemptsMade).toBe(2);
+			expect(res.modelUsed).toBe('vision-fallback');
+			expect(res.walls).toHaveLength(2);
+		});
 	});
-});

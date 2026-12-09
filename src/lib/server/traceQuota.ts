@@ -259,7 +259,7 @@ export async function reserveInitialTraceAttempt(params: {
 				ok: false,
 				status: 402,
 				code: 'QUOTA_EXCEEDED',
-				error: `Daily free AI trace limit reached (${caps.freeDailyPerIp}/${caps.freeDailyPerIp}). Unlock a one-time license for 5 or 25 AI traces plus clean PDF/DXF/OBJ exports.`
+					error: `Daily free AI trace limit reached (${caps.freeDailyPerIp}/${caps.freeDailyPerIp}). Unlock a one-time license for 5 or 25 AI traces plus clean PDF/DXF/OBJ/STL exports.`
 			};
 		}
 		remainingTraces = Math.max(0, caps.freeDailyPerIp - ipFreeRes.used);

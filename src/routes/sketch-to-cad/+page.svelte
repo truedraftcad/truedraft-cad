@@ -134,7 +134,7 @@
 	<title>Sketch, Photo &amp; PDF to Editable CAD Floor Plan | TrueDraft CAD</title>
 	<meta
 		name="description"
-		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, true-scale PDF blueprints, and AutoCAD .DXF in your browser. Includes 2 free AI traces per 24 hours with zero signup."
+		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, live 3D cutaways, true-scale PDF blueprints, and AutoCAD .DXF in your browser. 2 free AI traces per 24 hours, zero signup."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/sketch-to-cad" />
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
@@ -247,7 +247,7 @@
 					<div>
 						<h2>One-Time Pricing. No Subscription.</h2>
 						<p class="section-sub">
-							Draw, edit, and run 1 AI trace free. Unlock clean exports with a single payment,
+							Draw, edit, and run 2 free AI traces per day. Unlock clean exports with a single payment,
 							backed by a <a href="/refunds" class="inline-link">14-day refund guarantee</a> and
 							<a
 								href="https://github.com/truedraftcad/truedraft-cad"

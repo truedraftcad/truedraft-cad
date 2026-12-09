@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.20';
+export const TRUEDRAFT_VERSION = '1.4.21';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -47,5 +47,7 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 		'https://www.indieclash.com/products/truedraftcad',
 		'https://toolfound.com/tool/truedraft-cad',
 		'https://toolvind.com/products/truedraft-cad',
-		'https://www.truetier.app/p/truedraft-cad'
+		'https://www.truetier.app/p/truedraft-cad',
+		'https://apprater.net/a/truedraft-cad',
+		'https://techtools.cz/tools/launchpad/?tool=17892'
 	];

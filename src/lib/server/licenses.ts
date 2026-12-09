@@ -22,21 +22,23 @@ export const TIER_CONFIG: Record<PaidTier, TierConfig> = {
 		amountCents: 900,
 		name: 'TrueDraft CAD — Single Project Pack',
 		description:
-			'Clean true-to-scale PDF, AutoCAD .DXF, 3D .OBJ, 4K PNG/SVG, takeoff CSV & 5 AI sketch traces for 1 project.',
+			'Clean true-to-scale PDF, AutoCAD .DXF, 3D .OBJ, watertight 3D-print .STL, 4K PNG/SVG, takeoff CSV & 5 AI sketch traces for 1 project. 14-day refund guarantee.',
 		aiTracesLimit: 5,
 		prefix: 'TD-ONE'
 	},
 	pro: {
 		amountCents: 2900,
 		name: 'TrueDraft CAD — Pro Lifetime License',
-		description: 'Unlimited projects forever, AutoCAD .DXF, 3D .OBJ export & 25 AI sketch traces.',
+		description:
+			'Unlimited single- & multi-story projects forever, clean PDF, AutoCAD .DXF, 3D .OBJ, watertight 3D-print .STL & 25 AI sketch traces. 14-day refund guarantee.',
 		aiTracesLimit: 25,
 		prefix: 'TD-PRO'
 	},
 	studio: {
 		amountCents: 7900,
 		name: 'TrueDraft CAD — Studio & Contractor License',
-		description: 'Unlimited projects, custom firm branding, priority support & 500 AI sketch traces.',
+		description:
+			'Unlimited projects for 5 seats, custom firm branding, clean PDF/DXF/OBJ/STL exports & 500 AI sketch traces. 14-day refund guarantee.',
 		aiTracesLimit: 500,
 		prefix: 'TD-STU'
 	}
