@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.21';
+export const TRUEDRAFT_VERSION = '1.4.22';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -8,7 +8,8 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://github.com/truedraftcad/truedraft-cad',
 	'https://www.youtube.com/@truedraftcad',
 	'https://www.instructables.com/member/TrueDraftCAD/',
-	'https://hackaday.io/truedraftcad',
+		'https://hackaday.io/truedraftcad',
+		'https://hackaday.io/project/207667-truedraft-cad-open-source-browser-floor-plan-cad-3d-print-stl-generator',
 	'https://www.hackster.io/truedraftcad',
 	'https://makerworld.com/en/@TrueDraftCAD',
 	'https://www.printables.com/@TrueDraftCAD_4418193',
@@ -48,6 +49,10 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 		'https://toolfound.com/tool/truedraft-cad',
 		'https://toolvind.com/products/truedraft-cad',
 		'https://www.truetier.app/p/truedraft-cad',
-		'https://apprater.net/a/truedraft-cad',
-		'https://techtools.cz/tools/launchpad/?tool=17892'
-	];
+			'https://apprater.net/a/truedraft-cad',
+			'https://techtools.cz/tools/launchpad/?tool=17892',
+			'https://getrankroot.com/launches/truedraft-cad',
+			'https://curlship.com/l/14729',
+			'https://skipthecad.com/generators/truedraft-cad/',
+			'https://origintech.live/products/truedraft-cad'
+		];

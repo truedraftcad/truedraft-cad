@@ -1,4 +1,5 @@
 <script lang="ts">
+		import { tick } from 'svelte';
 		import {
 			PRICING_TIERS,
 			type ArchitecturalScale,
@@ -57,9 +58,10 @@
 		let exportScope = $state<'active' | 'all'>('active');
 		let stlScale = $state<StlScaleDenominator>(100);
 		let showTitleBlockEditor = $state(false);
-		let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
-		let checkoutError = $state<string | null>(null);
-		let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
+			let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
+			let checkoutError = $state<string | null>(null);
+			let checkoutErrorEl = $state<HTMLElement | null>(null);
+			let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
 		let unlockSectionEl = $state<HTMLElement | null>(null);
 
 		let showKeyEntry = $state(false);
@@ -240,12 +242,15 @@
 			);
 		}
 
-		function handleExportStl(): void {
-			if (!requireMultiFloorPro()) return;
-			if (!stlUnlocked) {
-				focusTier(store.license.licensed ? 'pro' : 'single');
-				return;
-			}
+			function handleExportStl(): void {
+				if (useAllLevels && !multiFloorUnlocked) {
+					void startCheckout('pro', 29);
+					return;
+				}
+				if (!stlUnlocked) {
+					void startCheckout(store.license.licensed ? 'pro' : 'single', store.license.licensed ? 29 : 9);
+					return;
+				}
 			const stl = compilePlanToStl(store.plan, store.computed, {
 				scaleDenominator: stlScale,
 				allLevels: useAllLevels
@@ -359,17 +364,23 @@
 				store.showToast('Saved project file (.truedraft.json).', 'success');
 			}
 
-	async function startCheckout(tier: 'single' | 'pro' | 'studio', priceUsd: number): Promise<void> {
-		if (checkoutLoadingTier) return;
-		checkoutLoadingTier = tier;
-		checkoutError = null;
-		store.persistNow();
+		async function startCheckout(tier: 'single' | 'pro' | 'studio', priceUsd: number): Promise<void> {
+			if (checkoutLoadingTier) return;
+			checkoutLoadingTier = tier;
+			checkoutError = null;
+			store.persistNow();
+			let redirecting = false;
 
-		try {
-			const attr = captureAttribution();
-			const activePromo = readStoredPromoOffer();
-			const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
-			trackBeginCheckout(tier, finalCents / 100);
+			try {
+				const attr = captureAttribution();
+				const activePromo = readStoredPromoOffer();
+				const finalCents = applyPromoCents(Math.round(priceUsd * 100), activePromo);
+				trackEvent('checkout_click', {
+					tier,
+					valueCents: finalCents,
+					meta: { planId: store.plan.id }
+				});
+				trackBeginCheckout(tier, finalCents / 100);
 
 			const res = await fetch('/api/checkout', {
 				method: 'POST',
@@ -392,18 +403,21 @@
 				})
 			});
 
-			const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-			if (!res.ok || !data.url) {
-				checkoutError = data.error || 'Could not start Stripe Checkout. Please try again.';
-				return;
-			}
+				const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+				if (!res.ok || !data.url) {
+					checkoutError = data.error || 'Could not start Stripe Checkout. Please try again.';
+					void tick().then(() => checkoutErrorEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+					return;
+				}
 
-			window.location.href = data.url;
-		} catch {
-			checkoutError = 'Network error starting checkout. Please try again.';
-		} finally {
-			checkoutLoadingTier = null;
-		}
+					redirecting = true;
+					window.location.href = data.url;
+				} catch {
+					checkoutError = 'Network error starting checkout. Please try again.';
+					void tick().then(() => checkoutErrorEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+				} finally {
+					if (!redirecting) checkoutLoadingTier = null;
+				}
 	}
 
 	async function handleActivateKey(e: SubmitEvent): Promise<void> {
@@ -611,18 +625,21 @@
 			</div>
 
 			<div class="stl-actions">
-				<button
-					type="button"
-					class="btn stl-dl-btn"
-					class:btn-primary={!stlActiveLocked}
-					onclick={handleExportStl}
-				>
-						{#if useAllLevels}
-							{stlActiveLocked ? `Unlock & Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})` : `Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})`}
-						{:else}
-							{stlActiveLocked ? `Unlock & Download 3D Print .STL (1:${stlScale})` : `Download 3D Print .STL (1:${stlScale})`}
-						{/if}
-				</button>
+					<button
+						type="button"
+						class="btn stl-dl-btn"
+						class:btn-primary={!stlActiveLocked}
+						disabled={stlActiveLocked && checkoutLoadingTier !== null}
+						onclick={handleExportStl}
+					>
+							{#if stlActiveLocked && checkoutLoadingTier !== null}
+								Redirecting to Checkout…
+							{:else if useAllLevels}
+								{stlActiveLocked ? `Unlock & Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})` : `Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})`}
+							{:else}
+								{stlActiveLocked ? `Unlock & Download 3D Print .STL (1:${stlScale})` : `Download 3D Print .STL (1:${stlScale})`}
+							{/if}
+					</button>
 
 				{#if store.isMultiLevel}
 					<button
@@ -703,12 +720,12 @@
 													Checkout, you return straight to this exact plan with clean {#if store.isMultiLevel}Multi-Story Sheet A1.1–A1.{store.levels.length} + A2.0 PDF, Stacked &amp; Split-by-Floor 3D .STL/.OBJ, Combined CSV{:else}Sheet A1.0 + A2.0 PDF, 3D .OBJ, 3D-Print .STL, Takeoff CSV{/if},
 													AutoCAD .DXF, 4K PNG &amp; SVG unlocked immediately.
 												</p>
+											</div>
 										</div>
-									</div>
 
-								{#if checkoutError}
-									<div class="error-box">{checkoutError}</div>
-								{/if}
+									{#if checkoutError}
+										<div class="error-box" bind:this={checkoutErrorEl}>{checkoutError}</div>
+									{/if}
 
 								{#if modalPromo}
 									<div class="reassurance-strip" style="margin-bottom: 10px; border-color: var(--td-success);">
@@ -1044,7 +1061,7 @@
 								</div>
 
 									{#if checkoutError}
-										<div class="error-box">{checkoutError}</div>
+										<div class="error-box" bind:this={checkoutErrorEl}>{checkoutError}</div>
 									{/if}
 
 									{#if modalPromo}
@@ -1639,21 +1656,17 @@
 		color: #5a6270;
 	}
 
-	@media (max-width: 680px) {
-		.sheet-preview-banner {
-			flex-direction: column;
-			align-items: flex-start;
-		}
+		@media (max-width: 680px) {
+			.sheet-preview-banner {
+				flex-direction: column;
+				align-items: flex-start;
+				padding: 10px 12px;
+			}
 
-		.sheet-thumb-col {
-			align-items: flex-start;
+			.sheet-thumb-col {
+				display: none;
+			}
 		}
-
-		.sheet-thumb-box {
-			width: 100%;
-			max-width: 240px;
-		}
-	}
 
 	.preview-strip {
 		display: flex;

@@ -265,10 +265,10 @@
 							<span class="tier-name">Single Project Pack</span>
 							<span class="mono tier-price">$9</span>
 						</div>
-						<p>
-							One-time payment. All clean export formats (Scaled PDF, AutoCAD .DXF, 3D .OBJ, 4K
-							PNG, SVG, CSV) plus 5 AI traces.
-						</p>
+							<p>
+								One-time payment. All clean export formats (Scaled PDF, AutoCAD .DXF, 3D .OBJ,
+								watertight 3D-Print .STL, 4K PNG, SVG, CSV) plus 5 AI traces.
+							</p>
 					</div>
 					<div class="tier-box">
 						<div class="tier-top">
