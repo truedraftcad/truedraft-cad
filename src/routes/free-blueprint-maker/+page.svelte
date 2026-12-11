@@ -405,6 +405,16 @@
 			<!-- COMPLEMENTARY PARTNER WORKFLOW -->
 			<section class="section">
 				<div class="partner-card">
+					<figure class="partner-card-media">
+						<img
+							src="/gableplan-craftsman-cutaway.webp"
+							alt="Photorealistic 3D cutaway rendered by GablePlan directly from TrueDraft CAD's 2-Bedroom Craftsman Cottage Sheet A1.1 PDF"
+							width="760"
+							height="570"
+							loading="lazy"
+						/>
+						<figcaption>Rendered by GablePlan from TrueDraft CAD Sheet A1.1 PDF</figcaption>
+					</figure>
 					<div class="partner-card-copy">
 						<h2>Need Photorealistic Furnished 3D Renders From Your Exported PDF?</h2>
 						<p>
@@ -413,19 +423,20 @@
 							models. Once your scaled 2D blueprint PDF is exported, our partner
 							<strong>GablePlan</strong> turns any 2D floor plan PDF into photorealistic furnished
 							3D cutaways and 24mm eye-level interior views across five finish palettes in the
-							browser — starting with 2 free previews, no signup required.
+							browser — starting with 2 free previews, no signup required (enter code
+							<strong>TRUEDRAFT</strong> at checkout for 10% off, e.g. $35.10 for a one-time Project Pass).
 						</p>
-					</div>
-					<div class="partner-card-actions">
-						<a
-							href="https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft"
-							target="_blank"
-							rel="noopener noreferrer"
-							class="btn"
-						>
-							Open GablePlan 2D-to-3D →
-						</a>
-						<span class="partner-note">Partner link · Referral partnership</span>
+						<div class="partner-card-actions">
+							<a
+								href="https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="btn"
+							>
+								Open GablePlan 2D-to-3D →
+							</a>
+							<span class="partner-note">Partner link · Referral partnership</span>
+						</div>
 					</div>
 				</div>
 			</section>
@@ -745,14 +756,36 @@
 		}
 
 		.partner-card {
-			display: flex;
+			display: grid;
+			grid-template-columns: 240px minmax(0, 1fr);
 			align-items: center;
-			justify-content: space-between;
 			gap: 24px;
 			padding: 22px 24px;
 			background: var(--td-surface);
 			border: 1px solid var(--td-line);
 			border-radius: var(--radius-md);
+		}
+
+		.partner-card-media {
+			margin: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 6px;
+		}
+
+		.partner-card-media img {
+			width: 100%;
+			height: auto;
+			border-radius: var(--radius-sm);
+			border: 1px solid var(--td-line);
+			background: #ffffff;
+			display: block;
+		}
+
+		.partner-card-media figcaption {
+			font-size: 11px;
+			line-height: 1.35;
+			color: var(--td-ink-muted);
 		}
 
 		.partner-card-copy h2 {
@@ -761,7 +794,7 @@
 		}
 
 		.partner-card-copy p {
-			margin: 0;
+			margin: 0 0 14px;
 			font-size: 14px;
 			line-height: 1.6;
 			color: var(--td-ink-secondary);
@@ -770,10 +803,9 @@
 
 		.partner-card-actions {
 			display: flex;
-			flex-direction: column;
-			align-items: flex-end;
-			gap: 6px;
-			flex-shrink: 0;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 12px;
 		}
 
 		.partner-note {
@@ -787,12 +819,7 @@
 			}
 
 			.partner-card {
-				flex-direction: column;
-				align-items: flex-start;
-			}
-
-			.partner-card-actions {
-				align-items: flex-start;
+				grid-template-columns: 1fr;
 			}
 		}
 

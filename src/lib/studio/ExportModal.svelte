@@ -670,11 +670,20 @@
 
 		{#snippet partnerRenderCallout()}
 			<div class="partner-next-step">
+				<img
+					src="/gableplan-craftsman-cutaway.webp"
+					alt="Furnished 3D cutaway rendered by GablePlan from a TrueDraft CAD Sheet A1.1 PDF"
+					class="partner-next-thumb"
+					width="108"
+					height="81"
+					loading="lazy"
+				/>
 				<div class="partner-next-copy">
 					<div class="partner-next-title">Next step: Photorealistic 3D renders from your PDF</div>
 					<p class="partner-next-desc">
 						Need furnished 3D cutaways or 24mm eye-level interior views from your 2D blueprint PDF?
-						Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup).
+						Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup;
+						enter code <strong>TRUEDRAFT</strong> at checkout for 10% off).
 					</p>
 				</div>
 				<div class="partner-next-actions">
@@ -2087,17 +2096,27 @@
 					text-decoration: underline;
 				}
 
-				.partner-next-step {
-					margin-top: 12px;
-					padding: 12px 14px;
-					background: var(--td-bg);
-					border: 1px solid var(--td-line);
-					border-radius: var(--radius-md);
-					display: flex;
-					align-items: center;
-					justify-content: space-between;
-					gap: 14px;
-				}
+					.partner-next-step {
+						margin-top: 12px;
+						padding: 12px 14px;
+						background: var(--td-bg);
+						border: 1px solid var(--td-line);
+						border-radius: var(--radius-md);
+						display: flex;
+						align-items: center;
+						justify-content: space-between;
+						gap: 14px;
+					}
+
+					.partner-next-thumb {
+						width: 96px;
+						height: auto;
+						flex-shrink: 0;
+						border-radius: var(--radius-sm);
+						border: 1px solid var(--td-line);
+						background: #ffffff;
+						display: block;
+					}
 
 				.partner-next-copy {
 					min-width: 0;

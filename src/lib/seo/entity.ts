@@ -1,4 +1,4 @@
-export const TRUEDRAFT_VERSION = '1.4.22';
+export const TRUEDRAFT_VERSION = '1.4.24';
 
 /**
  * Verified public official profiles for TrueDraft CAD used in Schema.org JSON-LD `sameAs`
@@ -6,6 +6,7 @@ export const TRUEDRAFT_VERSION = '1.4.22';
  */
 export const TRUEDRAFT_SAME_AS: readonly string[] = [
 	'https://github.com/truedraftcad/truedraft-cad',
+	'https://gitlab.com/truedraftcad/truedraft-cad',
 	'https://www.youtube.com/@truedraftcad',
 	'https://www.instructables.com/member/TrueDraftCAD/',
 		'https://hackaday.io/truedraftcad',
@@ -53,6 +54,12 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 			'https://techtools.cz/tools/launchpad/?tool=17892',
 			'https://getrankroot.com/launches/truedraft-cad',
 			'https://curlship.com/l/14729',
-			'https://skipthecad.com/generators/truedraft-cad/',
-			'https://origintech.live/products/truedraft-cad'
-		];
+				'https://skipthecad.com/generators/truedraft-cad/',
+				'https://origintech.live/products/truedraft-cad',
+				'https://www.indiehackers.com/product/truedraft-cad',
+				'https://www.uneed.best/tool/truedraft-cad',
+				'https://thetooldirectory.com/tools/truedraft-cad/',
+				'https://launch.ignlab.net/t/truedraft-cad',
+				'https://startupranked.com/startup/truedraft-cad',
+				'https://aifindr.org/tools/image/truedraft-cad-ai-image-generator'
+			];
