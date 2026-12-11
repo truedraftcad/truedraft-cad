@@ -242,8 +242,34 @@
 			</div>
 		</section>
 
-		<section class="section">
-			<h2>Related CAD Workflows</h2>
+			<section class="section">
+				<div class="partner-card">
+					<div class="partner-card-copy">
+						<h2>Need Photorealistic Furnished Interior Renders After Export?</h2>
+						<p>
+							TrueDraft CAD gives you an interactive 3D cutaway, eye-level geometric walkthrough,
+							and clean AutoCAD .DXF, 3D .OBJ, watertight .STL, and vector PDF outputs. If you also
+							want styled, furnished photorealistic 3D cutaways and 24mm interior views from your
+							exported 2D blueprint PDF, our partner <strong>GablePlan</strong> renders them in the
+							browser with 2 free previews and no signup.
+						</p>
+					</div>
+					<div class="partner-card-actions">
+						<a
+							href="https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="btn"
+						>
+							Try GablePlan Renders →
+						</a>
+						<span class="partner-note">Partner link · Referral partnership</span>
+					</div>
+				</div>
+			</section>
+
+			<section class="section">
+				<h2>Related CAD Workflows</h2>
 			<div class="cross-links">
 				{#each relatedLinks as item}
 					<a href={item.href} class="cross-link">{item.label} →</a>
@@ -461,17 +487,62 @@
 		transition: border-color 120ms ease, color 120ms ease;
 	}
 
-	.cross-link:hover {
-		border-color: var(--td-accent);
-		color: var(--td-accent);
-	}
-
-	@media (max-width: 960px) {
-		.spec-grid,
-		.cross-links {
-			grid-template-columns: repeat(2, 1fr);
+		.cross-link:hover {
+			border-color: var(--td-accent);
+			color: var(--td-accent);
 		}
-	}
+
+		.partner-card {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 24px;
+			padding: 22px 24px;
+			background: var(--td-surface);
+			border: 1px solid var(--td-line);
+		}
+
+		.partner-card-copy h2 {
+			font-size: 18px;
+			margin-bottom: 8px;
+		}
+
+		.partner-card-copy p {
+			margin: 0;
+			font-size: 14px;
+			line-height: 1.6;
+			color: var(--td-ink-secondary);
+			max-width: 720px;
+		}
+
+		.partner-card-actions {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-end;
+			gap: 6px;
+			flex-shrink: 0;
+		}
+
+		.partner-note {
+			font-size: 11.5px;
+			color: var(--td-ink-muted);
+		}
+
+		@media (max-width: 960px) {
+			.spec-grid,
+			.cross-links {
+				grid-template-columns: repeat(2, 1fr);
+			}
+
+			.partner-card {
+				flex-direction: column;
+				align-items: flex-start;
+			}
+
+			.partner-card-actions {
+				align-items: flex-start;
+			}
+		}
 
 	@media (max-width: 760px) {
 		.tier-row {

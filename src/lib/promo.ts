@@ -8,15 +8,22 @@ export interface PromoOffer {
 
 const PROMO_STORAGE_KEY = 'td_partner_promo_v1';
 
-const PROMO_CATALOG: Record<string, PromoOffer> = {
-	FUSHLY30: {
-		code: 'FUSHLY30',
-		partner: 'Fushly',
-		percentOff: 30,
-		expiresAt: '2026-12-31T23:59:59Z',
-		headline: 'Fushly Member Offer — 30% off any one-time license'
-	}
-};
+	const PROMO_CATALOG: Record<string, PromoOffer> = {
+		FUSHLY30: {
+			code: 'FUSHLY30',
+			partner: 'Fushly',
+			percentOff: 30,
+			expiresAt: '2026-12-31T23:59:59Z',
+			headline: 'Fushly Member Offer — 30% off any one-time license'
+		},
+		GABLE20: {
+			code: 'GABLE20',
+			partner: 'GablePlan',
+			percentOff: 20,
+			expiresAt: '2026-12-31T23:59:59Z',
+			headline: 'GablePlan Partner Offer — 20% off any one-time license'
+		}
+	};
 
 export function resolvePromoCode(raw: unknown, now: Date = new Date()): PromoOffer | null {
 	if (typeof raw !== 'string') return null;

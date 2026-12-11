@@ -402,7 +402,35 @@
 			</div>
 		</section>
 
-		<!-- RELATED LINKS -->
+			<!-- COMPLEMENTARY PARTNER WORKFLOW -->
+			<section class="section">
+				<div class="partner-card">
+					<div class="partner-card-copy">
+						<h2>Need Photorealistic Furnished 3D Renders From Your Exported PDF?</h2>
+						<p>
+							TrueDraft CAD focuses on exact 2D CAD drafting, layered AutoCAD .DXF, true-to-scale
+							vector blueprint PDFs, interactive 3D geometry cutaways, and watertight .STL scale
+							models. Once your scaled 2D blueprint PDF is exported, our partner
+							<strong>GablePlan</strong> turns any 2D floor plan PDF into photorealistic furnished
+							3D cutaways and 24mm eye-level interior views across five finish palettes in the
+							browser — starting with 2 free previews, no signup required.
+						</p>
+					</div>
+					<div class="partner-card-actions">
+						<a
+							href="https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="btn"
+						>
+							Open GablePlan 2D-to-3D →
+						</a>
+						<span class="partner-note">Partner link · Referral partnership</span>
+					</div>
+				</div>
+			</section>
+
+			<!-- RELATED LINKS -->
 		<section class="section">
 			<h2>Related Drafting Workflows</h2>
 			<div class="related-row">
@@ -711,16 +739,62 @@
 		color: var(--td-ink);
 	}
 
-	.related-chip:hover {
-		border-color: var(--td-accent);
-		color: var(--td-accent);
-	}
-
-	@media (max-width: 860px) {
-		.calc-grid {
-			grid-template-columns: 1fr;
+		.related-chip:hover {
+			border-color: var(--td-accent);
+			color: var(--td-accent);
 		}
-	}
+
+		.partner-card {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 24px;
+			padding: 22px 24px;
+			background: var(--td-surface);
+			border: 1px solid var(--td-line);
+			border-radius: var(--radius-md);
+		}
+
+		.partner-card-copy h2 {
+			font-size: 18px;
+			margin-bottom: 8px;
+		}
+
+		.partner-card-copy p {
+			margin: 0;
+			font-size: 14px;
+			line-height: 1.6;
+			color: var(--td-ink-secondary);
+			max-width: 720px;
+		}
+
+		.partner-card-actions {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-end;
+			gap: 6px;
+			flex-shrink: 0;
+		}
+
+		.partner-note {
+			font-size: 11.5px;
+			color: var(--td-ink-muted);
+		}
+
+		@media (max-width: 860px) {
+			.calc-grid {
+				grid-template-columns: 1fr;
+			}
+
+			.partner-card {
+				flex-direction: column;
+				align-items: flex-start;
+			}
+
+			.partner-card-actions {
+				align-items: flex-start;
+			}
+		}
 
 	@media (max-width: 640px) {
 		.kpi-grid,

@@ -64,10 +64,14 @@
 			let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
 		let unlockSectionEl = $state<HTMLElement | null>(null);
 
-		let showKeyEntry = $state(false);
-		let keyInput = $state('');
-		let keyLoading = $state(false);
-		let keyError = $state<string | null>(null);
+			let showKeyEntry = $state(false);
+			let keyInput = $state('');
+			let keyLoading = $state(false);
+			let keyError = $state<string | null>(null);
+			let pdfExportedInSession = $state(false);
+
+			const GABLEPLAN_PARTNER_URL =
+				'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
 
 		let multiFloorUnlocked = $derived(store.isMultiFloorExportUnlocked());
 		let useAllLevels = $derived(exportScope === 'all' && store.isMultiLevel);
@@ -102,8 +106,9 @@
 
 	let prevOpen = false;
 		$effect(() => {
-			if (open && !prevOpen) {
-				exportScope = store.isMultiLevel && store.isMultiFloorExportUnlocked() ? 'all' : 'active';
+				if (open && !prevOpen) {
+					pdfExportedInSession = false;
+					exportScope = store.isMultiLevel && store.isMultiFloorExportUnlocked() ? 'all' : 'active';
 				trackEvent('export_click', { tier: store.license.tier, meta: { planId: store.plan.id } });
 				if (!store.license.licensed || store.license.tier === 'free') {
 					trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
@@ -155,16 +160,17 @@
 			return false;
 		}
 
-		function handleExportWatermarkedProofPdf(): void {
-			const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
-				watermarked: true,
-				includeScheduleSheet,
-				fitToSheet,
-				sheetSize: store.plan.sheetSize,
-				scale: store.plan.scale,
-				allLevels: false
-			});
-			pdf.save(`${slugName()}-watermarked-proof.pdf`);
+			function handleExportWatermarkedProofPdf(): void {
+				const { pdf, actualScaleLabel, scaleFitted } = compilePlanToPdf(store.plan, store.computed, {
+					watermarked: true,
+					includeScheduleSheet,
+					fitToSheet,
+					sheetSize: store.plan.sheetSize,
+					scale: store.plan.scale,
+					allLevels: false
+				});
+				pdf.save(`${slugName()}-watermarked-proof.pdf`);
+				pdfExportedInSession = true;
 			store.trackFunnel('export_pdf', {
 				watermarked: true,
 				sheetSize: store.plan.sheetSize,
@@ -195,8 +201,9 @@
 				scale: store.plan.scale,
 				allLevels: useAllLevels
 			});
-			pdf.save(`${slugName()}.pdf`);
-			store.trackFunnel('export_pdf', {
+				pdf.save(`${slugName()}.pdf`);
+				pdfExportedInSession = true;
+				store.trackFunnel('export_pdf', {
 				watermarked: false,
 				sheetSize: store.plan.sheetSize,
 				scale: store.plan.scale,
@@ -624,42 +631,65 @@
 				{/if}
 			</div>
 
-			<div class="stl-actions">
-					<button
-						type="button"
-						class="btn stl-dl-btn"
-						class:btn-primary={!stlActiveLocked}
-						disabled={stlActiveLocked && checkoutLoadingTier !== null}
-						onclick={handleExportStl}
-					>
-							{#if stlActiveLocked && checkoutLoadingTier !== null}
-								Redirecting to Checkout…
-							{:else if useAllLevels}
-								{stlActiveLocked ? `Unlock & Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})` : `Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})`}
-							{:else}
-								{stlActiveLocked ? `Unlock & Download 3D Print .STL (1:${stlScale})` : `Download 3D Print .STL (1:${stlScale})`}
+				<div class="stl-actions">
+						<button
+							type="button"
+							class="btn stl-dl-btn"
+							class:btn-primary={!stlActiveLocked}
+							disabled={stlActiveLocked && checkoutLoadingTier !== null}
+							onclick={handleExportStl}
+						>
+								{#if stlActiveLocked && checkoutLoadingTier !== null}
+									Redirecting to Checkout…
+								{:else if useAllLevels}
+									{stlActiveLocked ? `Unlock & Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})` : `Download Stacked ${store.levels.length}-Floor .STL (1:${stlScale})`}
+								{:else}
+									{stlActiveLocked ? `Unlock & Download 3D Print .STL (1:${stlScale})` : `Download 3D Print .STL (1:${stlScale})`}
+								{/if}
+						</button>
+
+					{#if store.isMultiLevel}
+						<button
+							type="button"
+							class="btn stl-split-btn"
+							onclick={handleExportStlSplitFloors}
+						>
+							<span>Split by Floor ({store.levels.length} .STL files)</span>
+							{#if !multiFloorUnlocked || !stlUnlocked}
+								<span class="scope-pro-pill mono">Pro $29</span>
 							{/if}
-					</button>
+						</button>
+					{/if}
 
-				{#if store.isMultiLevel}
-					<button
-						type="button"
-						class="btn stl-split-btn"
-						onclick={handleExportStlSplitFloors}
-					>
-						<span>Split by Floor ({store.levels.length} .STL files)</span>
-						{#if !multiFloorUnlocked || !stlUnlocked}
-							<span class="scope-pro-pill mono">Pro $29</span>
-						{/if}
-					</button>
-				{/if}
-
-				<a href="/floor-plan-to-stl" target="_blank" rel="noopener noreferrer" class="stl-calc-link">
-					Bed Fit Calculator →
-				</a>
+					<a href="/floor-plan-to-stl" target="_blank" rel="noopener noreferrer" class="stl-calc-link">
+						Bed Fit Calculator →
+					</a>
+				</div>
 			</div>
-		</div>
-	{/snippet}
+		{/snippet}
+
+		{#snippet partnerRenderCallout()}
+			<div class="partner-next-step">
+				<div class="partner-next-copy">
+					<div class="partner-next-title">Next step: Photorealistic 3D renders from your PDF</div>
+					<p class="partner-next-desc">
+						Need furnished 3D cutaways or 24mm eye-level interior views from your 2D blueprint PDF?
+						Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup).
+					</p>
+				</div>
+				<div class="partner-next-actions">
+					<a
+						href={GABLEPLAN_PARTNER_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="btn btn-sm partner-next-link"
+					>
+						Try GablePlan →
+					</a>
+					<span class="partner-disclosure">Partner link</span>
+				</div>
+			</div>
+		{/snippet}
 
 {#if open}
 	<div class="modal-backdrop" role="presentation" onclick={onClose}>
@@ -797,12 +827,15 @@
 												<button type="button" class="btn btn-sm" onclick={handleExportWatermarkedProofPdf}>
 													Free Watermarked Proof PDF
 												</button>
-												<button type="button" class="btn btn-sm" onclick={handleExportJson}>
-													Save .truedraft.json Backup
-												</button>
+													<button type="button" class="btn btn-sm" onclick={handleExportJson}>
+														Save .truedraft.json Backup
+													</button>
+												</div>
 											</div>
-										</div>
-								</section>
+											{#if pdfExportedInSession}
+												{@render partnerRenderCallout()}
+											{/if}
+									</section>
 
 								<!-- Sheet Settings & Deliverables Included on Unlock -->
 								{@render titleBlockPanel()}
@@ -1048,9 +1081,9 @@
 								</button>
 							</div>
 
-							{@render stlExportPanel()}
+								{@render stlExportPanel()}
 
-						<!-- Upgrade Section (for Single license holders wanting DXF/OBJ) -->
+							<!-- Upgrade Section (for Single license holders wanting DXF/OBJ) -->
 						{#if showPricingSection}
 							<section class="unlock-section" bind:this={unlockSectionEl}>
 								<div class="unlock-head">
@@ -1127,12 +1160,13 @@
 										{/each}
 									</div>
 
-								<div class="reassurance-strip">
-									One-time payment · Zero subscriptions · 14-day 100% money-back guarantee · Your floor plan stays saved when you return.
-								</div>
-							</section>
+									<div class="reassurance-strip">
+										One-time payment · Zero subscriptions · 14-day 100% money-back guarantee · Your floor plan stays saved when you return.
+									</div>
+								</section>
+							{/if}
+							{@render partnerRenderCallout()}
 						{/if}
-					{/if}
 
 				<!-- Collapsible License Key Input -->
 				<div class="key-section">
@@ -2049,11 +2083,66 @@
 				text-decoration: none;
 			}
 
-			.stl-calc-link:hover {
-				text-decoration: underline;
-			}
+				.stl-calc-link:hover {
+					text-decoration: underline;
+				}
 
-			@media (max-width: 680px) {
+				.partner-next-step {
+					margin-top: 12px;
+					padding: 12px 14px;
+					background: var(--td-bg);
+					border: 1px solid var(--td-line);
+					border-radius: var(--radius-md);
+					display: flex;
+					align-items: center;
+					justify-content: space-between;
+					gap: 14px;
+				}
+
+				.partner-next-copy {
+					min-width: 0;
+				}
+
+				.partner-next-title {
+					font-size: 12.5px;
+					font-weight: 700;
+					color: var(--td-ink);
+					margin-bottom: 3px;
+				}
+
+				.partner-next-desc {
+					margin: 0;
+					font-size: 11.5px;
+					line-height: 1.45;
+					color: var(--td-ink-secondary);
+				}
+
+				.partner-next-actions {
+					display: flex;
+					flex-direction: column;
+					align-items: flex-end;
+					gap: 4px;
+					flex-shrink: 0;
+				}
+
+				.partner-next-link {
+					white-space: nowrap;
+				}
+
+				.partner-disclosure {
+					font-size: 10.5px;
+					color: var(--td-ink-muted);
+				}
+
+				@media (max-width: 680px) {
+					.partner-next-step {
+						flex-direction: column;
+						align-items: flex-start;
+					}
+
+					.partner-next-actions {
+						align-items: flex-start;
+					}
 				.tb-grid {
 					grid-template-columns: repeat(2, minmax(0, 1fr));
 				}

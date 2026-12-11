@@ -25,7 +25,21 @@ describe('partner promo codes', () => {
 		expect(applyPromoCents(2900, null)).toBe(2900);
 	});
 
-	it('formats whole dollar and fractional cent USD amounts cleanly', () => {
+		it('resolves GABLE20 partner offer with 20% off all one-time tiers', () => {
+			const offer = resolvePromoCode(' gable20 ', new Date('2026-12-11T12:00:00Z'));
+			expect(offer).not.toBeNull();
+			expect(offer?.code).toBe('GABLE20');
+			expect(offer?.partner).toBe('GablePlan');
+			expect(offer?.percentOff).toBe(20);
+			expect(applyPromoCents(900, offer)).toBe(720);
+			expect(applyPromoCents(2900, offer)).toBe(2320);
+			expect(applyPromoCents(7900, offer)).toBe(6320);
+			expect(formatUsdCents(720)).toBe('$7.20');
+			expect(formatUsdCents(2320)).toBe('$23.20');
+			expect(resolvePromoCode('GABLE20', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+		});
+
+		it('formats whole dollar and fractional cent USD amounts cleanly', () => {
 		expect(formatUsdCents(900)).toBe('$9');
 		expect(formatUsdCents(2900)).toBe('$29');
 		expect(formatUsdCents(630)).toBe('$6.30');
