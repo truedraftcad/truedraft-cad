@@ -87,6 +87,27 @@ export interface StudioUser {
 
 const STORAGE_PLAN_KEY = 'truedraft_active_plan_v1';
 const STORAGE_LICENSE_KEY = 'truedraft_license_key';
+const STORAGE_UNITS_KEY = 'truedraft_units_pref';
+
+/** The user's last chosen display units (ft-in vs meters), remembered across plans and reloads. */
+function readUnitsPref(): UnitSystem | null {
+	if (typeof window === 'undefined') return null;
+	try {
+		const v = window.localStorage.getItem(STORAGE_UNITS_KEY);
+		return v === 'imperial' || v === 'metric' ? v : null;
+	} catch {
+		return null;
+	}
+}
+
+function writeUnitsPref(units: UnitSystem): void {
+	if (typeof window === 'undefined') return;
+	try {
+		window.localStorage.setItem(STORAGE_UNITS_KEY, units);
+	} catch {
+		// storage unavailable - preference just won't persist
+	}
+}
 const SESSION_UTM_KEY = 'truedraft_utm';
 const MAX_HISTORY = 80;
 
@@ -131,8 +152,10 @@ function isValidFloorPlan(value: unknown): value is FloorPlan {
 }
 
 function normalizePlan(plan: FloorPlan): FloorPlan {
+	const unitsPref = readUnitsPref();
 	return syncPlanLevels({
 		...plan,
+		...(unitsPref ? { units: unitsPref } : {}),
 		layers: {
 			...DEFAULT_LAYERS,
 			...(plan.layers ?? {})
@@ -827,12 +850,16 @@ export class StudioStore {
 	setPlanSettings(
 		patch: Partial<Pick<FloorPlan, 'name' | 'units' | 'scale' | 'sheetSize'>>
 	): void {
-		this.pushHistory();
+		// Units are a display preference (geometry is always meters), so switching them is
+		// remembered for every plan and is not an undo step.
+		const onlyUnits = Object.keys(patch).every((k) => k === 'units');
+		if (!onlyUnits) this.pushHistory();
 		this.plan = {
 			...this.plan,
 			...patch
 		};
 		if (patch.units) {
+			writeUnitsPref(patch.units);
 			this.snap.gridStepM = patch.units === 'metric' ? 0.25 : 0.1524;
 		}
 		this.#persist();
