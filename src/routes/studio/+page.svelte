@@ -246,6 +246,8 @@
 				original: { thickness, material, exterior, height },
 				patch: {}
 			};
+			// Any other edit, undo/redo or canvas click reverts the preview first.
+			store.beginPreview(cancelTypedWallEdit);
 		}
 		pendingTypedEdit.patch = { ...pendingTypedEdit.patch, ...patch };
 		store.previewWallProps(selectedWall.id, patch);
@@ -255,6 +257,7 @@
 		const p = pendingTypedEdit;
 		if (!p) return;
 		pendingTypedEdit = null;
+		store.endPreview();
 		store.previewWallProps(p.wallId, p.original);
 	}
 

@@ -1844,6 +1844,8 @@
 
 	function onPointerDown(e: PointerEvent): void {
 		if (!canvasEl) return;
+		// An undecided inspector preview must not end up in a drag's base snapshot.
+		store.interruptPreview();
 		const pt = getCanvasLocalPoint(e);
 		const worldPt = screenToWorld(pt.x, pt.y);
 		cursorScreen = pt;

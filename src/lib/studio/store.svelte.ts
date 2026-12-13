@@ -377,7 +377,8 @@ export class StudioStore {
 	#hasTrackedEdit = false;
 
 			pushHistory(silent = false): void {
-					const snapshot = clonePlan(syncPlanLevels(this.plan));
+				this.interruptPreview();
+				const snapshot = clonePlan(syncPlanLevels(this.plan));
 				const next = [...this.#undoStack, snapshot];
 				this.#undoStack = next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 				this.#redoStack = [];
@@ -388,6 +389,7 @@ export class StudioStore {
 			}
 
 		undo(): boolean {
+			this.interruptPreview();
 			if (this.#undoStack.length === 0) return false;
 			const prev = this.#undoStack[this.#undoStack.length - 1];
 			this.#undoStack = this.#undoStack.slice(0, -1);
@@ -399,6 +401,7 @@ export class StudioStore {
 		}
 
 		redo(): boolean {
+			this.interruptPreview();
 			if (this.#redoStack.length === 0) return false;
 			const next = this.#redoStack[this.#redoStack.length - 1];
 			this.#redoStack = this.#redoStack.slice(0, -1);
@@ -850,6 +853,27 @@ export class StudioStore {
 		if (!this.plan.wallTypes?.some((t) => t.id === id)) return;
 		this.plan = { ...this.plan, activeWallTypeId: id };
 		this.#persist();
+	}
+
+	#previewCancel: (() => void) | null = null;
+
+	/**
+	 * Register how to revert an on-screen preview (see previewWallProps). Any later edit, undo, redo
+	 * or canvas interaction calls it first, so a preview never leaks into history or a drag snapshot.
+	 */
+	beginPreview(cancel: () => void): void {
+		this.#previewCancel = cancel;
+	}
+
+	endPreview(): void {
+		this.#previewCancel = null;
+	}
+
+	/** Revert a pending preview, if any. */
+	interruptPreview(): void {
+		const cancel = this.#previewCancel;
+		this.#previewCancel = null;
+		cancel?.();
 	}
 
 	/**
