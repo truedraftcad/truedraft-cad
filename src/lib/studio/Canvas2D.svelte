@@ -22,7 +22,7 @@
 		wallLength
 	} from '#lib/cad/geometry.js';
 	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
-	import { itemsInRect, type MarqueeMode } from '#lib/cad/selectionOps.js';
+	import { itemsInRect, selectionSnapInfo, type MarqueeMode } from '#lib/cad/selectionOps.js';
 	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
@@ -137,6 +137,17 @@
 				startWorld: Point2D;
 				historyPushed: boolean;
 				/** Shown the "can't move" hint once already. */
+				warned: boolean;
+		  }
+		| {
+				kind: 'multi_move';
+				items: Selection[];
+				base: FloorPlan;
+				/** Moving wall corners and the walls they may snap to. */
+				points: Point2D[];
+				targets: Wall[];
+				startWorld: Point2D;
+				historyPushed: boolean;
 				warned: boolean;
 		  }
 		| {
@@ -1997,7 +2008,24 @@
 						dragState = null;
 						return;
 					}
-				} else {
+				} else if (store.multiSelection.length > 0) {
+					// Pressing on anything that is part of the multi-selection drags the whole selection.
+					if (multiSelectionContains(worldPt)) {
+						const items = [...store.multiSelection];
+						const info = selectionSnapInfo(store.plan, items);
+						dragState = {
+							kind: 'multi_move',
+							items,
+							base: store.snapshotPlan(),
+							points: info.points,
+							targets: info.targets,
+							startWorld: { ...worldPt },
+							historyPushed: false,
+							warned: false
+						};
+						canvasEl.setPointerCapture(e.pointerId);
+						return;
+					}
 					store.multiSelection = [];
 				}
 				const dimHit = hitDimensionLabel(worldPt);
@@ -2146,6 +2174,33 @@
 				b: { ...worldPt },
 				mode: worldPt.x >= dragState.start.x ? 'window' : 'crossing'
 			};
+			return;
+		}
+
+		if (dragState.kind === 'multi_move') {
+			const res = snapRoomDelta(
+				dragState.points,
+				store.snap.endpoint ? dragState.targets : [],
+				worldPt.x - dragState.startWorld.x,
+				worldPt.y - dragState.startWorld.y,
+				12 / zoom,
+				store.snap.grid ? store.snap.gridStepM : 0.01
+			);
+			roomSnap = { kind: res.kind, points: res.points };
+			if (res.dx === 0 && res.dy === 0 && !dragState.historyPushed) return;
+			const applied = store.moveSelectionFrom(dragState.base, dragState.items, res.dx, res.dy, {
+				historyPushed: dragState.historyPushed
+			});
+			if (applied) {
+				dragState.historyPushed = true;
+			} else if (!dragState.warned) {
+				dragState.warned = true;
+				roomSnap = { kind: 'none', points: [] };
+				store.showToast(
+					'The selection includes the fixed origin corner, so it stays put. Double-click the origin to release it.',
+					'info'
+				);
+			}
 			return;
 		}
 
@@ -2336,6 +2391,15 @@
 				canvasEl.releasePointerCapture(e.pointerId);
 			}
 		}
+	}
+
+	/** True if the point hits an item of the multi-selection, or lies inside a selected room. */
+	function multiSelectionContains(worldPt: Point2D): boolean {
+		const item = selectionItemAt(worldPt);
+		if (item && store.isSelected(item.kind, item.id)) return true;
+		return store.computed.rooms.some(
+			(r) => store.isSelected('room', r.centroidKey) && pointInPolygon(worldPt, r.polygon)
+		);
 	}
 
 	function currentSelectionItems(): Selection[] {
@@ -2824,7 +2888,7 @@
 			<div class="hud-hint">Click to place · Press R to rotate 45°</div>
 			{:else if store.multiSelection.length > 0}
 				<div class="hud-hint active">
-					{store.multiSelection.length} selected · Delete to remove · Shift-click or Shift-drag to add/remove
+					{store.multiSelection.length} selected · Drag a selected item to move them · Delete to remove · Shift-click or Shift-drag to add/remove
 				</div>
 			{:else if store.tool === 'select' && !store.selection}
 				<div class="hud-hint">Drag on empty space to select: → inside only · ← touching</div>

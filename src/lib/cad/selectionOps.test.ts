@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { detectRooms } from './geometry';
-import { deleteItemsFromPlan, deleteRoomsFromPlan, itemsInRect } from './selectionOps';
+import {
+	deleteItemsFromPlan,
+	deleteRoomsFromPlan,
+	itemsInRect,
+	moveSelection,
+	selectionSnapInfo
+} from './selectionOps';
 import { planWith, testTwoRooms as twoRooms, testWall as wall } from './testFixtures';
 import type { FloorPlan } from './types';
 
@@ -99,5 +105,48 @@ describe('deleteItemsFromPlan', () => {
 		expect(next.walls.find((w) => w.id === 'left')).toBeUndefined();
 		expect(next.walls.find((w) => w.id === 'right')).toBeUndefined();
 		expect(next.fixtures).toEqual([]);
+	});
+});
+
+describe('moveSelection', () => {
+	it('moves selected walls, rooms and their contents together, stretching attached walls', () => {
+		const plan = planWith([...twoRooms(), wall('stub', 10, 0, 12, 0), wall('tail', 12, 0, 12, 2)], {
+			fixtures: [fixture('inR', 6, 1.5), fixture('loose', 20, 20), fixture('far', 30, 30)]
+		});
+		const right = keyAt(plan, 6);
+		let n = 0;
+		const { plan: next, movedWallIds } = moveSelection(
+			plan,
+			[
+				{ kind: 'room', id: right },
+				{ kind: 'wall', id: 'stub' },
+				{ kind: 'fixture', id: 'loose' }
+			],
+			0,
+			2,
+			() => `p${n++}`
+		);
+		expect(movedWallIds.has('right')).toBe(true);
+		expect(movedWallIds.has('stub')).toBe(true);
+		expect(next.walls.find((w) => w.id === 'stub')).toMatchObject({ y1: 2, y2: 2 });
+		// 'tail' is attached to the stub: its top end follows.
+		expect(next.walls.find((w) => w.id === 'tail')).toMatchObject({ y1: 2, y2: 2 });
+		expect(next.fixtures.map((f) => [f.id, f.y])).toEqual([
+			['inR', 3.5],
+			['loose', 22],
+			['far', 30]
+		]);
+		// The left room's stretch of the long top wall stays, its end following the shared wall.
+		expect(next.walls.find((w) => w.id === 'top')).toMatchObject({ x1: 0, y1: 0, x2: 4, y2: 2 });
+	});
+
+	it('reports corner points and excludes attached walls from snap targets', () => {
+		const plan = planWith([wall('a', 0, 0, 4, 0), wall('b', 4, 0, 4, 3), wall('far', 10, 0, 10, 5)]);
+		const info = selectionSnapInfo(plan, [{ kind: 'wall', id: 'a' }]);
+		expect(info.points).toEqual([
+			{ x: 0, y: 0 },
+			{ x: 4, y: 0 }
+		]);
+		expect(info.targets.map((w) => w.id)).toEqual(['far']);
 	});
 });

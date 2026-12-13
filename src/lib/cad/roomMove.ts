@@ -271,14 +271,15 @@ function roundTo(v: number, step: number): number {
  * Without any snap the offset is rounded to `gridStep` (if given).
  */
 export function snapRoomDelta(
-	roomPolygon: Point2D[],
+	/** Corners of whatever is being dragged (a room outline, or a selection's wall endpoints). */
+	corners: Point2D[],
 	targets: Wall[],
 	rawDx: number,
 	rawDy: number,
 	tol: number,
 	gridStep: number | null
 ): RoomSnapResult {
-	const verts = roomPolygon;
+	const verts = corners;
 
 	// 1. Corner onto corner (highest priority).
 	let best: { d: number; dx: number; dy: number; pt: Point2D } | null = null;

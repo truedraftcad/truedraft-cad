@@ -21,10 +21,10 @@ import {
 		type WallConstraint,
 		type WallType
 	} from '#lib/cad/types.js';
-	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
+	import { computePlan, detectRooms, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import { moveRoom } from '#lib/cad/roomMove.js';
-	import { deleteItemsFromPlan, deleteRoomsFromPlan } from '#lib/cad/selectionOps.js';
+	import { deleteItemsFromPlan, deleteRoomsFromPlan, moveSelection } from '#lib/cad/selectionOps.js';
 	import { JOINT_TOL, polygonHasVertexNear, wallEnds } from '#lib/cad/roomGeometry.js';
 	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
 	import {
@@ -713,6 +713,47 @@ export class StudioStore {
 		const target = { x: room.centroid.x + dx, y: room.centroid.y + dy };
 		const movedRoom = this.computed.rooms.find((r) => pointInPolygon(target, r.polygon));
 		if (movedRoom) this.selection = { kind: 'room', id: movedRoom.centroidKey };
+		this.#persist();
+		return true;
+	}
+
+	/**
+	 * Move the multi-selection by (dx, dy) relative to `base` (the plan at drag start). Pushes one
+	 * undo step on the first applied frame. Returns false (plan left as `base`) if it would drag the
+	 * fixed origin.
+	 */
+	moveSelectionFrom(
+		base: FloorPlan,
+		items: Selection[],
+		dx: number,
+		dy: number,
+		opts: { historyPushed?: boolean } = {}
+	): boolean {
+		const { plan: moved, movedWallIds } = moveSelection(base, items, dx, dy, () => uid('w'));
+		const o = base.origin;
+		if (
+			o &&
+			base.walls.some(
+				(w) =>
+					movedWallIds.has(w.id) &&
+					wallEnds(w).some((p) => Math.hypot(p.x - o.x, p.y - o.y) <= JOINT_TOL)
+			)
+		) {
+			if (opts.historyPushed) this.plan = base;
+			return false;
+		}
+		if (!opts.historyPushed) this.pushHistory();
+		this.plan = { ...moved, walls: enforceWallConstraints(base.walls, moved.walls, base.origin) };
+		// Rooms without a saved override are keyed by centroid; re-key the selected rooms.
+		const baseRooms = detectRooms(base.walls, base.rooms);
+		this.multiSelection = items.map((it) => {
+			if (it.kind !== 'room') return it;
+			const r = baseRooms.find((b) => b.centroidKey === it.id || b.id === it.id);
+			if (!r) return it;
+			const target = { x: r.centroid.x + dx, y: r.centroid.y + dy };
+			const now = this.computed.rooms.find((c) => pointInPolygon(target, c.polygon));
+			return now ? { kind: 'room', id: now.centroidKey } : it;
+		});
 		this.#persist();
 		return true;
 	}

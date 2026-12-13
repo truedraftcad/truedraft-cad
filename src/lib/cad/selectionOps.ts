@@ -1,5 +1,7 @@
-import { detectRooms, pointInPolygon } from './geometry';
+import { detectRooms, pointInPolygon, pointToSegment, wallLength } from './geometry';
+import { mergeOverlappingWalls } from './roomMove';
 import {
+	JOINT_TOL,
 	insideOrOn,
 	isRoomWall,
 	randomWallId,
@@ -7,7 +9,7 @@ import {
 	wallOnBoundary,
 	wallPointAt
 } from './roomGeometry';
-import type { DetectedRoom, FloorPlan, LayerId, Point2D } from './types';
+import type { DetectedRoom, FloorPlan, LayerId, Point2D, Wall } from './types';
 
 export type SelectableKind = 'wall' | 'opening' | 'fixture' | 'room' | 'dimension' | 'annotation';
 
@@ -198,4 +200,111 @@ export function deleteItemsFromPlan(plan: FloorPlan, items: SelectedItem[], make
 	// Openings whose wall disappeared (e.g. split pieces removed) go too.
 	const wallIds = new Set(next.walls.map((w) => w.id));
 	return { ...next, openings: next.openings.filter((o) => wallIds.has(o.wallId)) };
+}
+
+interface SelectionMovePrep {
+	/** Plan walls/openings with long walls split at the selected rooms' corners. */
+	walls: Wall[];
+	openings: FloorPlan['openings'];
+	/** Ids in `walls` that move with the selection. */
+	moving: Set<string>;
+	roomPolygons: Point2D[][];
+}
+
+function prepareSelectionMove(plan: FloorPlan, items: SelectedItem[], makeId: () => string): SelectionMovePrep {
+	const wallIds = new Set(items.filter((i) => i.kind === 'wall').map((i) => i.id));
+	const roomKeys = new Set(items.filter((i) => i.kind === 'room').map((i) => i.id));
+	const roomPolygons = detectRooms(plan.walls, plan.rooms)
+		.filter((r) => roomKeys.has(r.centroidKey) || roomKeys.has(r.id))
+		.map((r) => r.polygon);
+
+	// Split only walls that aren't selected outright, so a selected wall moves whole.
+	let walls = plan.walls.filter((w) => !wallIds.has(w.id));
+	let openings = plan.openings;
+	for (const poly of roomPolygons) {
+		const split = splitPartialWalls(walls, openings, poly, makeId);
+		walls = split.walls;
+		openings = split.openings;
+	}
+	walls = [...walls, ...plan.walls.filter((w) => wallIds.has(w.id))];
+	const moving = new Set(wallIds);
+	for (const w of walls) {
+		if (wallLength(w) >= 1e-6 && roomPolygons.some((poly) => isRoomWall(w, poly))) moving.add(w.id);
+	}
+	return { walls, openings, moving, roomPolygons };
+}
+
+/** What a dragged selection can snap with: its moving wall corners, and walls it may snap to. */
+export function selectionSnapInfo(plan: FloorPlan, items: SelectedItem[]): { points: Point2D[]; targets: Wall[] } {
+	const prep = prepareSelectionMove(plan, items, randomWallId);
+	const movingWalls = prep.walls.filter((w) => prep.moving.has(w.id));
+	const points = movingWalls.flatMap((w) => [
+		{ x: w.x1, y: w.y1 },
+		{ x: w.x2, y: w.y2 }
+	]);
+	const touches = (p: Point2D) =>
+		movingWalls.some((m) => pointToSegment(p, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }).dist <= JOINT_TOL);
+	// Walls attached to the selection stretch along, so they can't be snap targets.
+	const targets = prep.walls.filter(
+		(w) => !prep.moving.has(w.id) && !touches({ x: w.x1, y: w.y1 }) && !touches({ x: w.x2, y: w.y2 })
+	);
+	return { points, targets };
+}
+
+/**
+ * Move a multi-selection by (dx, dy): selected walls, the walls of selected rooms (long walls are
+ * split so only the room's stretch moves), selected fixtures/labels/dimensions, and everything inside
+ * the selected rooms. Walls attached to moving walls stretch to stay connected; where moving walls
+ * land on other walls, a single wall is kept.
+ */
+export function moveSelection(
+	plan: FloorPlan,
+	items: SelectedItem[],
+	dx: number,
+	dy: number,
+	makeId: () => string = randomWallId
+): { plan: FloorPlan; movedWallIds: Set<string> } {
+	if (dx === 0 && dy === 0) return { plan, movedWallIds: new Set() };
+	const prep = prepareSelectionMove(plan, items, makeId);
+	const ids = (k: SelectableKind) => new Set(items.filter((i) => i.kind === k).map((i) => i.id));
+	const fixtureIds = ids('fixture');
+	const annIds = ids('annotation');
+	const dimIds = ids('dimension');
+	const inRoom = (p: Point2D) => prep.roomPolygons.some((poly) => pointInPolygon(p, poly));
+	const inOrOnRoom = (p: Point2D) => prep.roomPolygons.some((poly) => insideOrOn(p, poly));
+	const shift = <T extends Point2D>(p: T): T => ({ ...p, x: p.x + dx, y: p.y + dy });
+
+	const movingWalls = prep.walls.filter((w) => prep.moving.has(w.id));
+	const touches = (p: Point2D) =>
+		movingWalls.some((m) => pointToSegment(p, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }).dist <= JOINT_TOL);
+	const walls = prep.walls.map((w) => {
+		if (prep.moving.has(w.id)) return { ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy };
+		const s = touches({ x: w.x1, y: w.y1 });
+		const e = touches({ x: w.x2, y: w.y2 });
+		if (!s && !e) return w;
+		return {
+			...w,
+			...(s ? { x1: w.x1 + dx, y1: w.y1 + dy } : {}),
+			...(e ? { x2: w.x2 + dx, y2: w.y2 + dy } : {})
+		};
+	});
+
+	const moved: FloorPlan = {
+		...plan,
+		walls,
+		openings: prep.openings,
+		fixtures: plan.fixtures.map((f) => (fixtureIds.has(f.id) || inRoom(f) ? shift(f) : f)),
+		annotations: plan.annotations.map((a) => (annIds.has(a.id) || inRoom(a) ? shift(a) : a)),
+		dimensions: plan.dimensions.map((d) =>
+			dimIds.has(d.id) || (inOrOnRoom({ x: d.x1, y: d.y1 }) && inOrOnRoom({ x: d.x2, y: d.y2 }))
+				? { ...d, x1: d.x1 + dx, y1: d.y1 + dy, x2: d.x2 + dx, y2: d.y2 + dy }
+				: d
+		),
+		rooms: plan.rooms.map((r) => (inRoom(r.anchor) ? { ...r, anchor: shift(r.anchor) } : r))
+	};
+	const original = new Set(plan.walls.map((w) => w.id));
+	return {
+		plan: mergeOverlappingWalls(moved, prep.moving, makeId),
+		movedWallIds: new Set([...prep.moving].filter((id) => original.has(id)))
+	};
 }
