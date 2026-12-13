@@ -2433,6 +2433,7 @@
 			calibrateP1 = null;
 			inlineTextPos = null;
 			store.selection = null;
+			store.setTool('select');
 			return;
 		}
 
