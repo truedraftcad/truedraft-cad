@@ -17,9 +17,17 @@
 	let depthInput = $state("14'-6\"");
 	let cutWidthInput = $state("7'-0\"");
 	let cutDepthInput = $state("6'-0\"");
-	let exterior = $state(true);
+	/** Wall type for the generated walls; defaults to the plan's drawing type each time it opens. */
+	let wallTypeId = $state<string>('');
+	let wallType = $derived(
+		(store.plan.wallTypes ?? []).find((t) => t.id === wallTypeId) ?? store.activeWallType
+	);
 	let replaceExisting = $state(false);
 	let errorMsg = $state<string | null>(null);
+
+	$effect(() => {
+		if (open) wallTypeId = store.activeWallType?.id ?? '';
+	});
 
 	$effect(() => {
 		if (open) {
@@ -99,8 +107,8 @@
 			cutDepthM: cd,
 			originX,
 			originY,
-			exterior
-		});
+			exterior: wallType?.exterior ?? true
+		}).map((wall) => (wallType ? { ...wall, typeId: wallType.id } : wall));
 
 			store.addWallsBatch(walls, [], [], replaceExisting, {
 				fallbackName: 'Custom Room Layout'
@@ -232,24 +240,13 @@
 				<div class="option-grid">
 					<div class="option-group">
 						<span class="group-label">Wall Type</span>
-						<div class="seg-row">
-							<button
-								type="button"
-								class="seg-btn"
-								class:active={exterior}
-								onclick={() => (exterior = true)}
-							>
-								Exterior (6")
-							</button>
-							<button
-								type="button"
-								class="seg-btn"
-								class:active={!exterior}
-								onclick={() => (exterior = false)}
-							>
-								Interior (4.5")
-							</button>
-						</div>
+						<select class="type-select" aria-label="Wall type" bind:value={wallTypeId}>
+							{#each store.plan.wallTypes ?? [] as t (t.id)}
+								<option value={t.id}>
+									{t.name} · {t.exterior ? 'Exterior' : 'Interior'} · {formatLength(t.thickness, store.plan.units)}
+								</option>
+							{/each}
+						</select>
 					</div>
 
 					<div class="option-group">
@@ -458,6 +455,17 @@
 		border: 1px solid var(--td-line-strong);
 		border-radius: var(--radius-sm);
 		overflow: hidden;
+	}
+
+	.type-select {
+		width: 100%;
+		padding: 7px 8px;
+		font-size: 12px;
+		font-weight: 600;
+		border: 1px solid var(--td-line-strong);
+		border-radius: 4px;
+		background: var(--td-surface);
+		color: var(--td-ink);
 	}
 
 	.seg-btn {

@@ -6,6 +6,9 @@ export type SheetSize = 'letter' | 'tabloid' | 'arch_d';
 
 export type WallMaterial = 'drywall' | 'brick' | 'concrete' | 'wood';
 
+/** Orientation rule a wall keeps while other elements are edited. */
+export type WallConstraint = 'horizontal' | 'vertical';
+
 export type FloorMaterial = 'hardwood' | 'tile' | 'carpet' | 'concrete' | 'stone' | 'grass';
 
 export type OpeningKind =
@@ -48,6 +51,23 @@ export interface Wall {
 	height: number; // meters (default 2.7432m = 9'-0")
 	exterior: boolean;
 	material: WallMaterial;
+	constraint?: WallConstraint;
+	/** When set, the wall keeps this length (meters) while other elements are edited. */
+	lockedLength?: number;
+	/** Wall type this wall follows; its thickness/material/classification are copied from it. */
+	typeId?: string;
+}
+
+/** Reusable wall configuration. Editing a type updates every wall that uses it. */
+export interface WallType {
+	id: string;
+	name: string;
+	thickness: number; // meters
+	material: WallMaterial;
+	/** Classification: exterior walls get outside dimensions, exterior takeoff, A-WALL layer. */
+	exterior: boolean;
+	/** Optional fixed height (meters); when unset, each wall keeps its own height. */
+	height?: number;
 }
 
 export interface Opening {
@@ -134,6 +154,13 @@ export interface ProjectMetadata {
 	northAngleDeg: number;
 }
 
+/** Where the plan sits on Earth: plan point `anchor` (meters) is at lat/lon (WGS84). */
+export interface GeoLocation {
+	lat: number;
+	lon: number;
+	anchor: Point2D;
+}
+
 export interface FloorLevel {
 	id: string;
 	name: string;
@@ -167,6 +194,13 @@ export interface FloorPlan {
 	layers: Record<LayerId, boolean>;
 	levels?: FloorLevel[];
 	activeLevelId?: string;
+	/** A wall corner chosen as the fixed origin: joints here never move during edits. */
+	origin?: Point2D;
+	wallTypes?: WallType[];
+	/** Wall type the wall and room tools use for new walls (saved per plan). */
+	activeWallTypeId?: string;
+	/** Geographic placement for the map background; rotation is projectMeta.northAngleDeg. */
+	geo?: GeoLocation;
 }
 
 export interface DetectedRoom {

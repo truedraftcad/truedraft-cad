@@ -9,7 +9,9 @@
 		Point2D,
 		SheetSize,
 		SymbolCategory,
-		WallMaterial
+		Wall,
+		WallMaterial,
+		WallType
 	} from '#lib/cad/types.js';
 	import {
 		formatArea,
@@ -32,6 +34,9 @@
 	} from '#lib/cad/symbols.js';
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 	import { syncPlanLevels } from '#lib/cad/levels.js';
+	import { roomWallTypeId, uniqueWallTypeName } from '#lib/cad/wallTypes.js';
+	import { BASEMAP_PROVIDERS, type BasemapStyle } from '#lib/studio/basemap.js';
+	import { geocodeAddress, parseLatLon, type GeocodeResult } from '#lib/studio/geocode.js';
 	import { downloadBlob } from '#lib/exporters/pdf.js';
 	import { trackEvent, trackPurchaseConversion } from '#lib/analytics.js';
 	import { studio, type ToolId, type ViewMode } from '#lib/studio/store.svelte.js';
@@ -45,7 +50,7 @@
 
 	const store = studio;
 
-	type InspectorTab = 'inspect' | 'library' | 'takeoff' | 'layers';
+	type InspectorTab = 'inspect' | 'walls' | 'library' | 'takeoff' | 'layers';
 
 	let inspectorTab = $state<InspectorTab>('inspect');
 	let mounted = $state(false);
@@ -183,6 +188,210 @@
 			? store.plan.dimensions.find((d) => d.id === store.selection?.id) ?? null
 			: null
 	);
+
+	// ---------- Wall types ----------
+	let selectedWallType = $derived(
+		selectedWall?.typeId ? (store.plan.wallTypes ?? []).find((t) => t.id === selectedWall?.typeId) ?? null : null
+	);
+	/** Wall type card to highlight when jumping here from a wall's "Edit type". */
+	let focusedWallTypeId = $state<string | null>(null);
+
+	const wallTypeUsage = (typeId: string) => store.wallTypeUsage(typeId);
+
+	/** Descriptive default name like "Exterior 8" Brick", made unique among the plan's types. */
+	function suggestWallTypeName(props: Pick<WallType, 'exterior' | 'thickness' | 'material'>): string {
+		const label = WALL_MATERIALS.find((m) => m.value === props.material)?.label ?? props.material;
+		const stem = `${props.exterior ? 'Exterior' : 'Interior'} ${formatLength(props.thickness, store.plan.units)} ${label}`;
+		return uniqueWallTypeName(stem, store.plan.wallTypes ?? []);
+	}
+
+	/** Commit a typed length into a wall type field; restores the field on invalid input. */
+	function commitWallTypeLength(
+		t: WallType,
+		field: 'thickness' | 'height',
+		input: HTMLInputElement,
+		min: number,
+		max: number
+	): void {
+		const raw = input.value.trim();
+		if (field === 'height' && raw === '') {
+			if (t.height !== undefined) store.updateWallType(t.id, { height: undefined });
+			return;
+		}
+		const val = parseLength(raw, store.plan.units);
+		if (val === null || val < min || val > max) {
+			const cur = field === 'thickness' ? t.thickness : t.height;
+			input.value = cur === undefined ? '' : formatLength(cur, store.plan.units);
+			store.showToast(`Couldn't use "${raw}" as a ${field}.`, 'error');
+			return;
+		}
+		if (Math.abs(val - (t[field] ?? -1)) > 1e-6) store.updateWallType(t.id, { [field]: val });
+	}
+
+	type TypedWallPatch = Partial<Pick<Wall, 'thickness' | 'material' | 'exterior' | 'height'>>;
+
+	/** An inspector edit on a typed wall, previewed on the canvas until the user picks a target. */
+	let pendingTypedEdit = $state<{
+		wallId: string;
+		typeId: string;
+		original: TypedWallPatch;
+		patch: TypedWallPatch;
+	} | null>(null);
+
+	function stageTypedWallEdit(patch: TypedWallPatch): void {
+		if (!selectedWall || !selectedWallType) return;
+		if (!pendingTypedEdit || pendingTypedEdit.wallId !== selectedWall.id) {
+			const { thickness, material, exterior, height } = selectedWall;
+			pendingTypedEdit = {
+				wallId: selectedWall.id,
+				typeId: selectedWallType.id,
+				original: { thickness, material, exterior, height },
+				patch: {}
+			};
+			// Any other edit, undo/redo or canvas click reverts the preview first.
+			store.beginPreview(cancelTypedWallEdit);
+		}
+		pendingTypedEdit.patch = { ...pendingTypedEdit.patch, ...patch };
+		store.previewWallProps(selectedWall.id, patch);
+	}
+
+	function cancelTypedWallEdit(): void {
+		const p = pendingTypedEdit;
+		if (!p) return;
+		pendingTypedEdit = null;
+		store.endPreview();
+		store.previewWallProps(p.wallId, p.original);
+	}
+
+	function newTypeNameFor(p: { typeId: string; patch: TypedWallPatch }): string {
+		const base = (store.plan.wallTypes ?? []).find((t) => t.id === p.typeId);
+		return suggestWallTypeName({
+			exterior: p.patch.exterior ?? base?.exterior ?? true,
+			thickness: p.patch.thickness ?? base?.thickness ?? 0.1524,
+			material: p.patch.material ?? base?.material ?? 'drywall'
+		});
+	}
+
+	function resolveTypedWallEdit(target: 'type' | 'new' | 'wall'): void {
+		const p = pendingTypedEdit;
+		if (!p) return;
+		const name = newTypeNameFor(p);
+		// Undo the preview first so the real edit is a single, clean undo step.
+		cancelTypedWallEdit();
+		if (target === 'type') {
+			store.updateWallType(p.typeId, p.patch);
+		} else if (target === 'new') {
+			const created = store.forkWallType(p.wallId, p.patch, name);
+			if (created) store.showToast(`Created wall type “${created.name}”. Rename it in the Walls tab.`, 'success');
+		} else {
+			store.updateWall(p.wallId, p.patch);
+		}
+	}
+
+	// Leaving the wall (selection change, Esc, delete) abandons an undecided edit.
+	$effect(() => {
+		const id = selectedWall?.id;
+		if (pendingTypedEdit && pendingTypedEdit.wallId !== id) cancelTypedWallEdit();
+	});
+
+	function multiSelectionCounts(): string {
+		const labels: Record<string, [string, string]> = {
+			room: ['room', 'rooms'],
+			wall: ['wall', 'walls'],
+			opening: ['door/window', 'doors/windows'],
+			fixture: ['fixture', 'fixtures'],
+			dimension: ['dimension', 'dimensions'],
+			annotation: ['label', 'labels']
+		};
+		const counts = new Map<string, number>();
+		for (const s of store.multiSelection) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
+		return [...counts]
+			.map(([k, n]) => `${n} ${labels[k][n === 1 ? 0 : 1]}`)
+			.join(' · ');
+	}
+
+	/** Draft for the "New wall type" form (thickness kept as typed text). */
+	let newTypeDraft = $state<{
+		name: string;
+		exterior: boolean;
+		thickness: string;
+		material: WallMaterial;
+		thicknessTouched: boolean;
+	} | null>(null);
+
+	const defaultThickness = (exterior: boolean) => (exterior ? 0.1524 : 0.1143);
+
+	function startNewWallType(): void {
+		newTypeDraft = {
+			name: '',
+			exterior: true,
+			thickness: formatLength(defaultThickness(true), store.plan.units),
+			material: 'drywall',
+			thicknessTouched: false
+		};
+	}
+
+	function setNewTypeExterior(exterior: boolean): void {
+		if (!newTypeDraft) return;
+		// Switch to the classification's standard thickness unless the user already typed one.
+		const standard = [defaultThickness(true), defaultThickness(false)].map((t) =>
+			formatLength(t, store.plan.units)
+		);
+		if (standard.includes(newTypeDraft.thickness)) {
+			newTypeDraft.thickness = formatLength(defaultThickness(exterior), store.plan.units);
+		}
+		newTypeDraft.exterior = exterior;
+	}
+
+	function submitNewWallType(): void {
+		const d = newTypeDraft;
+		if (!d) return;
+		const thickness = parseLength(d.thickness, store.plan.units);
+		if (thickness === null || thickness < 0.03 || thickness > 1.2) {
+			store.showToast(`Couldn't use "${d.thickness}" as a wall thickness.`, 'error');
+			return;
+		}
+		const name =
+			d.name.trim() ||
+			suggestWallTypeName({ exterior: d.exterior, thickness, material: d.material });
+		const created = store.createWallType({ name, exterior: d.exterior, thickness, material: d.material });
+		focusedWallTypeId = created.id;
+		newTypeDraft = null;
+	}
+
+	// ---------- Map background ----------
+	let mapQuery = $state('');
+	let mapResults = $state<GeocodeResult[]>([]);
+	let mapSearching = $state(false);
+	let lastGeocodeAt = 0;
+
+	async function searchMapLocation(): Promise<void> {
+		const coords = parseLatLon(mapQuery);
+		if (coords) {
+			mapResults = [];
+			store.setGeoLocation(coords.lat, coords.lon);
+			return;
+		}
+		if (!mapQuery.trim()) return;
+		// Nominatim allows at most one request per second.
+		const wait = lastGeocodeAt + 1000 - Date.now();
+		if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+		lastGeocodeAt = Date.now();
+		mapSearching = true;
+		try {
+			mapResults = await geocodeAddress(mapQuery);
+			if (mapResults.length === 0) store.showToast('No place found for that address.', 'info');
+		} catch {
+			store.showToast('Address search is unavailable right now.', 'error');
+		} finally {
+			mapSearching = false;
+		}
+	}
+
+	function editWallType(typeId: string): void {
+		focusedWallTypeId = typeId;
+		inspectorTab = 'walls';
+	}
 
 	// Sync inspector draft strings when selection or units change
 	$effect(() => {
@@ -478,10 +687,16 @@
 			wallLenDraft = formatLength(wallLength(selectedWall), store.plan.units);
 			return;
 		}
+		if (Math.abs(len - wallLength(selectedWall)) < 1e-4) return;
 		const ang = wallAngle(selectedWall);
 		const nx2 = Number((selectedWall.x1 + Math.cos(ang) * len).toFixed(4));
 		const ny2 = Number((selectedWall.y1 + Math.sin(ang) * len).toFixed(4));
-		store.updateWall(selectedWall.id, { x2: nx2, y2: ny2 }, true);
+		store.updateWall(
+			selectedWall.id,
+			// A locked wall is re-locked at the length typed here.
+			{ x2: nx2, y2: ny2, ...(selectedWall.lockedLength !== undefined ? { lockedLength: len } : {}) },
+			true
+		);
 	}
 
 	function commitWallThickness(): void {
@@ -491,7 +706,9 @@
 			wallThickDraft = formatLength(selectedWall.thickness, store.plan.units);
 			return;
 		}
-		store.updateWall(selectedWall.id, { thickness: val }, true);
+		if (Math.abs(val - selectedWall.thickness) < 1e-6) return;
+		if (selectedWallType) stageTypedWallEdit({ thickness: val });
+		else store.updateWall(selectedWall.id, { thickness: val }, true);
 	}
 
 	function commitWallHeight(): void {
@@ -501,7 +718,10 @@
 			wallHeightDraft = formatLength(selectedWall.height, store.plan.units);
 			return;
 		}
-		store.updateWall(selectedWall.id, { height: val }, true);
+		if (Math.abs(val - selectedWall.height) < 1e-6) return;
+		// Only a type that fixes the height needs the "where should this go?" choice.
+		if (selectedWallType?.height !== undefined) stageTypedWallEdit({ height: val });
+		else store.updateWall(selectedWall.id, { height: val }, true);
 	}
 
 	function commitOpeningDim(field: 'width' | 'height' | 'sillHeight', raw: string): void {
@@ -576,6 +796,7 @@
 
 	function handleGlobalKeyDown(e: KeyboardEvent): void {
 		if (e.key === 'Escape') {
+			if (pendingTypedEdit) cancelTypedWallEdit();
 			if (addFloorMenuOpen) addFloorMenuOpen = false;
 			if (plansMenuOpen) plansMenuOpen = false;
 			if (renamingLevelId) renamingLevelId = null;
@@ -976,6 +1197,19 @@
 				>
 					<svg width="15" height="15" viewBox="0 0 16 16" fill="none">
 						<path d="M2.5 6V2.5H6M10 2.5H13.5V6M13.5 10V13.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+					</svg>
+				</button>
+				<button
+					type="button"
+					class="tb-icon-btn"
+					class:on={store.plan.layers.grid}
+					title={store.plan.layers.grid ? 'Hide grid lines (G)' : 'Show grid lines (G)'}
+					aria-label="Toggle grid lines"
+					aria-pressed={store.plan.layers.grid}
+					onclick={() => store.toggleLayer('grid')}
+				>
+					<svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+						<path d="M2.5 2.5H13.5V13.5H2.5Z M6.17 2.5V13.5 M9.83 2.5V13.5 M2.5 6.17H13.5 M2.5 9.83H13.5" stroke="currentColor" stroke-width="1.2" />
 					</svg>
 				</button>
 			</div>
@@ -1602,6 +1836,15 @@
 				<button
 					type="button"
 					role="tab"
+					aria-selected={inspectorTab === 'walls'}
+					class:active={inspectorTab === 'walls'}
+					onclick={() => (inspectorTab = 'walls')}
+				>
+					Walls
+				</button>
+				<button
+					type="button"
+					role="tab"
 					aria-selected={inspectorTab === 'library'}
 					class:active={inspectorTab === 'library'}
 					onclick={() => (inspectorTab = 'library')}
@@ -1631,7 +1874,47 @@
 			<div class="inspector-body">
 				<!-- TAB 1: INSPECT -->
 				{#if inspectorTab === 'inspect'}
-					{#if selectedWall}
+					{#if store.multiSelection.length > 0}
+						{@const counts = multiSelectionCounts()}
+						<div class="insp-section">
+							<div class="insp-head">
+								<h3>Multiple Selection</h3>
+								<span class="mono id-chip">{store.multiSelection.length} items</span>
+							</div>
+							<p class="insp-muted">{counts}</p>
+							{#if store.multiSelection.some((it) => it.kind === 'wall' || it.kind === 'room')}
+								<label class="insp-field">
+									<span>Wall Type</span>
+									<select
+										value="__keep"
+										onchange={(e) => {
+											const v = e.currentTarget.value;
+											if (v === '__keep') return;
+											store.setWallTypeForSelection(
+												store.multiSelection.filter((it) => it.kind === 'wall').map((it) => it.id),
+												store.multiSelection.filter((it) => it.kind === 'room').map((it) => it.id),
+												v
+											);
+											e.currentTarget.value = '__keep';
+										}}
+									>
+										<option value="__keep">Set wall type…</option>
+										{#each store.plan.wallTypes ?? [] as t (t.id)}
+											<option value={t.id}>{t.name}</option>
+										{/each}
+									</select>
+									<small class="insp-muted">Applies to the selected walls and the walls of selected rooms.</small>
+								</label>
+							{/if}
+							<p class="insp-muted">
+								Rooms are removed with their own walls and contents; walls shared with rooms you keep
+								stay.
+							</p>
+							<button type="button" class="danger-btn" onclick={() => store.deleteSelection()}>
+								Delete {store.multiSelection.length} items
+							</button>
+						</div>
+					{:else if selectedWall}
 						<div class="insp-section">
 							<div class="insp-head">
 								<h3>Wall Properties</h3>
@@ -1652,30 +1935,96 @@
 								</div>
 							</label>
 
+							<label class="insp-field">
+								<span>Wall Type</span>
+								<select
+									value={selectedWall.typeId ?? ''}
+									onchange={(e) =>
+										store.setWallType(selectedWall.id, e.currentTarget.value || null)}
+								>
+									{#each store.plan.wallTypes ?? [] as t (t.id)}
+										<option value={t.id}>{t.name}</option>
+									{/each}
+									<option value="">Custom (this wall only)</option>
+								</select>
+							</label>
+
+							{#if pendingTypedEdit && pendingTypedEdit.wallId === selectedWall.id && selectedWallType}
+								{@const uses = wallTypeUsage(selectedWallType.id)}
+								<div class="typed-edit-box" role="group" aria-label="Where should this change go?">
+									<p class="typed-edit-title">Apply this change to…</p>
+									<button type="button" class="typed-edit-opt" onclick={() => resolveTypedWallEdit('type')}>
+										<strong>Update type "{selectedWallType.name}"</strong>
+										<span>{uses} {uses === 1 ? 'wall' : 'walls'} on all floors</span>
+									</button>
+									<button type="button" class="typed-edit-opt" onclick={() => resolveTypedWallEdit('new')}>
+										<strong>Save as new type</strong>
+										<span>“{newTypeNameFor(pendingTypedEdit)}” · this wall only</span>
+									</button>
+									<button type="button" class="typed-edit-opt" onclick={() => resolveTypedWallEdit('wall')}>
+										<strong>Only this wall</strong>
+										<span>Becomes a custom wall</span>
+									</button>
+									<button type="button" class="link-btn" onclick={cancelTypedWallEdit}>Cancel (Esc)</button>
+								</div>
+							{:else if selectedWallType}
+								<p class="insp-muted wall-type-note">
+									{selectedWallType.exterior ? 'Exterior' : 'Interior'} wall · follows type
+									“{selectedWallType.name}”. Editing thickness, height or material below lets you update
+									the type, save a new one, or change only this wall.
+									<button type="button" class="link-btn" onclick={() => editWallType(selectedWallType.id)}>
+										Edit type →
+									</button>
+								</p>
+							{/if}
+
 							<div class="insp-field">
-								<span>Wall Classification</span>
+								<span>Length Lock</span>
 								<div class="seg-2">
 									<button
 										type="button"
-										class:active={selectedWall.exterior}
-										onclick={() =>
-											store.updateWall(selectedWall.id, {
-												exterior: true,
-												thickness: 0.1524
-											})}
+										class:active={selectedWall.lockedLength === undefined}
+										onclick={() => store.setWallLengthLock(selectedWall.id, false)}
 									>
-										Exterior (6")
+										Free
 									</button>
 									<button
 										type="button"
-										class:active={!selectedWall.exterior}
-										onclick={() =>
-											store.updateWall(selectedWall.id, {
-												exterior: false,
-												thickness: 0.1143
-											})}
+										class:active={selectedWall.lockedLength !== undefined}
+										title="Keep this length when other elements are dragged"
+										onclick={() => store.setWallLengthLock(selectedWall.id, true)}
 									>
-										Interior (4.5")
+										🔒 Locked
+									</button>
+								</div>
+							</div>
+
+							<div class="insp-field">
+								<span>Orientation Rule</span>
+								<div class="seg-2">
+									<button
+										type="button"
+										class:active={selectedWall.constraint === 'horizontal'}
+										title="Keep this wall horizontal when other elements are edited"
+										onclick={() =>
+											store.setWallConstraint(
+												selectedWall.id,
+												selectedWall.constraint === 'horizontal' ? null : 'horizontal'
+											)}
+									>
+										↔ Horizontal
+									</button>
+									<button
+										type="button"
+										class:active={selectedWall.constraint === 'vertical'}
+										title="Keep this wall vertical when other elements are edited"
+										onclick={() =>
+											store.setWallConstraint(
+												selectedWall.id,
+												selectedWall.constraint === 'vertical' ? null : 'vertical'
+											)}
+									>
+										↕ Vertical
 									</button>
 								</div>
 							</div>
@@ -1707,10 +2056,11 @@
 								<span>Material</span>
 								<select
 									value={selectedWall.material}
-									onchange={(e) =>
-										store.updateWall(selectedWall.id, {
-											material: e.currentTarget.value as WallMaterial
-										})}
+									onchange={(e) => {
+										const material = e.currentTarget.value as WallMaterial;
+										if (selectedWallType) stageTypedWallEdit({ material });
+										else store.updateWall(selectedWall.id, { material });
+									}}
 								>
 									{#each WALL_MATERIALS as m}
 										<option value={m.value}>{m.label}</option>
@@ -1907,6 +2257,7 @@
 							</button>
 						</div>
 					{:else if selectedRoom}
+						{@const roomType = roomWallTypeId(store.plan, selectedRoom.polygon)}
 						<div class="insp-section">
 							<div class="insp-head">
 								<h3>Room Properties</h3>
@@ -1923,6 +2274,29 @@
 									<strong class="mono">{formatLength(selectedRoom.perimeterM, store.plan.units)}</strong>
 								</div>
 							</div>
+
+							<label class="insp-field">
+								<span>Wall Type</span>
+								<select
+									value={roomType === 'mixed' ? '__mixed' : (roomType ?? '')}
+									onchange={(e) => {
+										const v = e.currentTarget.value;
+										if (v === '__mixed') return;
+										store.setWallTypeForSelection([], [selectedRoom.centroidKey], v || null);
+									}}
+								>
+									{#if roomType === 'mixed'}
+										<option value="__mixed" disabled>Mixed</option>
+									{/if}
+									{#each store.plan.wallTypes ?? [] as t (t.id)}
+										<option value={t.id}>{t.name}</option>
+									{/each}
+									{#if roomType === null}
+										<option value="">Custom walls</option>
+									{/if}
+								</select>
+								<small class="insp-muted">Applies to this room's walls (shared walls change for both rooms).</small>
+							</label>
 
 							<label class="insp-field">
 								<span>Room Name</span>
@@ -2214,9 +2588,325 @@
 								</button>
 							{/if}
 						</div>
+
+						<div class="insp-section">
+							<div class="insp-head">
+								<h3>Map Background</h3>
+								<span class="mono id-chip">GEO</span>
+							</div>
+
+							<div class="seg-2">
+								<button
+									type="button"
+									class:active={!store.basemap.visible}
+									onclick={() => store.setBasemap({ visible: false })}
+								>
+									Off
+								</button>
+								<button
+									type="button"
+									class:active={store.basemap.visible}
+									onclick={() => store.setBasemap({ visible: true })}
+								>
+									On
+								</button>
+							</div>
+
+							<div class="seg-2">
+								{#each Object.entries(BASEMAP_PROVIDERS) as [style, provider] (style)}
+									<button
+										type="button"
+										class:active={store.basemap.style === style}
+										onclick={() => store.setBasemap({ style: style as BasemapStyle, visible: true })}
+									>
+										{provider.label}
+									</button>
+								{/each}
+							</div>
+
+							<div class="insp-field">
+								<span>Grid lines</span>
+								<div class="seg-2">
+									<button
+										type="button"
+										class:active={!store.plan.layers.grid}
+										onclick={() => store.plan.layers.grid && store.toggleLayer('grid')}
+									>
+										Hidden
+									</button>
+									<button
+										type="button"
+										class:active={store.plan.layers.grid}
+										onclick={() => !store.plan.layers.grid && store.toggleLayer('grid')}
+									>
+										Shown
+									</button>
+								</div>
+							</div>
+
+							<label class="insp-field">
+								<span>Opacity ({Math.round(store.basemap.opacity * 100)}%)</span>
+								<input
+									type="range"
+									min="0.1"
+									max="1"
+									step="0.05"
+									value={store.basemap.opacity}
+									oninput={(e) => store.setBasemap({ opacity: Number(e.currentTarget.value) })}
+								/>
+							</label>
+
+							<form
+								class="insp-field"
+								onsubmit={(e) => {
+									e.preventDefault();
+									void searchMapLocation();
+								}}
+							>
+								<span>Location</span>
+								<div class="inline-commit">
+									<input
+										type="text"
+										bind:value={mapQuery}
+										placeholder="Address or 48.137, 11.575"
+										aria-label="Address or coordinates"
+									/>
+									<button type="submit" class="mini-btn" disabled={mapSearching}>
+										{mapSearching ? '…' : 'Find'}
+									</button>
+								</div>
+							</form>
+							{#if mapResults.length > 0}
+								<div class="map-results">
+									{#each mapResults as r (r.label + r.lat + r.lon)}
+										<button
+											type="button"
+											class="map-result"
+											onclick={() => {
+												store.setGeoLocation(r.lat, r.lon);
+												mapResults = [];
+											}}
+										>
+											{r.label}
+										</button>
+									{/each}
+								</div>
+							{/if}
+
+							{#if store.plan.geo}
+								<p class="insp-muted mono">
+									{store.plan.geo.lat.toFixed(6)}, {store.plan.geo.lon.toFixed(6)}
+								</p>
+								<label class="insp-field">
+									<span>North angle (° clockwise from plan up)</span>
+									<input
+										type="number"
+										class="mono"
+										min="0"
+										max="360"
+										step="0.5"
+										value={store.plan.projectMeta.northAngleDeg}
+										onchange={(e) => {
+											const v = Number(e.currentTarget.value);
+											if (Number.isFinite(v)) store.updatePlanMeta({ northAngleDeg: ((v % 360) + 360) % 360 });
+										}}
+									/>
+								</label>
+								<div class="insp-row-2">
+									<button
+										type="button"
+										class="btn btn-sm"
+										class:active={store.basemapAlign}
+										onclick={() => {
+											store.basemapAlign = !store.basemapAlign;
+											if (store.basemapAlign) store.setBasemap({ visible: true });
+										}}
+									>
+										{store.basemapAlign ? 'Done aligning' : 'Align by dragging'}
+									</button>
+									<button type="button" class="btn btn-sm" onclick={() => store.clearGeoLocation()}>
+										Clear location
+									</button>
+								</div>
+							{:else}
+								<p class="insp-muted">
+									Find an address to place the plan on the map. The plan's fixed origin (or its centre)
+									is put at that spot; then align it by dragging.
+								</p>
+							{/if}
+							<p class="insp-muted map-sources">
+								Map © OpenStreetMap contributors · Imagery © Esri. Shown in the editor only, not in
+								exports.
+							</p>
+						</div>
 					{/if}
 
 				<!-- TAB 2: LIBRARY -->
+				{:else if inspectorTab === 'walls'}
+					<div class="insp-section">
+						<div class="insp-head">
+							<h3>Wall Types</h3>
+							<span class="mono id-chip">{(store.plan.wallTypes ?? []).length} types</span>
+						</div>
+						<p class="insp-muted">
+							Changing a type updates every wall that uses it, on all floors. The type marked
+							<strong>Draw</strong> is used for new walls and rooms.
+						</p>
+
+						{#each store.plan.wallTypes ?? [] as t (t.id)}
+							{@const uses = wallTypeUsage(t.id)}
+							<div class="wall-type-card" class:focused={focusedWallTypeId === t.id}>
+								<div class="wall-type-top">
+									<input
+										type="text"
+										class="wall-type-name"
+										aria-label="Wall type name"
+										value={t.name}
+										onchange={(e) => {
+											const name = e.currentTarget.value.trim();
+											if (name) store.updateWallType(t.id, { name });
+											else e.currentTarget.value = t.name;
+										}}
+									/>
+									<label class="wall-type-draw" title="Use this type for new walls">
+										<input
+											type="radio"
+											name="active-wall-type"
+											checked={store.activeWallType?.id === t.id}
+											onchange={() => store.setActiveWallType(t.id)}
+										/>
+										Draw
+									</label>
+								</div>
+
+								<div class="seg-2">
+									<button
+										type="button"
+										class:active={t.exterior}
+										onclick={() => store.updateWallType(t.id, { exterior: true })}
+									>
+										Exterior
+									</button>
+									<button
+										type="button"
+										class:active={!t.exterior}
+										onclick={() => store.updateWallType(t.id, { exterior: false })}
+									>
+										Interior
+									</button>
+								</div>
+
+								<div class="insp-row-2">
+									<label class="insp-field">
+										<span>Thickness</span>
+										<input
+											type="text"
+											class="mono"
+											value={formatLength(t.thickness, store.plan.units)}
+											onblur={(e) => commitWallTypeLength(t, 'thickness', e.currentTarget, 0.03, 1.2)}
+											onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+										/>
+									</label>
+									<label class="insp-field">
+										<span>Height</span>
+										<input
+											type="text"
+											class="mono"
+											placeholder="Per wall"
+											value={t.height === undefined ? '' : formatLength(t.height, store.plan.units)}
+											onblur={(e) => commitWallTypeLength(t, 'height', e.currentTarget, 0.3, 30)}
+											onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+										/>
+									</label>
+								</div>
+
+								<label class="insp-field">
+									<span>Material</span>
+									<select
+										value={t.material}
+										onchange={(e) =>
+											store.updateWallType(t.id, { material: e.currentTarget.value as WallMaterial })}
+									>
+										{#each WALL_MATERIALS as m}
+											<option value={m.value}>{m.label}</option>
+										{/each}
+									</select>
+								</label>
+
+								<div class="wall-type-foot">
+									<span class="insp-muted">{uses} {uses === 1 ? 'wall' : 'walls'}</span>
+									{#if selectedWall && selectedWall.typeId !== t.id}
+										<button type="button" class="link-btn" onclick={() => store.setWallType(selectedWall.id, t.id)}>
+											Apply to selected wall
+										</button>
+									{/if}
+									<button
+										type="button"
+										class="link-btn danger"
+										title="Walls of this type keep their look and become custom walls"
+										onclick={() => store.deleteWallType(t.id)}
+									>
+										Delete
+									</button>
+								</div>
+							</div>
+						{/each}
+
+						{#if newTypeDraft}
+							<form
+								class="wall-type-card focused"
+								onsubmit={(e) => {
+									e.preventDefault();
+									submitNewWallType();
+								}}
+							>
+								<strong class="new-type-title">New wall type</strong>
+								<label class="insp-field">
+									<span>Name</span>
+									<input type="text" bind:value={newTypeDraft.name} placeholder="e.g. Party wall 8&quot;" />
+								</label>
+								<div class="insp-field">
+									<span>Classification</span>
+									<div class="seg-2">
+										<button
+											type="button"
+											class:active={newTypeDraft.exterior}
+											onclick={() => setNewTypeExterior(true)}
+										>
+											Exterior
+										</button>
+										<button
+											type="button"
+											class:active={!newTypeDraft.exterior}
+											onclick={() => setNewTypeExterior(false)}
+										>
+											Interior
+										</button>
+									</div>
+								</div>
+								<div class="insp-row-2">
+									<label class="insp-field">
+										<span>Thickness</span>
+										<input type="text" class="mono" bind:value={newTypeDraft.thickness} />
+									</label>
+									<label class="insp-field">
+										<span>Material</span>
+										<select bind:value={newTypeDraft.material}>
+											{#each WALL_MATERIALS as m}
+												<option value={m.value}>{m.label}</option>
+											{/each}
+										</select>
+									</label>
+								</div>
+								<div class="wall-type-foot">
+									<button type="submit" class="mini-btn">Create type</button>
+									<button type="button" class="link-btn" onclick={() => (newTypeDraft = null)}>Cancel</button>
+								</div>
+							</form>
+						{:else}
+							<button type="button" class="mini-btn" onclick={startNewWallType}>+ New wall type</button>
+						{/if}
+					</div>
 				{:else if inspectorTab === 'library'}
 					{#if store.tool === 'door' || store.tool === 'window'}
 						<div class="insp-section">
@@ -2739,6 +3429,11 @@
 	.tb-icon-btn:hover:not(:disabled) {
 		background: var(--td-bg);
 		border-color: var(--td-ink);
+	}
+
+	.tb-icon-btn.on {
+		color: var(--td-accent);
+		border-color: var(--td-accent);
 	}
 
 	.tb-icon-btn:disabled {
@@ -3366,7 +4061,7 @@
 
 	.inspector-tabs {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(5, 1fr);
 		border-bottom: 1px solid var(--td-line);
 		flex-shrink: 0;
 	}
@@ -3434,6 +4129,146 @@
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--td-ink-secondary);
+	}
+
+	.wall-type-card {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 10px;
+		border: 1px solid var(--td-line);
+		border-radius: 4px;
+	}
+
+	.wall-type-card.focused {
+		border-color: var(--td-accent);
+		box-shadow: 0 0 0 1px var(--td-accent);
+	}
+
+	.wall-type-top {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.wall-type-name {
+		flex: 1;
+		min-width: 0;
+		font-weight: 600;
+		font-size: 13px;
+	}
+
+	.wall-type-draw {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--td-ink-secondary);
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.wall-type-foot {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.wall-type-foot .insp-muted {
+		margin-right: auto;
+	}
+
+	.typed-edit-box {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 10px;
+		border: 1.5px solid var(--td-accent);
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--td-accent) 6%, transparent);
+	}
+
+	.typed-edit-title {
+		margin: 0;
+		font-size: 12px;
+		font-weight: 700;
+	}
+
+	.typed-edit-opt {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1px;
+		padding: 6px 8px;
+		text-align: left;
+		background: var(--td-surface, #fff);
+		border: 1px solid var(--td-line);
+		border-radius: 3px;
+		cursor: pointer;
+		font: inherit;
+	}
+
+	.typed-edit-opt:hover {
+		border-color: var(--td-accent);
+	}
+
+	.typed-edit-opt strong {
+		font-size: 12px;
+	}
+
+	.typed-edit-opt span {
+		font-size: 11px;
+		color: var(--td-ink-secondary);
+	}
+
+	.map-results {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.map-result {
+		text-align: left;
+		font: inherit;
+		font-size: 11px;
+		padding: 5px 7px;
+		background: var(--td-surface);
+		border: 1px solid var(--td-line);
+		border-radius: 3px;
+		cursor: pointer;
+	}
+
+	.map-result:hover {
+		border-color: var(--td-accent);
+	}
+
+	.map-sources {
+		font-size: 10px;
+	}
+
+	.new-type-title {
+		font-size: 13px;
+	}
+
+	.wall-type-note {
+		margin: 0;
+	}
+
+	.link-btn {
+		background: none;
+		border: none;
+		padding: 0;
+		font: inherit;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--td-accent);
+		cursor: pointer;
+	}
+
+	.link-btn.danger {
+		color: #b42318;
 	}
 
 	.insp-muted {

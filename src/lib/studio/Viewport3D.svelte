@@ -13,6 +13,7 @@
 		import { getSymbolById } from '#lib/cad/symbols.js';
 		import { isDoorKind, wallAngle, wallLength } from '#lib/cad/geometry.js';
 		import type { StudioStore } from './store.svelte.js';
+		import { BASEMAP_PROVIDERS, TileCache, paintBasemapSquare } from './basemap.js';
 
 		interface Props {
 			store: StudioStore;
@@ -36,6 +37,60 @@
 
 	// Cached procedural floor textures
 	const floorTextures = new Map<FloorMaterial, THREE.CanvasTexture>();
+
+	// Map / satellite ground: tiles around the plan painted onto one texture.
+	const MAP_TEXTURE_PX = 2048;
+	let gridHelper: THREE.GridHelper | null = null;
+	let mapMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
+	let mapCanvas: HTMLCanvasElement | null = null;
+	let mapTexture: THREE.CanvasTexture | null = null;
+	let mapSize = 0;
+	let mapTimer: ReturnType<typeof setTimeout> | null = null;
+	const mapTiles = new TileCache(() => scheduleMapGround(), 200);
+
+	/** Redraw the map ground soon (coalesces tile arrivals and align-drag updates). */
+	function scheduleMapGround(): void {
+		if (mapTimer) return;
+		mapTimer = setTimeout(() => {
+			mapTimer = null;
+			updateMapGround();
+		}, 120);
+	}
+
+	function updateMapGround(): void {
+		if (!mapMesh || !mapCanvas || !mapTexture) return;
+		const geo = store.plan.geo;
+		const show = store.basemap.visible && !!geo;
+		mapMesh.visible = show;
+		if (gridHelper) gridHelper.visible = !show && store.plan.layers.grid;
+		if (!show || !geo) return;
+
+		// A square around the plan: three times its size, between 80 m and 300 m across.
+		const b = store.computed.bounds;
+		const size = Math.min(300, Math.max(80, Math.max(b.width, b.height) * 3));
+		const cx = Number.isFinite(b.centerX) ? b.centerX : 0;
+		const cy = Number.isFinite(b.centerY) ? b.centerY : 0;
+		const ctx = mapCanvas.getContext('2d');
+		if (!ctx) return;
+		paintBasemapSquare(ctx, mapTiles, BASEMAP_PROVIDERS[store.basemap.style], geo, store.plan.projectMeta.northAngleDeg, {
+			minX: cx - size / 2,
+			minY: cy - size / 2,
+			size
+		});
+		mapTexture.needsUpdate = true;
+
+		if (size !== mapSize) {
+			mapMesh.geometry.dispose();
+			mapMesh.geometry = new THREE.PlaneGeometry(size, size);
+			mapSize = size;
+		}
+		// Plan (x, y) is 3D (x, z); canvas row 0 is the plan's min y, which the rotated plane puts at min z.
+		mapMesh.position.set(cx, -0.002, cy);
+		const opacity = store.basemap.opacity;
+		mapMesh.material.opacity = opacity;
+		mapMesh.material.transparent = opacity < 1;
+		mapMesh.material.needsUpdate = true;
+	}
 
 	// Orbit controller state
 	let orbitTarget = new THREE.Vector3(0, 0.5, 0);
@@ -874,7 +929,14 @@
 		renderer.setSize(rw, rh, false);
 		camera.aspect = rw / rh;
 		camera.updateProjectionMatrix();
+		// The map background is editor-only: keep it out of exported snapshots.
+		const mapWasVisible = mapMesh?.visible ?? false;
+		if (mapMesh) mapMesh.visible = false;
+		const gridWasVisible = gridHelper?.visible ?? false;
+		if (gridHelper && mapWasVisible) gridHelper.visible = store.plan.layers.grid;
 		renderer.render(scene, camera);
+		if (mapMesh) mapMesh.visible = mapWasVisible;
+		if (gridHelper) gridHelper.visible = gridWasVisible;
 
 		const out = document.createElement('canvas');
 		out.width = rw;
@@ -1035,6 +1097,22 @@
 		const grid = new THREE.GridHelper(80, 80, 0xcbd2dc, 0xd8dde4);
 		grid.position.y = 0.001;
 		scene.add(grid);
+		gridHelper = grid;
+
+		mapCanvas = document.createElement('canvas');
+		mapCanvas.width = MAP_TEXTURE_PX;
+		mapCanvas.height = MAP_TEXTURE_PX;
+		mapTexture = new THREE.CanvasTexture(mapCanvas);
+		mapTexture.colorSpace = THREE.SRGBColorSpace;
+		mapTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+		mapMesh = new THREE.Mesh(
+			new THREE.PlaneGeometry(1, 1),
+			new THREE.MeshStandardMaterial({ map: mapTexture, roughness: 1, metalness: 0 })
+		);
+		mapMesh.rotation.x = -Math.PI / 2;
+		mapMesh.receiveShadow = true;
+		mapMesh.visible = false;
+		scene.add(mapMesh);
 
 		planGroup = new THREE.Group();
 		scene.add(planGroup);
@@ -1113,6 +1191,12 @@
 				window.removeEventListener('keydown', onKeyDown);
 				window.removeEventListener('keyup', onKeyUp);
 			if (planGroup) disposeGroup(planGroup);
+			if (mapTimer) clearTimeout(mapTimer);
+			if (mapMesh) {
+				mapMesh.geometry.dispose();
+				mapMesh.material.dispose();
+			}
+			mapTexture?.dispose();
 			for (const tex of floorTextures.values()) tex.dispose();
 			floorTextures.clear();
 			if (renderer) {
@@ -1121,6 +1205,20 @@
 			}
 		};
 	});
+
+		// Map ground follows the location, orientation, plan extent and map settings.
+		$effect(() => {
+			void [
+				store.basemap.visible,
+				store.basemap.style,
+				store.basemap.opacity,
+				store.plan.geo,
+				store.plan.projectMeta.northAngleDeg,
+				store.plan.layers.grid,
+				store.computed.bounds
+			];
+			scheduleMapGround();
+		});
 
 		// Rebuild 3D geometry whenever plan, computed rooms, camera mode, or story scope changes
 		$effect(() => {

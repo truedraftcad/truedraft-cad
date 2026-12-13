@@ -6,20 +6,43 @@ import {
 	type DetectedRoom,
 	type FloorPlan,
 	type Fixture,
+	type GeoLocation,
 	type LayerId,
 	type LicenseStatus,
 		type Opening,
 		type OpeningKind,
+		type Point2D,
 		type ProjectMetadata,
 		type RoomOverride,
 		type SheetSize,
 		type TextAnnotation,
 		type UnderlayImage,
 		type UnitSystem,
-		type Wall
+		type Wall,
+		type WallConstraint,
+		type WallType
 	} from '#lib/cad/types.js';
-	import { computePlan, isDoorKind, isWindowKind } from '#lib/cad/geometry.js';
+	import { computePlan, detectRooms, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
+	import { moveRoom } from '#lib/cad/roomMove.js';
+	import { deleteItemsFromPlan, deleteRoomsFromPlan, moveSelection } from '#lib/cad/selectionOps.js';
+	import { JOINT_TOL, polygonHasVertexNear, wallEnds } from '#lib/cad/roomGeometry.js';
+	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
+	import {
+		addWallType,
+		countWallTypeUsage,
+		deleteWallType,
+		ensureWallTypes,
+		linkNewWalls,
+		setWallTypeForSelection,
+		setWallTypeOnWall,
+		updateWallType
+	} from '#lib/cad/wallTypes.js';
+	import {
+		enforceWallConstraints,
+		setWallConstraint,
+		setWallLengthLock
+	} from '#lib/cad/constraints.js';
 	import {
 		addFloorLevel,
 		computeAllLevels,
@@ -34,6 +57,7 @@ import {
 	} from '#lib/cad/levels.js';
 	import { createBlankPlan, STARTER_TEMPLATES } from '#lib/cad/templates.js';
 import { trackEvent } from '#lib/analytics.js';
+import type { BasemapStyle } from './basemap.js';
 
 export type ToolId =
 	| 'select'
@@ -77,6 +101,56 @@ export interface StudioUser {
 
 const STORAGE_PLAN_KEY = 'truedraft_active_plan_v1';
 const STORAGE_LICENSE_KEY = 'truedraft_license_key';
+const STORAGE_UNITS_KEY = 'truedraft_units_pref';
+const STORAGE_BASEMAP_KEY = 'truedraft_basemap_pref';
+
+export interface BasemapSettings {
+	visible: boolean;
+	style: BasemapStyle;
+	/** 0..1 */
+	opacity: number;
+}
+
+const DEFAULT_BASEMAP: BasemapSettings = { visible: false, style: 'satellite', opacity: 0.85 };
+
+/** Map background display settings are a per-user preference, remembered across plans and reloads. */
+function readBasemapPref(): BasemapSettings {
+	if (typeof window === 'undefined') return { ...DEFAULT_BASEMAP };
+	try {
+		const raw = JSON.parse(window.localStorage.getItem(STORAGE_BASEMAP_KEY) ?? 'null') as Partial<BasemapSettings> | null;
+		if (!raw || typeof raw !== 'object') return { ...DEFAULT_BASEMAP };
+		return {
+			visible: raw.visible === true,
+			style: raw.style === 'map' || raw.style === 'satellite' ? raw.style : DEFAULT_BASEMAP.style,
+			opacity:
+				typeof raw.opacity === 'number' && raw.opacity >= 0 && raw.opacity <= 1
+					? raw.opacity
+					: DEFAULT_BASEMAP.opacity
+		};
+	} catch {
+		return { ...DEFAULT_BASEMAP };
+	}
+}
+
+/** The user's last chosen display units (ft-in vs meters), remembered across plans and reloads. */
+function readUnitsPref(): UnitSystem | null {
+	if (typeof window === 'undefined') return null;
+	try {
+		const v = window.localStorage.getItem(STORAGE_UNITS_KEY);
+		return v === 'imperial' || v === 'metric' ? v : null;
+	} catch {
+		return null;
+	}
+}
+
+function writeUnitsPref(units: UnitSystem): void {
+	if (typeof window === 'undefined') return;
+	try {
+		window.localStorage.setItem(STORAGE_UNITS_KEY, units);
+	} catch {
+		// storage unavailable - preference just won't persist
+	}
+}
 const SESSION_UTM_KEY = 'truedraft_utm';
 const MAX_HISTORY = 80;
 
@@ -121,8 +195,10 @@ function isValidFloorPlan(value: unknown): value is FloorPlan {
 }
 
 function normalizePlan(plan: FloorPlan): FloorPlan {
+	const unitsPref = readUnitsPref();
 	return syncPlanLevels({
-		...plan,
+		...ensureWallTypes(plan),
+		...(unitsPref ? { units: unitsPref } : {}),
 		layers: {
 			...DEFAULT_LAYERS,
 			...(plan.layers ?? {})
@@ -215,8 +291,50 @@ export class StudioStore {
 	tool = $state<ToolId>('select');
 	activeOpeningKind = $state<OpeningKind>('door_single');
 	activeFixtureSymbolId = $state<string>('sofa_3seat');
-	activeWallExterior = $state<boolean>(true);
+	/** Wall type used by the wall and room tools for new walls (saved with the plan). */
+	activeWallType = $derived<WallType | null>(
+		this.plan.wallTypes?.find((t) => t.id === this.plan.activeWallTypeId) ??
+			this.plan.wallTypes?.[0] ??
+			null
+	);
+
+	/** Properties for a newly drawn wall, taken from the active wall type. */
+	newWallProps(): Pick<Wall, 'thickness' | 'exterior' | 'material' | 'height'> & { typeId?: string } {
+		const t = this.activeWallType;
+		if (!t) return { thickness: 0.1524, exterior: true, material: 'drywall', height: 2.7432 };
+		return {
+			thickness: t.thickness,
+			exterior: t.exterior,
+			material: t.material,
+			height: t.height ?? 2.7432,
+			typeId: t.id
+		};
+	}
 	selection = $state<Selection | null>(null);
+	/** Items picked by drag-select (2+ items). Empty unless a multi-selection is active. */
+	multiSelection = $state<Selection[]>([]);
+
+	/** Whether an item is selected, singly or as part of a multi-selection. */
+	isSelected(kind: SelectionKind, id: string): boolean {
+		if (this.selection?.kind === kind && this.selection.id === id) return true;
+		return this.multiSelection.some((s) => s.kind === kind && s.id === id);
+	}
+
+	/** Replace the selection with a set of items (one item becomes a normal single selection). */
+	selectItems(items: Selection[]): void {
+		if (items.length === 1) {
+			this.selection = items[0];
+			this.multiSelection = [];
+		} else {
+			this.selection = null;
+			this.multiSelection = items;
+		}
+	}
+
+	clearSelection(): void {
+		this.selection = null;
+		this.multiSelection = [];
+	}
 
 	snap = $state<SnapSettings>({
 		grid: true,
@@ -263,6 +381,7 @@ export class StudioStore {
 		}
 
 	#pruneSelection(): void {
+		this.multiSelection = []; // undo/redo: a stale multi-selection is simply dropped
 		if (!this.selection) return;
 		const { kind, id } = this.selection;
 		const exists =
@@ -289,6 +408,7 @@ export class StudioStore {
 	#hasTrackedEdit = false;
 
 			pushHistory(silent = false): void {
+				this.interruptPreview();
 				const snapshot = clonePlan(syncPlanLevels(this.plan));
 				const next = [...this.#undoStack, snapshot];
 				this.#undoStack = next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
@@ -300,25 +420,34 @@ export class StudioStore {
 			}
 
 		undo(): boolean {
+			this.interruptPreview();
 			if (this.#undoStack.length === 0) return false;
 			const prev = this.#undoStack[this.#undoStack.length - 1];
 			this.#undoStack = this.#undoStack.slice(0, -1);
 			this.#redoStack = [...this.#redoStack, clonePlan(syncPlanLevels(this.plan))];
-			this.plan = normalizePlan(prev);
+			this.plan = this.#keepDrawingType(normalizePlan(prev));
 			this.#pruneSelection();
 			this.#persist();
 			return true;
 		}
 
 		redo(): boolean {
+			this.interruptPreview();
 			if (this.#redoStack.length === 0) return false;
 			const next = this.#redoStack[this.#redoStack.length - 1];
 			this.#redoStack = this.#redoStack.slice(0, -1);
 			this.#undoStack = [...this.#undoStack, clonePlan(syncPlanLevels(this.plan))];
-			this.plan = normalizePlan(next);
+			this.plan = this.#keepDrawingType(normalizePlan(next));
 			this.#pruneSelection();
 			this.#persist();
 			return true;
+		}
+
+		/** The drawing type is a preference, not an edit: undo/redo shouldn't change it. */
+		#keepDrawingType(restored: FloorPlan): FloorPlan {
+			const current = this.plan.activeWallTypeId;
+			if (!current || !restored.wallTypes?.some((t) => t.id === current)) return restored;
+			return { ...restored, activeWallTypeId: current };
 		}
 
 		loadPlan(nextPlan: FloorPlan): void {
@@ -346,7 +475,7 @@ export class StudioStore {
 
 	addWall(wall: Omit<Wall, 'id'>): Wall {
 		this.pushHistory();
-		const created: Wall = { ...wall, id: uid('w') };
+		const [created] = linkNewWalls([{ ...wall, id: uid('w') }], this.plan.wallTypes ?? []);
 		this.plan = {
 			...this.plan,
 			walls: [...this.plan.walls, created]
@@ -363,7 +492,12 @@ export class StudioStore {
 		options: TracedBatchOptions = {}
 	): void {
 		this.pushHistory();
-		const nextWalls = walls.map((w) => ({ ...w, id: w.id || uid('w') }));
+		// Traced/generated walls without a type adopt the first type of their classification.
+		const nextWalls = linkNewWalls(
+			walls.map((w) => ({ ...w, id: w.id || uid('w') })),
+			this.plan.wallTypes ?? [],
+			{ byClassification: true }
+		);
 		const nextOpenings = openings.map((o) => ({ ...o, id: o.id || uid('op') }));
 		const preservePlanId =
 			options.preservePlanId ??
@@ -386,8 +520,20 @@ export class StudioStore {
 		if (idx === -1) return;
 		if (recordHistory) this.pushHistory();
 		const nextWalls = this.plan.walls.slice();
-		nextWalls[idx] = { ...nextWalls[idx], ...patch, id };
-		this.plan = { ...this.plan, walls: nextWalls };
+		const merged: Wall = { ...nextWalls[idx], ...patch, id };
+		// Hand-editing a typed wall's type-controlled properties turns it into a custom wall.
+		const type = merged.typeId ? this.plan.wallTypes?.find((t) => t.id === merged.typeId) : null;
+		if (
+			type &&
+			(merged.thickness !== type.thickness ||
+				merged.material !== type.material ||
+				merged.exterior !== type.exterior ||
+				(type.height !== undefined && merged.height !== type.height))
+		) {
+			delete merged.typeId;
+		}
+		nextWalls[idx] = merged;
+		this.plan = { ...this.plan, walls: enforceWallConstraints(this.plan.walls, nextWalls, this.plan.origin) };
 		this.#persist();
 	}
 
@@ -414,7 +560,11 @@ export class StudioStore {
 		}
 		this.plan = {
 			...this.plan,
-			walls: this.plan.walls.map((w) => map.get(w.id) ?? w)
+			walls: enforceWallConstraints(
+				this.plan.walls,
+				this.plan.walls.map((w) => map.get(w.id) ?? w),
+				this.plan.origin
+			)
 		};
 		this.#persist();
 	}
@@ -548,6 +698,322 @@ export class StudioStore {
 			this.selection = null;
 		}
 		this.#persist();
+	}
+
+	/**
+	 * Move a room as a unit by (dx, dy) relative to `base` (the plan as it was when the drag
+	 * started), so repeated calls during a drag never accumulate rounding or wall splits.
+	 * Pushes one undo step on the first applied frame (`historyPushed` false). With `detach` the room
+	 * is unsnapped from walls it shares (see moveRoom). Returns false, leaving the plan as `base`, if
+	 * the move would drag the fixed origin.
+	 */
+	moveRoomFrom(
+		base: FloorPlan,
+		room: DetectedRoom,
+		dx: number,
+		dy: number,
+		opts: { detach?: boolean; historyPushed?: boolean } = {}
+	): boolean {
+		// mergeOverlaps: where the room lands on another room's wall, keep a single wall.
+		const { plan: moved, movedWallIds } = moveRoom(base, room.polygon, dx, dy, {
+			makeId: () => uid('w'),
+			mergeOverlaps: true,
+			detach: opts.detach
+		});
+		// An attached move drags every wall on the outline; an unsnapped one only the room's own walls.
+		const o = base.origin;
+		const dragsOrigin =
+			!!o &&
+			(opts.detach
+				? base.walls.some(
+						(w) =>
+							movedWallIds.has(w.id) &&
+							wallEnds(w).some((p) => Math.hypot(p.x - o.x, p.y - o.y) <= JOINT_TOL)
+					)
+				: polygonHasVertexNear(room.polygon, o));
+		if (dragsOrigin) {
+			if (opts.historyPushed) this.plan = base;
+			return false;
+		}
+		if (!opts.historyPushed) this.pushHistory();
+		this.plan = {
+			...moved,
+			walls: enforceWallConstraints(base.walls, moved.walls, base.origin, {
+				// An unsnapped room lets go of walls that T into it instead of dragging them along.
+				ignoreTeeHosts: opts.detach ? movedWallIds : undefined
+			})
+		};
+		// Rooms without a saved override are keyed by centroid, which changes as they move.
+		const target = { x: room.centroid.x + dx, y: room.centroid.y + dy };
+		const movedRoom = this.computed.rooms.find((r) => pointInPolygon(target, r.polygon));
+		if (movedRoom) this.selection = { kind: 'room', id: movedRoom.centroidKey };
+		this.#persist();
+		return true;
+	}
+
+	/**
+	 * Move the multi-selection by (dx, dy) relative to `base` (the plan at drag start). Pushes one
+	 * undo step on the first applied frame. Returns false (plan left as `base`) if it would drag the
+	 * fixed origin.
+	 */
+	moveSelectionFrom(
+		base: FloorPlan,
+		items: Selection[],
+		dx: number,
+		dy: number,
+		opts: { historyPushed?: boolean } = {}
+	): boolean {
+		const { plan: moved, movedWallIds } = moveSelection(base, items, dx, dy, () => uid('w'));
+		const o = base.origin;
+		if (
+			o &&
+			base.walls.some(
+				(w) =>
+					movedWallIds.has(w.id) &&
+					wallEnds(w).some((p) => Math.hypot(p.x - o.x, p.y - o.y) <= JOINT_TOL)
+			)
+		) {
+			if (opts.historyPushed) this.plan = base;
+			return false;
+		}
+		if (!opts.historyPushed) this.pushHistory();
+		this.plan = { ...moved, walls: enforceWallConstraints(base.walls, moved.walls, base.origin) };
+		// Rooms without a saved override are keyed by centroid; re-key the selected rooms.
+		const baseRooms = detectRooms(base.walls, base.rooms);
+		this.multiSelection = items.map((it) => {
+			if (it.kind !== 'room') return it;
+			const r = baseRooms.find((b) => b.centroidKey === it.id || b.id === it.id);
+			if (!r) return it;
+			const target = { x: r.centroid.x + dx, y: r.centroid.y + dy };
+			const now = this.computed.rooms.find((c) => pointInPolygon(target, c.polygon));
+			return now ? { kind: 'room', id: now.centroidKey } : it;
+		});
+		this.#persist();
+		return true;
+	}
+
+	/** Apply a typed length to a wall's or custom dimension's measurement, stretching the plan. */
+	setMeasuredLength(target: { kind: 'wall' | 'dimension'; id: string }, newLength: number): void {
+		let next =
+			target.kind === 'wall'
+				? setWallLength(this.plan, target.id, newLength)
+				: setDimensionLength(this.plan, target.id, newLength);
+		if (next === this.plan) return;
+		// Typing a value into a locked dimension re-locks it at the new value.
+		if (target.kind === 'wall') {
+			next = {
+				...next,
+				walls: next.walls.map((w) =>
+					w.id === target.id && w.lockedLength !== undefined ? { ...w, lockedLength: newLength } : w
+				)
+			};
+		}
+		this.pushHistory();
+		this.plan = { ...next, walls: enforceWallConstraints(this.plan.walls, next.walls, this.plan.origin) };
+		this.#persist();
+	}
+
+	/** Add, change or clear (null) a wall's horizontal/vertical rule. */
+	setWallConstraint(id: string, constraint: WallConstraint | null): void {
+		if (!this.plan.walls.some((w) => w.id === id)) return;
+		this.pushHistory();
+		this.plan = { ...this.plan, walls: setWallConstraint(this.plan.walls, id, constraint) };
+		this.#persist();
+	}
+
+	/** Lock a wall at its current length, or unlock it. */
+	setWallLengthLock(id: string, locked: boolean): void {
+		const w = this.plan.walls.find((x) => x.id === id);
+		if (!w || (w.lockedLength !== undefined) === locked) return;
+		this.pushHistory();
+		this.plan = { ...this.plan, walls: setWallLengthLock(this.plan.walls, id, locked) };
+		this.#persist();
+	}
+
+	/** Choose (or clear with null) the corner that never moves during edits. */
+	setOrigin(point: Point2D | null): void {
+		this.pushHistory();
+		const { origin: _drop, ...rest } = this.plan;
+		this.plan = point ? { ...rest, origin: { x: point.x, y: point.y } } : rest;
+		this.#persist();
+	}
+
+	// ---------- Wall types ----------
+
+	/** Create a new wall type (starting from `base`, or the active type) and return it. */
+	createWallType(base?: Partial<Omit<WallType, 'id'>>): WallType {
+		const src = this.activeWallType;
+		const type: WallType = {
+			id: uid('wt'),
+			name: base?.name ?? 'New wall type',
+			thickness: base?.thickness ?? src?.thickness ?? 0.1524,
+			material: base?.material ?? src?.material ?? 'drywall',
+			exterior: base?.exterior ?? src?.exterior ?? true,
+			...(base?.height !== undefined ? { height: base.height } : {})
+		};
+		this.pushHistory();
+		this.plan = addWallType(this.plan, type);
+		this.#persist();
+		return type;
+	}
+
+	/** Number of walls (on all floors) that use a wall type. */
+	wallTypeUsage(id: string): number {
+		return countWallTypeUsage(this.plan, id);
+	}
+
+	/** Edit a wall type; every wall of that type (on all floors) is updated. */
+	updateWallType(id: string, patch: Partial<Omit<WallType, 'id'>>): void {
+		const next = updateWallType(this.plan, id, patch);
+		if (next === this.plan) return;
+		this.pushHistory();
+		this.plan = next;
+		this.#persist();
+	}
+
+	/** Delete a wall type; its walls keep their look but become custom walls. */
+	deleteWallType(id: string): void {
+		if (!this.plan.wallTypes?.some((t) => t.id === id)) return;
+		this.pushHistory();
+		this.plan = deleteWallType(this.plan, id);
+		this.#persist();
+	}
+
+	/** Choose the type used for new walls. A drawing preference, so not an undo step. */
+	setActiveWallType(id: string): void {
+		if (!this.plan.wallTypes?.some((t) => t.id === id)) return;
+		this.plan = { ...this.plan, activeWallTypeId: id };
+		this.#persist();
+	}
+
+	#previewCancel: (() => void) | null = null;
+
+	/**
+	 * Register how to revert an on-screen preview (see previewWallProps). Any later edit, undo, redo
+	 * or canvas interaction calls it first, so a preview never leaks into history or a drag snapshot.
+	 */
+	beginPreview(cancel: () => void): void {
+		this.#previewCancel = cancel;
+	}
+
+	endPreview(): void {
+		this.#previewCancel = null;
+	}
+
+	/** Revert a pending preview, if any. */
+	interruptPreview(): void {
+		const cancel = this.#previewCancel;
+		this.#previewCancel = null;
+		cancel?.();
+	}
+
+	/**
+	 * Show unsaved changes on a typed wall without detaching it from its type, recording history, or
+	 * saving. Used while the user decides where an inspector edit should go; revert by previewing the
+	 * original values.
+	 */
+	previewWallProps(wallId: string, props: Partial<Pick<Wall, 'thickness' | 'material' | 'exterior' | 'height'>>): void {
+		this.plan = {
+			...this.plan,
+			walls: this.plan.walls.map((w) => (w.id === wallId ? { ...w, ...props } : w))
+		};
+	}
+
+	/** Create a new type from a typed wall plus changes, and assign the wall to it (one undo step). */
+	forkWallType(
+		wallId: string,
+		patch: Partial<Omit<WallType, 'id'>>,
+		name: string
+	): WallType | null {
+		const wall = this.plan.walls.find((w) => w.id === wallId);
+		if (!wall) return null;
+		const base = this.plan.wallTypes?.find((t) => t.id === wall.typeId);
+		const type: WallType = {
+			id: uid('wt'),
+			name,
+			thickness: patch.thickness ?? base?.thickness ?? wall.thickness,
+			material: patch.material ?? base?.material ?? wall.material,
+			exterior: patch.exterior ?? base?.exterior ?? wall.exterior,
+			...((patch.height ?? base?.height) !== undefined ? { height: patch.height ?? base?.height } : {})
+		};
+		this.pushHistory();
+		this.plan = setWallTypeOnWall(addWallType(this.plan, type), wallId, type.id);
+		this.#persist();
+		return type;
+	}
+
+	/** Set the wall type of explicit walls plus all walls of the given rooms (one undo step). */
+	setWallTypeForSelection(wallIds: string[], roomKeys: string[], typeId: string | null): void {
+		this.pushHistory();
+		this.plan = setWallTypeForSelection(this.plan, wallIds, roomKeys, typeId, () => uid('w'));
+		this.#persist();
+	}
+
+	/** Set a wall's type, or make it a custom wall with null. */
+	setWallType(wallId: string, typeId: string | null): void {
+		this.pushHistory();
+		this.plan = setWallTypeOnWall(this.plan, wallId, typeId);
+		this.#persist();
+	}
+
+	// ---------- Map background ----------
+
+	/** Display settings for the map/satellite background (a browser preference, not part of the plan). */
+	basemap = $state<BasemapSettings>(readBasemapPref());
+	/** While on, dragging on the canvas slides (Shift: rotates) the map under the plan. */
+	basemapAlign = $state(false);
+
+	setBasemap(patch: Partial<BasemapSettings>): void {
+		this.basemap = { ...this.basemap, ...patch };
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem(STORAGE_BASEMAP_KEY, JSON.stringify(this.basemap));
+		} catch {
+			// storage unavailable - the setting just won't persist
+		}
+	}
+
+	/**
+	 * Place the plan at a latitude/longitude. The plan point that sits there is kept if the plan was
+	 * already placed; otherwise it's the fixed origin, or the middle of the plan.
+	 */
+	setGeoLocation(lat: number, lon: number): void {
+		const b = this.computed.bounds;
+		const anchor =
+			this.plan.geo?.anchor ??
+			this.plan.origin ??
+			(this.plan.walls.length > 0 ? { x: b.centerX, y: b.centerY } : { x: 0, y: 0 });
+		this.pushHistory();
+		this.plan = { ...this.plan, geo: { lat, lon, anchor: { ...anchor } } };
+		if (!this.basemap.visible) this.setBasemap({ visible: true });
+		this.#persist();
+	}
+
+	clearGeoLocation(): void {
+		if (!this.plan.geo) return;
+		this.pushHistory();
+		const { geo: _drop, ...rest } = this.plan;
+		this.plan = rest;
+		this.basemapAlign = false;
+		this.#persist();
+	}
+
+	/**
+	 * Align the map during a drag: set location and north angle relative to the drag start. Pushes one
+	 * undo step on the first frame (`historyPushed` false).
+	 */
+	alignMapFrom(geo: GeoLocation, northAngleDeg: number, historyPushed: boolean): void {
+		if (!historyPushed) this.pushHistory();
+		this.plan = {
+			...this.plan,
+			geo,
+			projectMeta: { ...this.plan.projectMeta, northAngleDeg }
+		};
+		this.#persist();
+	}
+
+	snapshotPlan(): FloorPlan {
+		return clonePlan(this.plan);
 	}
 
 	updateRoomOverride(
@@ -741,18 +1207,29 @@ export class StudioStore {
 	setPlanSettings(
 		patch: Partial<Pick<FloorPlan, 'name' | 'units' | 'scale' | 'sheetSize'>>
 	): void {
-		this.pushHistory();
+		// Units are a display preference (geometry is always meters), so switching them is
+		// remembered for every plan and is not an undo step.
+		const onlyUnits = Object.keys(patch).every((k) => k === 'units');
+		if (!onlyUnits) this.pushHistory();
 		this.plan = {
 			...this.plan,
 			...patch
 		};
 		if (patch.units) {
+			writeUnitsPref(patch.units);
 			this.snap.gridStepM = patch.units === 'metric' ? 0.25 : 0.1524;
 		}
 		this.#persist();
 	}
 
 	deleteSelection(): void {
+		if (this.multiSelection.length > 0) {
+			this.pushHistory();
+			this.plan = deleteItemsFromPlan(this.plan, this.multiSelection, () => uid('w'));
+			this.clearSelection();
+			this.#persist();
+			return;
+		}
 		if (!this.selection) return;
 		const { kind, id } = this.selection;
 		switch (kind) {
@@ -772,9 +1249,19 @@ export class StudioStore {
 				this.deleteAnnotation(id);
 				break;
 			case 'room':
-				this.selection = null;
+				this.deleteRoom(id);
 				break;
 		}
+	}
+
+	/** Delete a room with its own walls, openings and contents (shared walls stay). */
+	deleteRoom(key: string): void {
+		const next = deleteRoomsFromPlan(this.plan, [key], () => uid('w'));
+		if (next === this.plan) return;
+		this.pushHistory();
+		this.plan = next;
+		this.clearSelection();
+		this.#persist();
 	}
 
 	async refreshLicense(): Promise<LicenseStatus> {
