@@ -76,6 +76,11 @@
 	let inlineTextVal = $state('');
 	let inlineInputEl = $state<HTMLInputElement | null>(null);
 
+	// Inline dimension value editor
+	type DimTarget = { kind: 'wall' | 'dimension'; id: string };
+	let dimEdit = $state<{ target: DimTarget; screen: Point2D; value: string } | null>(null);
+	let dimEditInputEl = $state<HTMLInputElement | null>(null);
+
 	// Pan / drag state
 	let spaceHeld = $state(false);
 	let spaceDragged = false;
@@ -494,54 +499,12 @@
 			}
 		}
 
-			// 7. Automatic wall dimensions
+			// 7. Automatic wall dimensions + custom dimensions
 			if (layers.dimensions) {
-				const hasMatchingCustomDim = (w: (typeof plan.walls)[number]) =>
-					plan.dimensions.some(
-						(d) =>
-							(Math.hypot(d.x1 - w.x1, d.y1 - w.y1) < 0.25 &&
-								Math.hypot(d.x2 - w.x2, d.y2 - w.y2) < 0.25) ||
-							(Math.hypot(d.x1 - w.x2, d.y1 - w.y2) < 0.25 &&
-								Math.hypot(d.x2 - w.x1, d.y2 - w.y1) < 0.25)
-					);
-
-				for (const w of plan.walls) {
-					const len = wallLength(w);
-					if (len < 0.35) continue;
-					const isSelected =
-						interactive && store.selection?.kind === 'wall' && store.selection.id === w.id;
-					if (!isSelected && hasMatchingCustomDim(w)) continue;
-					if (!w.exterior && !isSelected && z < 44) continue;
-					const offset = w.exterior ? -0.42 : 0.28;
-					drawDimensionLine(
-						ctx,
-						{ x: w.x1, y: w.y1 },
-						{ x: w.x2, y: w.y2 },
-						offset,
-						formatLength(len, plan.units),
-						z,
-						isSelected ? '#1D4ED8' : '#525B66',
-						bgColor
-					);
+				for (const d of dimensionLabels(z, interactive)) {
+					drawDimensionLine(ctx, d.p1, d.p2, d.offset, d.label, z, d.color, bgColor);
 				}
-
-			// Custom dimensions
-			for (const d of plan.dimensions) {
-				const isSelected =
-					interactive && store.selection?.kind === 'dimension' && store.selection.id === d.id;
-				const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
-				drawDimensionLine(
-					ctx,
-					{ x: d.x1, y: d.y1 },
-					{ x: d.x2, y: d.y2 },
-					d.offset,
-					d.label || formatLength(len, plan.units),
-					z,
-					isSelected ? '#1D4ED8' : '#111418',
-					bgColor
-				);
 			}
-		}
 
 		// 8. Text annotations
 		if (layers.annotations) {
@@ -1069,6 +1032,136 @@
 		ctx.restore();
 	}
 
+	interface DimensionLabel {
+		target: DimTarget;
+		p1: Point2D;
+		p2: Point2D;
+		offset: number;
+		label: string;
+		color: string;
+	}
+
+	/** Every dimension currently drawn on the plan (auto wall dims first, then custom ones). */
+	function dimensionLabels(z: number, interactive: boolean): DimensionLabel[] {
+		const plan = store.plan;
+		const out: DimensionLabel[] = [];
+		const hasMatchingCustomDim = (w: Wall) =>
+			plan.dimensions.some(
+				(d) =>
+					(Math.hypot(d.x1 - w.x1, d.y1 - w.y1) < 0.25 &&
+						Math.hypot(d.x2 - w.x2, d.y2 - w.y2) < 0.25) ||
+					(Math.hypot(d.x1 - w.x2, d.y1 - w.y2) < 0.25 &&
+						Math.hypot(d.x2 - w.x1, d.y2 - w.y1) < 0.25)
+			);
+
+		for (const w of plan.walls) {
+			const len = wallLength(w);
+			if (len < 0.35) continue;
+			const isSelected =
+				interactive && store.selection?.kind === 'wall' && store.selection.id === w.id;
+			if (!isSelected && hasMatchingCustomDim(w)) continue;
+			if (!w.exterior && !isSelected && z < 44) continue;
+			out.push({
+				target: { kind: 'wall', id: w.id },
+				p1: { x: w.x1, y: w.y1 },
+				p2: { x: w.x2, y: w.y2 },
+				offset: w.exterior ? -0.42 : 0.28,
+				label: formatLength(len, plan.units),
+				color: isSelected ? '#1D4ED8' : '#525B66'
+			});
+		}
+
+		for (const d of plan.dimensions) {
+			const isSelected =
+				interactive && store.selection?.kind === 'dimension' && store.selection.id === d.id;
+			const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+			out.push({
+				target: { kind: 'dimension', id: d.id },
+				p1: { x: d.x1, y: d.y1 },
+				p2: { x: d.x2, y: d.y2 },
+				offset: d.offset,
+				label: d.label || formatLength(len, plan.units),
+				color: isSelected ? '#1D4ED8' : '#111418'
+			});
+		}
+		return out;
+	}
+
+	const DIM_LABEL_FONT = '500 10px "JetBrains Mono", monospace';
+	let measureCtx: CanvasRenderingContext2D | null = null;
+
+	function measureDimLabel(text: string): number {
+		measureCtx ??= document.createElement('canvas').getContext('2d');
+		if (!measureCtx) return text.length * 6.2;
+		measureCtx.font = DIM_LABEL_FONT;
+		return measureCtx.measureText(text).width;
+	}
+
+	/** Label centre (world) and reading angle, matching drawDimensionLine's layout. */
+	function dimLabelFrame(d: DimensionLabel): { center: Point2D; angle: number } | null {
+		const dx = d.p2.x - d.p1.x;
+		const dy = d.p2.y - d.p1.y;
+		const len = Math.hypot(dx, dy);
+		if (len < 1e-4) return null;
+		const nx = -dy / len;
+		const ny = dx / len;
+		const center = {
+			x: (d.p1.x + d.p2.x) / 2 + nx * d.offset,
+			y: (d.p1.y + d.p2.y) / 2 + ny * d.offset
+		};
+		let angle = Math.atan2(dy, dx);
+		if (angle > Math.PI / 2 || angle < -Math.PI / 2) angle += Math.PI;
+		return { center, angle };
+	}
+
+	function hitDimensionLabel(worldPt: Point2D): DimensionLabel | null {
+		if (!store.plan.layers.dimensions) return null;
+		const labels = dimensionLabels(zoom, true);
+		// Custom dimensions are drawn last (on top), so test them first.
+		for (let i = labels.length - 1; i >= 0; i--) {
+			const d = labels[i];
+			const frame = dimLabelFrame(d);
+			if (!frame) continue;
+			const rx = (worldPt.x - frame.center.x) * zoom;
+			const ry = (worldPt.y - frame.center.y) * zoom;
+			const c = Math.cos(-frame.angle);
+			const sn = Math.sin(-frame.angle);
+			const lx = rx * c - ry * sn;
+			const ly = rx * sn + ry * c;
+			const halfW = measureDimLabel(d.label) / 2 + 6;
+			if (Math.abs(lx) <= halfW && Math.abs(ly) <= 9) return d;
+		}
+		return null;
+	}
+
+	function openDimensionEditor(d: DimensionLabel): void {
+		const frame = dimLabelFrame(d);
+		if (!frame) return;
+		const len = Math.hypot(d.p2.x - d.p1.x, d.p2.y - d.p1.y);
+		dimEdit = {
+			target: d.target,
+			screen: worldToScreen(frame.center.x, frame.center.y),
+			value: formatLength(len, store.plan.units)
+		};
+		// Focus after the pointer's own mousedown/focus handling has finished.
+		setTimeout(() => {
+			dimEditInputEl?.focus();
+			dimEditInputEl?.select();
+		}, 0);
+	}
+
+	function commitDimensionEdit(): void {
+		if (!dimEdit) return;
+		const { target, value } = dimEdit;
+		dimEdit = null;
+		const meters = parseLength(value, store.plan.units);
+		if (meters === null || !(meters >= 0.05)) {
+			store.showToast(`Couldn't read "${value}" as a length.`, 'error');
+			return;
+		}
+		store.setMeasuredLength(target, meters);
+	}
+
 	function drawDimensionLine(
 		ctx: CanvasRenderingContext2D,
 		p1: Point2D,
@@ -1132,11 +1225,10 @@
 		if (angle > Math.PI / 2 || angle < -Math.PI / 2) {
 			angle += Math.PI;
 		}
-		const fontPx = 10;
 		ctx.translate(midX, midY);
 		ctx.rotate(angle);
 		ctx.scale(1 / z, 1 / z);
-		ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
+		ctx.font = DIM_LABEL_FONT;
 		const textW = ctx.measureText(label).width;
 		const padX = 4;
 		const pillH = 14;
@@ -1813,6 +1905,13 @@
 			}
 
 			case 'select': {
+				const dimHit = hitDimensionLabel(worldPt);
+				if (dimHit) {
+					store.selection = { kind: dimHit.target.kind, id: dimHit.target.id };
+					dragState = null;
+					openDimensionEditor(dimHit);
+					return;
+				}
 				const { hit } = hitTestSelection(worldPt);
 				if (!hit) {
 					store.selection = null;
@@ -2100,6 +2199,7 @@
 
 	function onWheel(e: WheelEvent): void {
 		e.preventDefault();
+		dimEdit = null; // its screen position would go stale
 		const pt = getCanvasLocalPoint(e);
 		// Pinch-to-zoom on trackpads fires wheel with ctrlKey=true
 		if (e.ctrlKey) {
@@ -2373,7 +2473,12 @@
 	let cursorStyle = $derived.by(() => {
 		if (isPanning) return 'grabbing';
 		if (spaceHeld || store.tool === 'pan') return 'grab';
-		if (store.tool === 'select') return 'default';
+		if (store.tool === 'select') {
+			// Depends on cursor, camera and plan so it refreshes as any of them change.
+			void [cursorWorld, zoom, store.plan, store.selection];
+			if (!dragState && cursorScreen && hitDimensionLabel(cursorWorld)) return 'text';
+			return 'default';
+		}
 		return 'crosshair';
 	});
 </script>
@@ -2411,6 +2516,30 @@
 						inlineTextPos = null;
 						inlineTextVal = '';
 					}
+				}}
+			/>
+		</form>
+	{/if}
+
+	{#if dimEdit}
+		<form
+			class="dim-edit-form"
+			style:left="{dimEdit.screen.x}px"
+			style:top="{dimEdit.screen.y}px"
+			onsubmit={(e) => {
+				e.preventDefault();
+				commitDimensionEdit();
+			}}
+		>
+			<input
+				bind:this={dimEditInputEl}
+				bind:value={dimEdit.value}
+				aria-label="Dimension length"
+				spellcheck="false"
+				autocomplete="off"
+				onblur={() => (dimEdit = null)}
+				onkeydown={(e) => {
+					if (e.key === 'Escape') dimEdit = null;
 				}}
 			/>
 		</form>
@@ -2488,6 +2617,31 @@
 		outline: none;
 		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
 	}
+
+	.dim-edit-form {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		z-index: 20;
+		display: flex;
+		gap: 4px;
+		align-items: center;
+	}
+
+	.dim-edit-form input {
+		font-family: 'JetBrains Mono', ui-monospace, monospace;
+		font-size: 12px;
+		font-weight: 600;
+		color: #111418;
+		background: #ffffff;
+		border: 1.5px solid #1d4ed8;
+		border-radius: 3px;
+		padding: 3px 6px;
+		width: 96px;
+		text-align: center;
+		outline: none;
+		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
+	}
+
 
 	.canvas-hud {
 		position: absolute;

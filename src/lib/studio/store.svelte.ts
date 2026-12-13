@@ -21,6 +21,7 @@ import {
 	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import { moveRoomInPlan } from '#lib/cad/roomMove.js';
+	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
 	import {
 		addFloorLevel,
 		computeAllLevels,
@@ -564,6 +565,18 @@ export class StudioStore {
 		const target = { x: room.centroid.x + dx, y: room.centroid.y + dy };
 		const movedRoom = this.computed.rooms.find((r) => pointInPolygon(target, r.polygon));
 		if (movedRoom) this.selection = { kind: 'room', id: movedRoom.centroidKey };
+		this.#persist();
+	}
+
+	/** Apply a typed length to a wall's or custom dimension's measurement, stretching the plan. */
+	setMeasuredLength(target: { kind: 'wall' | 'dimension'; id: string }, newLength: number): void {
+		const next =
+			target.kind === 'wall'
+				? setWallLength(this.plan, target.id, newLength)
+				: setDimensionLength(this.plan, target.id, newLength);
+		if (next === this.plan) return;
+		this.pushHistory();
+		this.plan = next;
 		this.#persist();
 	}
 
