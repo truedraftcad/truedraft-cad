@@ -6,6 +6,7 @@ import {
 	type DetectedRoom,
 	type FloorPlan,
 	type Fixture,
+	type GeoLocation,
 	type LayerId,
 	type LicenseStatus,
 		type Opening,
@@ -56,6 +57,7 @@ import {
 	} from '#lib/cad/levels.js';
 	import { createBlankPlan, STARTER_TEMPLATES } from '#lib/cad/templates.js';
 import { trackEvent } from '#lib/analytics.js';
+import type { BasemapStyle } from './basemap.js';
 
 export type ToolId =
 	| 'select'
@@ -100,6 +102,35 @@ export interface StudioUser {
 const STORAGE_PLAN_KEY = 'truedraft_active_plan_v1';
 const STORAGE_LICENSE_KEY = 'truedraft_license_key';
 const STORAGE_UNITS_KEY = 'truedraft_units_pref';
+const STORAGE_BASEMAP_KEY = 'truedraft_basemap_pref';
+
+export interface BasemapSettings {
+	visible: boolean;
+	style: BasemapStyle;
+	/** 0..1 */
+	opacity: number;
+}
+
+const DEFAULT_BASEMAP: BasemapSettings = { visible: false, style: 'satellite', opacity: 0.85 };
+
+/** Map background display settings are a per-user preference, remembered across plans and reloads. */
+function readBasemapPref(): BasemapSettings {
+	if (typeof window === 'undefined') return { ...DEFAULT_BASEMAP };
+	try {
+		const raw = JSON.parse(window.localStorage.getItem(STORAGE_BASEMAP_KEY) ?? 'null') as Partial<BasemapSettings> | null;
+		if (!raw || typeof raw !== 'object') return { ...DEFAULT_BASEMAP };
+		return {
+			visible: raw.visible === true,
+			style: raw.style === 'map' || raw.style === 'satellite' ? raw.style : DEFAULT_BASEMAP.style,
+			opacity:
+				typeof raw.opacity === 'number' && raw.opacity >= 0 && raw.opacity <= 1
+					? raw.opacity
+					: DEFAULT_BASEMAP.opacity
+		};
+	} catch {
+		return { ...DEFAULT_BASEMAP };
+	}
+}
 
 /** The user's last chosen display units (ft-in vs meters), remembered across plans and reloads. */
 function readUnitsPref(): UnitSystem | null {
@@ -922,6 +953,62 @@ export class StudioStore {
 	setWallType(wallId: string, typeId: string | null): void {
 		this.pushHistory();
 		this.plan = setWallTypeOnWall(this.plan, wallId, typeId);
+		this.#persist();
+	}
+
+	// ---------- Map background ----------
+
+	/** Display settings for the map/satellite background (a browser preference, not part of the plan). */
+	basemap = $state<BasemapSettings>(readBasemapPref());
+	/** While on, dragging on the canvas slides (Shift: rotates) the map under the plan. */
+	basemapAlign = $state(false);
+
+	setBasemap(patch: Partial<BasemapSettings>): void {
+		this.basemap = { ...this.basemap, ...patch };
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem(STORAGE_BASEMAP_KEY, JSON.stringify(this.basemap));
+		} catch {
+			// storage unavailable - the setting just won't persist
+		}
+	}
+
+	/**
+	 * Place the plan at a latitude/longitude. The plan point that sits there is kept if the plan was
+	 * already placed; otherwise it's the fixed origin, or the middle of the plan.
+	 */
+	setGeoLocation(lat: number, lon: number): void {
+		const b = this.computed.bounds;
+		const anchor =
+			this.plan.geo?.anchor ??
+			this.plan.origin ??
+			(this.plan.walls.length > 0 ? { x: b.centerX, y: b.centerY } : { x: 0, y: 0 });
+		this.pushHistory();
+		this.plan = { ...this.plan, geo: { lat, lon, anchor: { ...anchor } } };
+		if (!this.basemap.visible) this.setBasemap({ visible: true });
+		this.#persist();
+	}
+
+	clearGeoLocation(): void {
+		if (!this.plan.geo) return;
+		this.pushHistory();
+		const { geo: _drop, ...rest } = this.plan;
+		this.plan = rest;
+		this.basemapAlign = false;
+		this.#persist();
+	}
+
+	/**
+	 * Align the map during a drag: set location and north angle relative to the drag start. Pushes one
+	 * undo step on the first frame (`historyPushed` false).
+	 */
+	alignMapFrom(geo: GeoLocation, northAngleDeg: number, historyPushed: boolean): void {
+		if (!historyPushed) this.pushHistory();
+		this.plan = {
+			...this.plan,
+			geo,
+			projectMeta: { ...this.plan.projectMeta, northAngleDeg }
+		};
 		this.#persist();
 	}
 

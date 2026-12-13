@@ -35,6 +35,8 @@
 	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 	import { syncPlanLevels } from '#lib/cad/levels.js';
 	import { roomWallTypeId, uniqueWallTypeName } from '#lib/cad/wallTypes.js';
+	import { BASEMAP_PROVIDERS, type BasemapStyle } from '#lib/studio/basemap.js';
+	import { geocodeAddress, parseLatLon, type GeocodeResult } from '#lib/studio/geocode.js';
 	import { downloadBlob } from '#lib/exporters/pdf.js';
 	import { trackEvent, trackPurchaseConversion } from '#lib/analytics.js';
 	import { studio, type ToolId, type ViewMode } from '#lib/studio/store.svelte.js';
@@ -355,6 +357,35 @@
 		const created = store.createWallType({ name, exterior: d.exterior, thickness, material: d.material });
 		focusedWallTypeId = created.id;
 		newTypeDraft = null;
+	}
+
+	// ---------- Map background ----------
+	let mapQuery = $state('');
+	let mapResults = $state<GeocodeResult[]>([]);
+	let mapSearching = $state(false);
+	let lastGeocodeAt = 0;
+
+	async function searchMapLocation(): Promise<void> {
+		const coords = parseLatLon(mapQuery);
+		if (coords) {
+			mapResults = [];
+			store.setGeoLocation(coords.lat, coords.lon);
+			return;
+		}
+		if (!mapQuery.trim()) return;
+		// Nominatim allows at most one request per second.
+		const wait = lastGeocodeAt + 1000 - Date.now();
+		if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+		lastGeocodeAt = Date.now();
+		mapSearching = true;
+		try {
+			mapResults = await geocodeAddress(mapQuery);
+			if (mapResults.length === 0) store.showToast('No place found for that address.', 'info');
+		} catch {
+			store.showToast('Address search is unavailable right now.', 'error');
+		} finally {
+			mapSearching = false;
+		}
 	}
 
 	function editWallType(typeId: string): void {
@@ -2544,6 +2575,137 @@
 								</button>
 							{/if}
 						</div>
+
+						<div class="insp-section">
+							<div class="insp-head">
+								<h3>Map Background</h3>
+								<span class="mono id-chip">GEO</span>
+							</div>
+
+							<div class="seg-2">
+								<button
+									type="button"
+									class:active={!store.basemap.visible}
+									onclick={() => store.setBasemap({ visible: false })}
+								>
+									Off
+								</button>
+								<button
+									type="button"
+									class:active={store.basemap.visible}
+									onclick={() => store.setBasemap({ visible: true })}
+								>
+									On
+								</button>
+							</div>
+
+							<div class="seg-2">
+								{#each Object.entries(BASEMAP_PROVIDERS) as [style, provider] (style)}
+									<button
+										type="button"
+										class:active={store.basemap.style === style}
+										onclick={() => store.setBasemap({ style: style as BasemapStyle, visible: true })}
+									>
+										{provider.label}
+									</button>
+								{/each}
+							</div>
+
+							<label class="insp-field">
+								<span>Opacity ({Math.round(store.basemap.opacity * 100)}%)</span>
+								<input
+									type="range"
+									min="0.1"
+									max="1"
+									step="0.05"
+									value={store.basemap.opacity}
+									oninput={(e) => store.setBasemap({ opacity: Number(e.currentTarget.value) })}
+								/>
+							</label>
+
+							<form
+								class="insp-field"
+								onsubmit={(e) => {
+									e.preventDefault();
+									void searchMapLocation();
+								}}
+							>
+								<span>Location</span>
+								<div class="inline-commit">
+									<input
+										type="text"
+										bind:value={mapQuery}
+										placeholder="Address or 48.137, 11.575"
+										aria-label="Address or coordinates"
+									/>
+									<button type="submit" class="mini-btn" disabled={mapSearching}>
+										{mapSearching ? '…' : 'Find'}
+									</button>
+								</div>
+							</form>
+							{#if mapResults.length > 0}
+								<div class="map-results">
+									{#each mapResults as r (r.label + r.lat + r.lon)}
+										<button
+											type="button"
+											class="map-result"
+											onclick={() => {
+												store.setGeoLocation(r.lat, r.lon);
+												mapResults = [];
+											}}
+										>
+											{r.label}
+										</button>
+									{/each}
+								</div>
+							{/if}
+
+							{#if store.plan.geo}
+								<p class="insp-muted mono">
+									{store.plan.geo.lat.toFixed(6)}, {store.plan.geo.lon.toFixed(6)}
+								</p>
+								<label class="insp-field">
+									<span>North angle (° clockwise from plan up)</span>
+									<input
+										type="number"
+										class="mono"
+										min="0"
+										max="360"
+										step="0.5"
+										value={store.plan.projectMeta.northAngleDeg}
+										onchange={(e) => {
+											const v = Number(e.currentTarget.value);
+											if (Number.isFinite(v)) store.updatePlanMeta({ northAngleDeg: ((v % 360) + 360) % 360 });
+										}}
+									/>
+								</label>
+								<div class="insp-row-2">
+									<button
+										type="button"
+										class="btn btn-sm"
+										class:active={store.basemapAlign}
+										onclick={() => {
+											store.basemapAlign = !store.basemapAlign;
+											if (store.basemapAlign) store.setBasemap({ visible: true });
+										}}
+									>
+										{store.basemapAlign ? 'Done aligning' : 'Align by dragging'}
+									</button>
+									<button type="button" class="btn btn-sm" onclick={() => store.clearGeoLocation()}>
+										Clear location
+									</button>
+								</div>
+							{:else}
+								<p class="insp-muted">
+									Find an address to place the plan on the map. The plan's fixed origin (or its centre)
+									is put at that spot; then align it by dragging.
+								</p>
+							{/if}
+							<p class="insp-muted map-sources">
+								Map © OpenStreetMap contributors · Imagery © Esri. Shown in the editor only, not in
+								exports.
+							</p>
+						</div>
 					{/if}
 
 				<!-- TAB 2: LIBRARY -->
@@ -4021,6 +4183,31 @@
 	.typed-edit-opt span {
 		font-size: 11px;
 		color: var(--td-ink-secondary);
+	}
+
+	.map-results {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.map-result {
+		text-align: left;
+		font: inherit;
+		font-size: 11px;
+		padding: 5px 7px;
+		background: var(--td-surface);
+		border: 1px solid var(--td-line);
+		border-radius: 3px;
+		cursor: pointer;
+	}
+
+	.map-result:hover {
+		border-color: var(--td-accent);
+	}
+
+	.map-sources {
+		font-size: 10px;
 	}
 
 	.new-type-title {

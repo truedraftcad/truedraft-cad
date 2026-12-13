@@ -23,6 +23,16 @@
 	} from '#lib/cad/geometry.js';
 	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
 	import { itemsInRect, selectionSnapInfo, type MarqueeMode } from '#lib/cad/selectionOps.js';
+	import {
+		TILE_SIZE,
+		planToLatLon,
+		tileZoomFor,
+		tilesCovering,
+		worldPxToPlanTransform,
+		type TileId
+	} from '#lib/cad/geo.js';
+	import { BASEMAP_PROVIDERS, TileCache, tileUrl } from './basemap.js';
+	import type { GeoLocation } from '#lib/cad/types.js';
 	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
@@ -151,6 +161,15 @@
 				warned: boolean;
 		  }
 		| {
+				/** Sliding (or, with Shift, rotating) the map background under the plan. */
+				kind: 'map_align';
+				startWorld: Point2D;
+				geo0: GeoLocation;
+				north0: number;
+				rotate: boolean;
+				historyPushed: boolean;
+		  }
+		| {
 				kind: 'marquee';
 				start: Point2D;
 				additive: boolean;
@@ -165,6 +184,12 @@
 		  };
 
 	let dragState: DragState | null = null;
+
+	// Map background tiles: bump `tileTick` when a tile arrives so the canvas redraws.
+	let tileTick = $state(0);
+	let tileCache: TileCache | null = null;
+	/** Set per frame: room fills are drawn see-through so the map shows under the plan. */
+	let mapUnderPlan = false;
 	/** Drag-select box being drawn (world coords); crossing = right-to-left. */
 	let marquee = $state<{ a: Point2D; b: Point2D; mode: MarqueeMode } | null>(null);
 	let roomSnap = $state<{ kind: RoomSnapKind; points: Point2D[] }>({ kind: 'none', points: [] });
@@ -451,6 +476,16 @@
 		ctx.rect(rulerSize, rulerSize, width - rulerSize, height - rulerSize);
 		ctx.clip();
 
+		// 0. Map / satellite background (editor only, never in exports)
+		mapUnderPlan = interactive && store.basemap.visible && !!plan.geo;
+		if (mapUnderPlan && plan.geo) {
+			ctx.save();
+			ctx.translate(rulerSize - cx * z, rulerSize - cy * z);
+			ctx.scale(z, z);
+			drawBasemap(ctx, opts, plan.geo, plan.projectMeta.northAngleDeg);
+			ctx.restore();
+		}
+
 		// 1. Grid
 		if (interactive && layers.grid) {
 			drawGrid(ctx, opts);
@@ -623,6 +658,73 @@
 		ctx.stroke();
 	}
 
+	/** Draw map tiles in plan space (ctx is in the world transform). */
+	function drawBasemap(
+		ctx: CanvasRenderingContext2D,
+		opts: RenderOpts,
+		geo: GeoLocation,
+		northDeg: number
+	): void {
+		if (typeof window === 'undefined') return;
+		tileCache ??= new TileCache(() => tileTick++);
+		const provider = BASEMAP_PROVIDERS[store.basemap.style];
+		const dpr = window.devicePixelRatio || 1;
+		const zWanted = tileZoomFor(opts.zoom * dpr, geo.lat, provider.minZoom, provider.maxZoom);
+		const toWorld = (sx: number, sy: number) => ({
+			x: (sx - opts.rulerSize) / opts.zoom + opts.camX,
+			y: (sy - opts.rulerSize) / opts.zoom + opts.camY
+		});
+		const corners = [
+			toWorld(opts.rulerSize, opts.rulerSize),
+			toWorld(opts.width, opts.rulerSize),
+			toWorld(opts.width, opts.height),
+			toWorld(opts.rulerSize, opts.height)
+		];
+		const tiles = tilesCovering(geo, northDeg, corners, zWanted);
+		if (tiles.length === 0) return;
+		const tz = tiles[0].z;
+		ctx.save();
+		ctx.globalAlpha = store.basemap.opacity;
+		ctx.transform(...worldPxToPlanTransform(geo, northDeg, tz));
+		for (const t of tiles) {
+			const img = tileCache.get(tileUrl(provider, t));
+			if (img) {
+				// Overlap by half a pixel to hide seams between rotated tiles.
+				ctx.drawImage(img, t.x * TILE_SIZE, t.y * TILE_SIZE, TILE_SIZE + 0.5, TILE_SIZE + 0.5);
+			} else {
+				drawParentTile(ctx, provider, t);
+			}
+		}
+		ctx.restore();
+	}
+
+	/** While a tile loads, stretch an already-loaded lower-zoom tile over its area. */
+	function drawParentTile(
+		ctx: CanvasRenderingContext2D,
+		provider: (typeof BASEMAP_PROVIDERS)[keyof typeof BASEMAP_PROVIDERS],
+		t: TileId
+	): void {
+		for (let up = 1; up <= 4 && t.z - up >= provider.minZoom; up++) {
+			const f = 2 ** up;
+			const parent = { z: t.z - up, x: Math.floor(t.x / f), y: Math.floor(t.y / f) };
+			const img = tileCache?.peek(tileUrl(provider, parent));
+			if (!img) continue;
+			const sub = TILE_SIZE / f;
+			ctx.drawImage(
+				img,
+				(t.x - parent.x * f) * sub,
+				(t.y - parent.y * f) * sub,
+				sub,
+				sub,
+				t.x * TILE_SIZE,
+				t.y * TILE_SIZE,
+				TILE_SIZE + 0.5,
+				TILE_SIZE + 0.5
+			);
+			return;
+		}
+	}
+
 	function drawRoom(
 		ctx: CanvasRenderingContext2D,
 		room: DetectedRoom,
@@ -639,7 +741,9 @@
 		ctx.closePath();
 
 		ctx.fillStyle = FLOOR_FILLS[room.floorMaterial] ?? room.fillColor ?? '#F6F2EA';
+		if (mapUnderPlan) ctx.globalAlpha = 0.45;
 		ctx.fill();
+		ctx.globalAlpha = 1;
 
 		// Subtle architectural floor texture hint when zoomed in
 		if (z >= 35 && (room.floorMaterial === 'tile' || room.floorMaterial === 'hardwood')) {
@@ -1866,6 +1970,21 @@
 			return;
 		}
 
+		// Align mode: drag slides the map under the plan, Shift-drag rotates it about the anchor.
+		// It wins over the Pan tool; Space-drag and the middle button still pan the view.
+		if (e.button === 0 && !spaceHeld && store.basemapAlign && store.plan.geo) {
+			dragState = {
+				kind: 'map_align',
+				startWorld: { ...worldPt },
+				geo0: { ...store.plan.geo, anchor: { ...store.plan.geo.anchor } },
+				north0: store.plan.projectMeta.northAngleDeg,
+				rotate: e.shiftKey,
+				historyPushed: false
+			};
+			canvasEl.setPointerCapture(e.pointerId);
+			return;
+		}
+
 		if (e.button === 1 || store.tool === 'pan' || spaceHeld) {
 			isPanning = true;
 			spaceDragged = spaceHeld;
@@ -2176,6 +2295,27 @@
 				b: { ...worldPt },
 				mode: worldPt.x >= dragState.start.x ? 'window' : 'crossing'
 			};
+			return;
+		}
+
+		if (dragState.kind === 'map_align') {
+			const { geo0, north0, startWorld } = dragState;
+			const a = geo0.anchor;
+			if (dragState.rotate) {
+				// Turn the map with the cursor around the anchor (clockwise on screen = clockwise north).
+				const ang = (p: Point2D) => Math.atan2(p.y - a.y, p.x - a.x);
+				const delta = ((ang(worldPt) - ang(startWorld)) * 180) / Math.PI;
+				const north = Math.round((((north0 + delta) % 360) + 360) % 360 * 10) / 10;
+				store.alignMapFrom(geo0, north, dragState.historyPushed);
+			} else {
+				// Move the map with the cursor: the anchor now shows the place that was under (anchor − drag).
+				const ll = planToLatLon(geo0, north0, {
+					x: a.x - (worldPt.x - startWorld.x),
+					y: a.y - (worldPt.y - startWorld.y)
+				});
+				store.alignMapFrom({ ...geo0, lat: ll.lat, lon: ll.lon }, north0, dragState.historyPushed);
+			}
+			dragState.historyPushed = true;
 			return;
 		}
 
@@ -2490,12 +2630,33 @@
 		}
 		// Horizontal / two-finger trackpad pan — prevents accidental swipe-back navigation
 		if (Math.abs(e.deltaX) > 0 && Math.abs(e.deltaX) >= Math.abs(e.deltaY) * 0.25) {
+			if (store.basemapAlign && store.plan.geo) {
+				nudgeMap(-e.deltaX / zoom, -e.deltaY / zoom);
+				return;
+			}
 			camX += e.deltaX / zoom;
 			camY += e.deltaY / zoom;
 			return;
 		}
 		const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
 		zoomAtScreenPoint(pt.x, pt.y, factor);
+	}
+
+	let wheelAlignTimer: ReturnType<typeof setTimeout> | null = null;
+
+	/**
+	 * Slide the map by (dx, dy) plan meters, as a two-finger swipe does in align mode. A burst of
+	 * swipe events becomes a single undo step.
+	 */
+	function nudgeMap(dx: number, dy: number): void {
+		const geo = store.plan.geo;
+		if (!geo) return;
+		const north = store.plan.projectMeta.northAngleDeg;
+		// The map moves by (dx, dy): the anchor now shows the place that was at (anchor − d).
+		const ll = planToLatLon(geo, north, { x: geo.anchor.x - dx, y: geo.anchor.y - dy });
+		store.alignMapFrom({ ...geo, lat: ll.lat, lon: ll.lon }, north, wheelAlignTimer !== null);
+		if (wheelAlignTimer) clearTimeout(wheelAlignTimer);
+		wheelAlignTimer = setTimeout(() => (wheelAlignTimer = null), 400);
 	}
 
 	function commitInlineText(): void {
@@ -2588,6 +2749,7 @@
 			calibrateP1 = null;
 			inlineTextPos = null;
 			marquee = null;
+			store.basemapAlign = false;
 			store.clearSelection();
 			store.setTool('select');
 			return;
@@ -2726,6 +2888,7 @@
 		const _below = store.belowLevel;
 		const _roomSnap = roomSnap;
 		const _marquee = marquee;
+		void [tileTick, store.basemap, store.basemapAlign];
 		const _multi = store.multiSelection;
 		void [_marquee, _multi, _plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below, _roomSnap];
 
@@ -2755,6 +2918,7 @@
 	let cursorStyle = $derived.by(() => {
 		if (isPanning) return 'grabbing';
 		if (spaceHeld || store.tool === 'pan') return 'grab';
+		if (store.basemapAlign && store.plan.geo) return 'move';
 		if (store.tool === 'select') {
 			// Depends on cursor, camera and plan so it refreshes as any of them change.
 			void [cursorWorld, zoom, store.plan, store.selection];
@@ -2860,6 +3024,27 @@
 				{/each}
 			</select>
 		</label>
+	{/if}
+
+	<!-- Map background: required attribution, and hints -->
+	{#if store.basemap.visible}
+		{#if store.plan.geo}
+			<a
+				class="map-attribution"
+				href={BASEMAP_PROVIDERS[store.basemap.style].attribution.href}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{BASEMAP_PROVIDERS[store.basemap.style].attribution.text}
+			</a>
+		{:else}
+			<div class="map-hint">Set a location under Map Background to show the map</div>
+		{/if}
+	{/if}
+	{#if store.basemapAlign && store.plan.geo}
+		<div class="map-hint active">
+			Aligning map: drag or two-finger swipe to slide · Shift-drag to rotate · Space-drag pans the view · Esc or "Done" to finish
+		</div>
 	{/if}
 
 	<!-- Bottom coordinate & active tool HUD -->
@@ -3010,6 +3195,44 @@
 		border-radius: 3px;
 		padding: 2px 4px;
 		background: #fff;
+	}
+
+	.map-attribution {
+		position: absolute;
+		right: 12px;
+		bottom: 40px;
+		z-index: 12;
+		padding: 2px 6px;
+		font-size: 10px;
+		color: #3b424b;
+		background: rgba(255, 255, 255, 0.85);
+		border-radius: 3px;
+		text-decoration: none;
+	}
+
+	.map-attribution:hover {
+		text-decoration: underline;
+	}
+
+	.map-hint {
+		position: absolute;
+		top: 34px;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 14;
+		padding: 4px 10px;
+		font-size: 11px;
+		font-weight: 600;
+		color: #525b66;
+		background: rgba(255, 255, 255, 0.95);
+		border: 1px solid #dcdfe4;
+		border-radius: 4px;
+		pointer-events: none;
+	}
+
+	.map-hint.active {
+		color: #1d4ed8;
+		border-color: #1d4ed8;
 	}
 
 	.canvas-hud {

@@ -154,6 +154,13 @@ export interface ProjectMetadata {
 	northAngleDeg: number;
 }
 
+/** Where the plan sits on Earth: plan point `anchor` (meters) is at lat/lon (WGS84). */
+export interface GeoLocation {
+	lat: number;
+	lon: number;
+	anchor: Point2D;
+}
+
 export interface FloorLevel {
 	id: string;
 	name: string;
@@ -192,6 +199,8 @@ export interface FloorPlan {
 	wallTypes?: WallType[];
 	/** Wall type the wall and room tools use for new walls (saved per plan). */
 	activeWallTypeId?: string;
+	/** Geographic placement for the map background; rotation is projectMeta.northAngleDeg. */
+	geo?: GeoLocation;
 }
 
 export interface DetectedRoom {
