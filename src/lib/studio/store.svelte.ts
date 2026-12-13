@@ -23,9 +23,9 @@ import {
 	} from '#lib/cad/types.js';
 	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
-	import { moveRoomInPlan } from '#lib/cad/roomMove.js';
+	import { moveRoom } from '#lib/cad/roomMove.js';
 	import { deleteItemsFromPlan, deleteRoomsFromPlan } from '#lib/cad/selectionOps.js';
-	import { polygonHasVertexNear } from '#lib/cad/roomGeometry.js';
+	import { JOINT_TOL, polygonHasVertexNear, wallEnds } from '#lib/cad/roomGeometry.js';
 	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
 	import {
 		addWallType,
@@ -377,7 +377,7 @@ export class StudioStore {
 	#hasTrackedEdit = false;
 
 			pushHistory(silent = false): void {
-				const snapshot = clonePlan(syncPlanLevels(this.plan));
+					const snapshot = clonePlan(syncPlanLevels(this.plan));
 				const next = [...this.#undoStack, snapshot];
 				this.#undoStack = next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 				this.#redoStack = [];
@@ -669,17 +669,52 @@ export class StudioStore {
 	/**
 	 * Move a room as a unit by (dx, dy) relative to `base` (the plan as it was when the drag
 	 * started), so repeated calls during a drag never accumulate rounding or wall splits.
-	 * History is the caller's responsibility (push once at drag start).
+	 * Pushes one undo step on the first applied frame (`historyPushed` false). With `detach` the room
+	 * is unsnapped from walls it shares (see moveRoom). Returns false, leaving the plan as `base`, if
+	 * the move would drag the fixed origin.
 	 */
-	moveRoomFrom(base: FloorPlan, room: DetectedRoom, dx: number, dy: number): void {
+	moveRoomFrom(
+		base: FloorPlan,
+		room: DetectedRoom,
+		dx: number,
+		dy: number,
+		opts: { detach?: boolean; historyPushed?: boolean } = {}
+	): boolean {
 		// mergeOverlaps: where the room lands on another room's wall, keep a single wall.
-		const moved = moveRoomInPlan(base, room.polygon, dx, dy, () => uid('w'), true);
-		this.plan = { ...moved, walls: enforceWallConstraints(base.walls, moved.walls, base.origin) };
+		const { plan: moved, movedWallIds } = moveRoom(base, room.polygon, dx, dy, {
+			makeId: () => uid('w'),
+			mergeOverlaps: true,
+			detach: opts.detach
+		});
+		// An attached move drags every wall on the outline; an unsnapped one only the room's own walls.
+		const o = base.origin;
+		const dragsOrigin =
+			!!o &&
+			(opts.detach
+				? base.walls.some(
+						(w) =>
+							movedWallIds.has(w.id) &&
+							wallEnds(w).some((p) => Math.hypot(p.x - o.x, p.y - o.y) <= JOINT_TOL)
+					)
+				: polygonHasVertexNear(room.polygon, o));
+		if (dragsOrigin) {
+			if (opts.historyPushed) this.plan = base;
+			return false;
+		}
+		if (!opts.historyPushed) this.pushHistory();
+		this.plan = {
+			...moved,
+			walls: enforceWallConstraints(base.walls, moved.walls, base.origin, {
+				// An unsnapped room lets go of walls that T into it instead of dragging them along.
+				ignoreTeeHosts: opts.detach ? movedWallIds : undefined
+			})
+		};
 		// Rooms without a saved override are keyed by centroid, which changes as they move.
 		const target = { x: room.centroid.x + dx, y: room.centroid.y + dy };
 		const movedRoom = this.computed.rooms.find((r) => pointInPolygon(target, r.polygon));
 		if (movedRoom) this.selection = { kind: 'room', id: movedRoom.centroidKey };
 		this.#persist();
+		return true;
 	}
 
 	/** Apply a typed length to a wall's or custom dimension's measurement, stretching the plan. */
@@ -726,12 +761,6 @@ export class StudioStore {
 		const { origin: _drop, ...rest } = this.plan;
 		this.plan = point ? { ...rest, origin: { x: point.x, y: point.y } } : rest;
 		this.#persist();
-	}
-
-	/** True if the room's outline passes through the origin corner (so it must not be moved). */
-	roomHoldsOrigin(room: DetectedRoom): boolean {
-		const o = this.plan.origin;
-		return !!o && polygonHasVertexNear(room.polygon, o);
 	}
 
 	// ---------- Wall types ----------

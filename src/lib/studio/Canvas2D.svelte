@@ -131,20 +131,18 @@
 				kind: 'room_move';
 				room: DetectedRoom;
 				base: FloorPlan;
+				/** Snap targets for an attached move and for an unsnapped (Alt) move. */
 				targets: Wall[];
+				detachTargets: Wall[];
 				startWorld: Point2D;
 				historyPushed: boolean;
+				/** Shown the "can't move" hint once already. */
+				warned: boolean;
 		  }
 		| {
 				kind: 'marquee';
 				start: Point2D;
 				additive: boolean;
-				historyPushed: boolean;
-		  }
-		| {
-				kind: 'room_blocked';
-				startWorld: Point2D;
-				warned: boolean;
 				historyPushed: boolean;
 		  }
 		| {
@@ -2103,22 +2101,15 @@
 
 					case 'room':
 						store.selection = { kind: 'room', id: hit.room.centroidKey };
-						if (store.roomHoldsOrigin(hit.room)) {
-							dragState = {
-								kind: 'room_blocked',
-								startWorld: { ...worldPt },
-								warned: false,
-								historyPushed: false
-							};
-							break;
-						}
 						dragState = {
 							kind: 'room_move',
 							room: hit.room,
 							base: store.snapshotPlan(),
 							targets: roomSnapTargets(store.plan, hit.room.polygon),
+							detachTargets: roomSnapTargets(store.plan, hit.room.polygon, true),
 							startWorld: { ...worldPt },
-							historyPushed: false
+							historyPushed: false,
+							warned: false
 						};
 						canvasEl.setPointerCapture(e.pointerId);
 						break;
@@ -2158,25 +2149,12 @@
 			return;
 		}
 
-		if (dragState.kind === 'room_blocked') {
-			const moved = Math.hypot(
-				worldPt.x - dragState.startWorld.x,
-				worldPt.y - dragState.startWorld.y
-			);
-			if (!dragState.warned && moved * zoom > 6) {
-				dragState.warned = true;
-				store.showToast(
-					'This room holds the fixed origin corner, so it stays put. Double-click the origin to release it.',
-					'info'
-				);
-			}
-			return;
-		}
-
 		if (dragState.kind === 'room_move') {
+			// Alt (Option) unsnaps the room from walls it shares; it can be toggled mid-drag.
+			const detach = e.altKey;
 			const res = snapRoomDelta(
 				dragState.room.polygon,
-				store.snap.endpoint ? dragState.targets : [],
+				store.snap.endpoint ? (detach ? dragState.detachTargets : dragState.targets) : [],
 				worldPt.x - dragState.startWorld.x,
 				worldPt.y - dragState.startWorld.y,
 				12 / zoom,
@@ -2186,11 +2164,22 @@
 			roomSnap = { kind: res.kind, points: res.points };
 			// A plain click on a room selects it without creating an undo entry.
 			if (dx === 0 && dy === 0 && !dragState.historyPushed) return;
-			if (!dragState.historyPushed) {
-				store.pushHistory();
+			const applied = store.moveRoomFrom(dragState.base, dragState.room, dx, dy, {
+				detach,
+				historyPushed: dragState.historyPushed
+			});
+			if (applied) {
 				dragState.historyPushed = true;
+			} else {
+				roomSnap = { kind: 'none', points: [] };
+				if (!dragState.warned) {
+					dragState.warned = true;
+					store.showToast(
+						'This room holds the fixed origin corner. Hold Alt to unsnap it from the walls it shares, or double-click the origin to release it.',
+						'info'
+					);
+				}
 			}
-			store.moveRoomFrom(dragState.base, dragState.room, dx, dy);
 			return;
 		}
 
@@ -2842,7 +2831,7 @@
 			{:else if store.selection?.kind === 'wall'}
 				<div class="hud-hint">Double-click a corner to make it the fixed origin</div>
 			{:else if store.selection?.kind === 'room'}
-				<div class="hud-hint">Drag to move room with its walls, doors &amp; furniture · Delete removes it</div>
+				<div class="hud-hint">Drag to move room · Hold Alt while dragging to unsnap it from shared walls · Delete removes it</div>
 			{:else if store.selection?.kind === 'opening'}
 				<div class="hud-hint">Drag along wall to slide · Press Space to flip swing</div>
 			{/if}

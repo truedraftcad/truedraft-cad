@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectRooms, generateRoomBoxWalls } from './geometry';
-import { moveRoomInPlan, roomSnapTargets, snapRoomDelta } from './roomMove';
+import { moveRoom, moveRoomInPlan, roomSnapTargets, snapRoomDelta } from './roomMove';
 import { planWith, roomAt, testBox, testWall as wall } from './testFixtures';
 
 describe('moveRoomInPlan', () => {
@@ -62,7 +62,7 @@ describe('moveRoomInPlan', () => {
 			wall('right', 8, 0, 8, 3)
 		]);
 		const right = roomAt(plan, 6, 1.5);
-		const next = moveRoomInPlan(plan, right.polygon, 0, 1, () => `new${Math.random()}`);
+		const next = moveRoomInPlan(plan, right.polygon, 0, 1, { makeId: () => `new${Math.random()}` });
 
 		// Neighbour room keeps area-ish shape; moved room keeps exact area.
 		const rooms = detectRooms(next.walls, next.rooms);
@@ -105,7 +105,7 @@ describe('moveRoomInPlan', () => {
 			}
 		);
 		const right = roomAt(plan, 6, 1.5);
-		const next = moveRoomInPlan(plan, right.polygon, 2, 0, () => 'piece2');
+		const next = moveRoomInPlan(plan, right.polygon, 2, 0, { makeId: () => 'piece2' });
 		const win = next.openings[0];
 		expect(win.wallId).toBe('piece2');
 		expect(win.t).toBeCloseTo(0.5);
@@ -194,7 +194,7 @@ describe('merging overlapping walls when rooms snap together', () => {
 			]
 		});
 		const b = roomAt(plan, 7, 1.5);
-		const next = moveRoomInPlan(plan, b.polygon, -1, 0, undefined, true);
+		const next = moveRoomInPlan(plan, b.polygon, -1, 0, { mergeOverlaps: true });
 		expect(next.walls.find((w) => w.id === 'bl')).toBeUndefined();
 		expect(next.walls.find((w) => w.id === 'ar')).toEqual(plan.walls[1]);
 		const door = next.openings[0];
@@ -213,7 +213,7 @@ describe('merging overlapping walls when rooms snap together', () => {
 		];
 		const plan = planWith([...box(0, 'a'), ...tall]);
 		const b = roomAt(plan, 7, 2.5);
-		const next = moveRoomInPlan(plan, b.polygon, -1, 0, undefined, true);
+		const next = moveRoomInPlan(plan, b.polygon, -1, 0, { mergeOverlaps: true });
 		const bl = next.walls.find((w) => w.id === 'bl')!;
 		expect([bl.x1, bl.y1, bl.x2, bl.y2].map((v) => +v.toFixed(6))).toEqual([4, 5, 4, 3]);
 		const rooms = detectRooms(next.walls, next.rooms);
@@ -225,6 +225,69 @@ describe('merging overlapping walls when rooms snap together', () => {
 		const plan = planWith([...box(0, 'a'), ...box(5, 'b')]);
 		const b = roomAt(plan, 7, 1.5);
 		expect(moveRoomInPlan(plan, b.polygon, -1, 0).walls).toHaveLength(8);
-		expect(moveRoomInPlan(plan, b.polygon, -0.5, 0, undefined, true).walls).toHaveLength(8);
+		expect(moveRoomInPlan(plan, b.polygon, -0.5, 0, { mergeOverlaps: true }).walls).toHaveLength(8);
+	});
+});
+
+describe('unsnapping (detach)', () => {
+	it('moves an interior corner room out while the exterior walls stay put', () => {
+		// 10x8 exterior box with a 3x3 bathroom in the top-left corner (two interior walls).
+		const plan = planWith([
+			wall('top', 0, 0, 10, 0),
+			wall('right', 10, 0, 10, 8),
+			wall('bottom', 10, 8, 0, 8),
+			wall('left', 0, 8, 0, 0),
+			wall('bathR', 3, 0, 3, 3, { exterior: false }),
+			wall('bathB', 3, 3, 0, 3, { exterior: false })
+		], {
+			openings: [
+				{ id: 'win', wallId: 'top', kind: 'window_double', t: 0.15, width: 0.8, height: 1, sillHeight: 0.9, swingDir: 1, swingSide: 1 },
+				{ id: 'door', wallId: 'bathB', kind: 'door_single', t: 0.5, width: 0.8, height: 2, sillHeight: 0, swingDir: 1, swingSide: 1 }
+			]
+		});
+		const bath = roomAt(plan, 1.5, 1.5);
+		let n = 0;
+		const { plan: next, movedWallIds } = moveRoom(plan, bath.polygon, 5, 4, { detach: true, makeId: () => `c${n++}` });
+
+		// Exterior walls are untouched and keep their window.
+		for (const id of ['top', 'right', 'bottom', 'left']) {
+			expect(next.walls.find((w) => w.id === id)).toEqual(plan.walls.find((w) => w.id === id));
+		}
+		expect(next.openings.find((o) => o.id === 'win')).toEqual(plan.openings[0]);
+		// The bathroom's own walls moved (with their door); it got copies of the two exterior stretches.
+		expect([...movedWallIds].sort()).toEqual(['bathB', 'bathR']);
+		expect(next.walls.find((w) => w.id === 'bathR')).toMatchObject({ x1: 8, y1: 4, x2: 8, y2: 7 });
+		expect(next.walls.filter((w) => w.id.startsWith('c'))).toHaveLength(2);
+		const rooms = detectRooms(next.walls, next.rooms);
+		expect(rooms.map((r) => +r.areaSqM.toFixed(3)).sort((a, b) => a - b)).toEqual([9, 80]); // the detector does not subtract a free-floating room from the room around it
+	});
+
+	it('leaves a shared wall with the neighbour when two snapped rooms are pulled apart', () => {
+		// Room B was snapped onto A, so B's left side is A's right wall 'ar'.
+		const plan = planWith([
+			...testBox(0, 'a'),
+			wall('bt', 4, 0, 8, 0),
+			wall('br', 8, 0, 8, 3),
+			wall('bb', 8, 3, 4, 3)
+		]);
+		const b = roomAt(plan, 6, 1.5);
+		const { plan: next, movedWallIds } = moveRoom(plan, b.polygon, 3, 0, { detach: true });
+		expect(next.walls.find((w) => w.id === 'ar')).toEqual(plan.walls[1]);
+		expect([...movedWallIds].sort()).toEqual(['bb', 'br', 'bt']);
+		const rooms = detectRooms(next.walls, next.rooms);
+		expect(rooms).toHaveLength(2);
+		expect(rooms.every((r) => Math.abs(r.areaSqM - 12) < 1e-6)).toBe(true);
+	});
+
+	it('without detach, the shared wall is dragged along (default attached move)', () => {
+		const plan = planWith([
+			...testBox(0, 'a'),
+			wall('bt', 4, 0, 8, 0),
+			wall('br', 8, 0, 8, 3),
+			wall('bb', 8, 3, 4, 3)
+		]);
+		const b = roomAt(plan, 6, 1.5);
+		const next = moveRoomInPlan(plan, b.polygon, 3, 0);
+		expect(next.walls.find((w) => w.id === 'ar')).toMatchObject({ x1: 7, x2: 7 });
 	});
 });

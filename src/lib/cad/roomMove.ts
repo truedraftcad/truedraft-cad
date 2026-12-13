@@ -1,58 +1,110 @@
-import { pointInPolygon, pointToSegment, wallLength } from './geometry';
+import { detectRooms, pointInPolygon, pointToSegment, wallLength } from './geometry';
 import {
 	JOINT_TOL,
 	insideOrOn,
 	isRoomWall,
 	randomWallId,
 	splitPartialWalls,
+	wallOnBoundary,
 	wallPointAt
 } from './roomGeometry';
 import type { FloorPlan, Point2D, Wall } from './types';
+
+export interface MoveRoomOptions {
+	makeId?: () => string;
+	/** Collapse moved walls that land on top of other walls into a single wall. */
+	mergeOverlaps?: boolean;
+	/**
+	 * Unsnap: walls the room shares with another room, or that are part of a longer wall, stay where
+	 * they are and the room takes its own copy of them; nothing else is stretched.
+	 */
+	detach?: boolean;
+}
+
+export interface MoveRoomResult {
+	plan: FloorPlan;
+	/** Ids (from the original plan) of walls that moved with the room. */
+	movedWallIds: Set<string>;
+}
+
+function samePolygon(a: Point2D[], b: Point2D[]): boolean {
+	return (
+		a.length === b.length &&
+		a.every((p) => b.some((q) => Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6))
+	);
+}
 
 /**
  * Translate a detected room by (dx, dy) as a unit.
  *
  * Moves: walls on the room outline, free-standing walls inside it, fixtures / annotations /
  * dimensions / room overrides inside it. Openings ride along with their walls.
- * Neighbouring walls whose endpoints touch a moved wall are stretched so the plan stays connected.
+ * By default, neighbouring walls whose endpoints touch a moved wall are stretched so the plan stays
+ * connected; with `detach` the room is cut loose instead (see MoveRoomOptions).
  */
-export function moveRoomInPlan(
+export function moveRoom(
 	plan: FloorPlan,
 	roomPolygon: Point2D[],
 	dx: number,
 	dy: number,
-	makeId: () => string = randomWallId,
-	/** Collapse moved walls that land on top of other walls into a single wall. */
-	mergeOverlaps = false
-): FloorPlan {
-	if (roomPolygon.length < 3 || (dx === 0 && dy === 0)) return plan;
+	opts: MoveRoomOptions = {}
+): MoveRoomResult {
+	const makeId = opts.makeId ?? randomWallId;
+	if (roomPolygon.length < 3 || (dx === 0 && dy === 0)) return { plan, movedWallIds: new Set() };
 	const poly = roomPolygon;
 	const shift = (p: Point2D): Point2D => ({ x: p.x + dx, y: p.y + dy });
+	const translate = (w: Wall): Wall => ({ ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy });
 
 	const split = splitPartialWalls(plan.walls, plan.openings, poly, makeId);
+	let walls: Wall[];
+	let openings = split.openings;
+	let moved: Set<string>; // ids in `walls` that moved (for merging)
+	let movedFromPlan: Set<string>; // ids from the original plan that moved
 
-	const moved = new Set<string>();
-	for (const w of split.walls) {
-		if (wallLength(w) >= 1e-6 && isRoomWall(w, poly)) moved.add(w.id);
-	}
-	const movedOriginals = split.walls.filter((w) => moved.has(w.id));
-
-	const touchesMoved = (p: Point2D): boolean =>
-		movedOriginals.some(
-			(m) => pointToSegment(p, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }).dist <= JOINT_TOL
+	if (opts.detach) {
+		const original = new Map(plan.walls.map((w) => [w.id, w]));
+		const isPiece = (w: Wall) => {
+			const o = original.get(w.id);
+			return !o || Math.abs(wallLength(o) - wallLength(w)) > 1e-6;
+		};
+		const roomWalls = split.walls.filter((w) => wallLength(w) >= 1e-6 && isRoomWall(w, poly));
+		// Stretches of longer walls (e.g. an exterior wall) always stay. A whole wall stays only if a
+		// neighbouring room would no longer be closed without the room's whole walls.
+		const candidates = new Set(roomWalls.filter((w) => !isPiece(w)).map((w) => w.id));
+		const neighbours = detectRooms(plan.walls, plan.rooms).filter((r) => !samePolygon(r.polygon, poly));
+		const remaining = detectRooms(
+			split.walls.filter((w) => !candidates.has(w.id)),
+			[]
 		);
-
-	const walls = split.walls.map((w) => {
-		if (moved.has(w.id)) {
-			return { ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy };
+		const lost = neighbours.filter((n) => !remaining.some((r) => pointInPolygon(n.centroid, r.polygon)));
+		const stays = (w: Wall) => isPiece(w) || lost.some((n) => wallOnBoundary(w, n.polygon));
+		movedFromPlan = new Set(roomWalls.filter((w) => !stays(w)).map((w) => w.id));
+		const copies = roomWalls.filter(stays).map((w) => translate({ ...w, id: makeId() }));
+		// The original walls are kept whole (unsplit) since nothing outside the room changes.
+		walls = [...plan.walls.map((w) => (movedFromPlan.has(w.id) ? translate(w) : w)), ...copies];
+		openings = plan.openings;
+		moved = new Set([...movedFromPlan, ...copies.map((w) => w.id)]);
+	} else {
+		moved = new Set<string>();
+		for (const w of split.walls) {
+			if (wallLength(w) >= 1e-6 && isRoomWall(w, poly)) moved.add(w.id);
 		}
-		const s = { x: w.x1, y: w.y1 };
-		const e = { x: w.x2, y: w.y2 };
-		const ns = touchesMoved(s) ? shift(s) : s;
-		const ne = touchesMoved(e) ? shift(e) : e;
-		if (ns === s && ne === e) return w;
-		return { ...w, x1: ns.x, y1: ns.y, x2: ne.x, y2: ne.y };
-	});
+		movedFromPlan = new Set([...moved].filter((id) => plan.walls.some((w) => w.id === id)));
+		const movedOriginals = split.walls.filter((w) => moved.has(w.id));
+		const touchesMoved = (p: Point2D): boolean =>
+			movedOriginals.some(
+				(m) => pointToSegment(p, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }).dist <= JOINT_TOL
+			);
+		walls = split.walls.map((w) => {
+			if (moved.has(w.id)) return translate(w);
+			const s = { x: w.x1, y: w.y1 };
+			const e = { x: w.x2, y: w.y2 };
+			const ns = touchesMoved(s) ? shift(s) : s;
+			const ne = touchesMoved(e) ? shift(e) : e;
+			if (ns === s && ne === e) return w;
+			return { ...w, x1: ns.x, y1: ns.y, x2: ne.x, y2: ne.y };
+		});
+	}
 
 	const fixtures = plan.fixtures.map((f) =>
 		pointInPolygon({ x: f.x, y: f.y }, poly) ? { ...f, x: f.x + dx, y: f.y + dy } : f
@@ -69,8 +121,22 @@ export function moveRoomInPlan(
 		pointInPolygon(r.anchor, poly) ? { ...r, anchor: shift(r.anchor) } : r
 	);
 
-	const result = { ...plan, walls, openings: split.openings, fixtures, annotations, dimensions, rooms };
-	return mergeOverlaps ? mergeOverlappingWalls(result, moved, makeId) : result;
+	const result = { ...plan, walls, openings, fixtures, annotations, dimensions, rooms };
+	return {
+		plan: opts.mergeOverlaps ? mergeOverlappingWalls(result, moved, makeId) : result,
+		movedWallIds: movedFromPlan
+	};
+}
+
+/** Convenience wrapper around moveRoom that returns only the plan. */
+export function moveRoomInPlan(
+	plan: FloorPlan,
+	roomPolygon: Point2D[],
+	dx: number,
+	dy: number,
+	opts: MoveRoomOptions = {}
+): FloorPlan {
+	return moveRoom(plan, roomPolygon, dx, dy, opts).plan;
 }
 
 /** Walls closer than this to another wall's centerline (and parallel) count as overlapping. */
@@ -182,9 +248,11 @@ export interface RoomSnapResult {
 
 /**
  * Walls a moving room may snap to: everything except walls that move or stretch with the room
- * (any endpoint on or inside the room outline).
+ * (any endpoint on or inside the room outline). When unsnapping (`detach`), walls the room leaves
+ * behind are valid targets too, so it can be dropped back against them.
  */
-export function roomSnapTargets(plan: FloorPlan, roomPolygon: Point2D[]): Wall[] {
+export function roomSnapTargets(plan: FloorPlan, roomPolygon: Point2D[], detach = false): Wall[] {
+	if (detach) return plan.walls.filter((w) => wallLength(w) > 1e-6 && !isRoomWall(w, roomPolygon));
 	return plan.walls.filter(
 		(w) =>
 			wallLength(w) > 1e-6 &&
