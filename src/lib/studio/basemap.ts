@@ -1,4 +1,12 @@
-import { wrapTileX, type TileId } from '#lib/cad/geo.js';
+import {
+	TILE_SIZE,
+	tileZoomFor,
+	tilesCovering,
+	worldPxToPlanTransform,
+	wrapTileX,
+	type GeoPlacement,
+	type TileId
+} from '#lib/cad/geo.js';
 
 export type BasemapStyle = 'map' | 'satellite';
 
@@ -85,4 +93,54 @@ export class TileCache {
 		}
 		return img.complete && img.naturalWidth > 0 ? img : null;
 	}
+}
+
+/** A square region of the plan, in meters. */
+export interface PlanSquare {
+	minX: number;
+	minY: number;
+	size: number;
+}
+
+/**
+ * Paint the map for a square plan region onto a canvas (e.g. a 3D ground texture): canvas pixel
+ * (0, 0) is plan (minX, minY) and the canvas spans `size` meters. Tiles that haven't loaded yet are
+ * skipped (the cache's onLoad callback should trigger another call). Returns true once every tile
+ * was drawn.
+ */
+export function paintBasemapSquare(
+	ctx: CanvasRenderingContext2D,
+	cache: TileCache,
+	provider: BasemapProvider,
+	geo: GeoPlacement,
+	northDeg: number,
+	area: PlanSquare
+): boolean {
+	const px = ctx.canvas.width;
+	const k = px / area.size; // canvas px per meter
+	const corners = [
+		{ x: area.minX, y: area.minY },
+		{ x: area.minX + area.size, y: area.minY },
+		{ x: area.minX + area.size, y: area.minY + area.size },
+		{ x: area.minX, y: area.minY + area.size }
+	];
+	const z = tileZoomFor(k, geo.lat, provider.minZoom, provider.maxZoom);
+	const tiles = tilesCovering(geo, northDeg, corners, z, 100);
+	ctx.save();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.clearRect(0, 0, px, ctx.canvas.height);
+	if (tiles.length === 0) {
+		ctx.restore();
+		return true;
+	}
+	ctx.setTransform(k, 0, 0, k, -area.minX * k, -area.minY * k);
+	ctx.transform(...worldPxToPlanTransform(geo, northDeg, tiles[0].z));
+	let complete = true;
+	for (const t of tiles) {
+		const img = cache.get(tileUrl(provider, t));
+		if (img) ctx.drawImage(img, t.x * TILE_SIZE, t.y * TILE_SIZE, TILE_SIZE + 0.5, TILE_SIZE + 0.5);
+		else complete = false;
+	}
+	ctx.restore();
+	return complete;
 }
