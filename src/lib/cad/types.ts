@@ -54,6 +54,20 @@ export interface Wall {
 	constraint?: WallConstraint;
 	/** When set, the wall keeps this length (meters) while other elements are edited. */
 	lockedLength?: number;
+	/** Wall type this wall follows; its thickness/material/classification are copied from it. */
+	typeId?: string;
+}
+
+/** Reusable wall configuration. Editing a type updates every wall that uses it. */
+export interface WallType {
+	id: string;
+	name: string;
+	thickness: number; // meters
+	material: WallMaterial;
+	/** Classification: exterior walls get outside dimensions, exterior takeoff, A-WALL layer. */
+	exterior: boolean;
+	/** Optional fixed height (meters); when unset, each wall keeps its own height. */
+	height?: number;
 }
 
 export interface Opening {
@@ -175,6 +189,9 @@ export interface FloorPlan {
 	activeLevelId?: string;
 	/** A wall corner chosen as the fixed origin: joints here never move during edits. */
 	origin?: Point2D;
+	wallTypes?: WallType[];
+	/** Wall type the wall and room tools use for new walls (saved per plan). */
+	activeWallTypeId?: string;
 }
 
 export interface DetectedRoom {

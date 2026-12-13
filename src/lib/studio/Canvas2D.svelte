@@ -1369,7 +1369,7 @@
 				const end = snappedWorld;
 				const len = Math.hypot(end.x - wallStart.x, end.y - wallStart.y);
 				const ang = Math.atan2(end.y - wallStart.y, end.x - wallStart.x);
-				const thick = store.activeWallExterior ? 0.1524 : 0.1143;
+				const thick = store.newWallProps().thickness;
 
 				ctx.save();
 				ctx.translate(wallStart.x, wallStart.y);
@@ -1862,10 +1862,7 @@
 							y1: wallStart.y,
 							x2: snappedWorld.x,
 							y2: snappedWorld.y,
-							thickness: store.activeWallExterior ? 0.1524 : 0.1143,
-							height: 2.7432,
-							exterior: store.activeWallExterior,
-							material: 'drywall'
+							...store.newWallProps()
 						});
 						store.selection = { kind: 'wall', id: created.id };
 						wallStart = { ...snappedWorld };
@@ -2262,9 +2259,10 @@
 					originY: y,
 					widthM: w,
 					depthM: h,
-					exterior: store.activeWallExterior
+					exterior: store.newWallProps().exterior
 				});
-				store.addWallsBatch(boxWalls);
+				const typeId = store.activeWallType?.id;
+				store.addWallsBatch(typeId ? boxWalls.map((bw) => ({ ...bw, typeId })) : boxWalls);
 			}
 			if (canvasEl?.hasPointerCapture(e.pointerId)) {
 				canvasEl.releasePointerCapture(e.pointerId);
@@ -2393,10 +2391,7 @@
 						y1: wallStart.y,
 						x2: endX,
 						y2: endY,
-						thickness: store.activeWallExterior ? 0.1524 : 0.1143,
-						height: 2.7432,
-						exterior: store.activeWallExterior,
-						material: 'drywall'
+						...store.newWallProps()
 					});
 					store.selection = { kind: 'wall', id: created.id };
 					wallStart = { x: endX, y: endY };
@@ -2689,6 +2684,21 @@
 		</form>
 	{/if}
 
+	<!-- Wall type picker for the drawing tools -->
+	{#if (store.tool === 'wall' || store.tool === 'room') && (store.plan.wallTypes ?? []).length > 0}
+		<label class="draw-type">
+			<span>Wall type</span>
+			<select
+				value={store.activeWallType?.id}
+				onchange={(e) => store.setActiveWallType(e.currentTarget.value)}
+			>
+				{#each store.plan.wallTypes ?? [] as t (t.id)}
+					<option value={t.id}>{t.name} · {t.exterior ? 'Ext' : 'Int'} · {formatLength(t.thickness, store.plan.units)}</option>
+				{/each}
+			</select>
+		</label>
+	{/if}
+
 	<!-- Bottom coordinate & active tool HUD -->
 	<div class="canvas-hud">
 		<div class="hud-coords">
@@ -2803,6 +2813,34 @@
 	.dim-lock-btn.active {
 		border-color: #1d4ed8;
 		background: #eff4ff;
+	}
+
+	.draw-type {
+		position: absolute;
+		top: 34px;
+		left: 34px;
+		z-index: 15;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 6px 4px 9px;
+		font-size: 11px;
+		font-weight: 600;
+		color: #525b66;
+		background: rgba(255, 255, 255, 0.96);
+		border: 1px solid #e3e6ea;
+		border-radius: 4px;
+		box-shadow: 0 1px 4px rgba(17, 20, 24, 0.08);
+	}
+
+	.draw-type select {
+		font-size: 12px;
+		font-weight: 600;
+		color: #111418;
+		border: 1px solid #c9ced6;
+		border-radius: 3px;
+		padding: 2px 4px;
+		background: #fff;
 	}
 
 	.canvas-hud {

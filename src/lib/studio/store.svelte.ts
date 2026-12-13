@@ -18,13 +18,24 @@ import {
 		type UnderlayImage,
 		type UnitSystem,
 		type Wall,
-		type WallConstraint
+		type WallConstraint,
+		type WallType
 	} from '#lib/cad/types.js';
 	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import { moveRoomInPlan } from '#lib/cad/roomMove.js';
 	import { polygonHasVertexNear } from '#lib/cad/roomGeometry.js';
 	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
+	import {
+		addWallType,
+		countWallTypeUsage,
+		deleteWallType,
+		ensureWallTypes,
+		linkNewWalls,
+		setWallTypeForSelection,
+		setWallTypeOnWall,
+		updateWallType
+	} from '#lib/cad/wallTypes.js';
 	import {
 		enforceWallConstraints,
 		setWallConstraint,
@@ -154,7 +165,7 @@ function isValidFloorPlan(value: unknown): value is FloorPlan {
 function normalizePlan(plan: FloorPlan): FloorPlan {
 	const unitsPref = readUnitsPref();
 	return syncPlanLevels({
-		...plan,
+		...ensureWallTypes(plan),
 		...(unitsPref ? { units: unitsPref } : {}),
 		layers: {
 			...DEFAULT_LAYERS,
@@ -248,7 +259,25 @@ export class StudioStore {
 	tool = $state<ToolId>('select');
 	activeOpeningKind = $state<OpeningKind>('door_single');
 	activeFixtureSymbolId = $state<string>('sofa_3seat');
-	activeWallExterior = $state<boolean>(true);
+	/** Wall type used by the wall and room tools for new walls (saved with the plan). */
+	activeWallType = $derived<WallType | null>(
+		this.plan.wallTypes?.find((t) => t.id === this.plan.activeWallTypeId) ??
+			this.plan.wallTypes?.[0] ??
+			null
+	);
+
+	/** Properties for a newly drawn wall, taken from the active wall type. */
+	newWallProps(): Pick<Wall, 'thickness' | 'exterior' | 'material' | 'height'> & { typeId?: string } {
+		const t = this.activeWallType;
+		if (!t) return { thickness: 0.1524, exterior: true, material: 'drywall', height: 2.7432 };
+		return {
+			thickness: t.thickness,
+			exterior: t.exterior,
+			material: t.material,
+			height: t.height ?? 2.7432,
+			typeId: t.id
+		};
+	}
 	selection = $state<Selection | null>(null);
 
 	snap = $state<SnapSettings>({
@@ -337,7 +366,7 @@ export class StudioStore {
 			const prev = this.#undoStack[this.#undoStack.length - 1];
 			this.#undoStack = this.#undoStack.slice(0, -1);
 			this.#redoStack = [...this.#redoStack, clonePlan(syncPlanLevels(this.plan))];
-			this.plan = normalizePlan(prev);
+			this.plan = this.#keepDrawingType(normalizePlan(prev));
 			this.#pruneSelection();
 			this.#persist();
 			return true;
@@ -348,10 +377,17 @@ export class StudioStore {
 			const next = this.#redoStack[this.#redoStack.length - 1];
 			this.#redoStack = this.#redoStack.slice(0, -1);
 			this.#undoStack = [...this.#undoStack, clonePlan(syncPlanLevels(this.plan))];
-			this.plan = normalizePlan(next);
+			this.plan = this.#keepDrawingType(normalizePlan(next));
 			this.#pruneSelection();
 			this.#persist();
 			return true;
+		}
+
+		/** The drawing type is a preference, not an edit: undo/redo shouldn't change it. */
+		#keepDrawingType(restored: FloorPlan): FloorPlan {
+			const current = this.plan.activeWallTypeId;
+			if (!current || !restored.wallTypes?.some((t) => t.id === current)) return restored;
+			return { ...restored, activeWallTypeId: current };
 		}
 
 		loadPlan(nextPlan: FloorPlan): void {
@@ -379,7 +415,7 @@ export class StudioStore {
 
 	addWall(wall: Omit<Wall, 'id'>): Wall {
 		this.pushHistory();
-		const created: Wall = { ...wall, id: uid('w') };
+		const [created] = linkNewWalls([{ ...wall, id: uid('w') }], this.plan.wallTypes ?? []);
 		this.plan = {
 			...this.plan,
 			walls: [...this.plan.walls, created]
@@ -396,7 +432,12 @@ export class StudioStore {
 		options: TracedBatchOptions = {}
 	): void {
 		this.pushHistory();
-		const nextWalls = walls.map((w) => ({ ...w, id: w.id || uid('w') }));
+		// Traced/generated walls without a type adopt the first type of their classification.
+		const nextWalls = linkNewWalls(
+			walls.map((w) => ({ ...w, id: w.id || uid('w') })),
+			this.plan.wallTypes ?? [],
+			{ byClassification: true }
+		);
 		const nextOpenings = openings.map((o) => ({ ...o, id: o.id || uid('op') }));
 		const preservePlanId =
 			options.preservePlanId ??
@@ -419,7 +460,19 @@ export class StudioStore {
 		if (idx === -1) return;
 		if (recordHistory) this.pushHistory();
 		const nextWalls = this.plan.walls.slice();
-		nextWalls[idx] = { ...nextWalls[idx], ...patch, id };
+		const merged: Wall = { ...nextWalls[idx], ...patch, id };
+		// Hand-editing a typed wall's type-controlled properties turns it into a custom wall.
+		const type = merged.typeId ? this.plan.wallTypes?.find((t) => t.id === merged.typeId) : null;
+		if (
+			type &&
+			(merged.thickness !== type.thickness ||
+				merged.material !== type.material ||
+				merged.exterior !== type.exterior ||
+				(type.height !== undefined && merged.height !== type.height))
+		) {
+			delete merged.typeId;
+		}
+		nextWalls[idx] = merged;
 		this.plan = { ...this.plan, walls: enforceWallConstraints(this.plan.walls, nextWalls, this.plan.origin) };
 		this.#persist();
 	}
@@ -653,6 +706,103 @@ export class StudioStore {
 	roomHoldsOrigin(room: DetectedRoom): boolean {
 		const o = this.plan.origin;
 		return !!o && polygonHasVertexNear(room.polygon, o);
+	}
+
+	// ---------- Wall types ----------
+
+	/** Create a new wall type (starting from `base`, or the active type) and return it. */
+	createWallType(base?: Partial<Omit<WallType, 'id'>>): WallType {
+		const src = this.activeWallType;
+		const type: WallType = {
+			id: uid('wt'),
+			name: base?.name ?? 'New wall type',
+			thickness: base?.thickness ?? src?.thickness ?? 0.1524,
+			material: base?.material ?? src?.material ?? 'drywall',
+			exterior: base?.exterior ?? src?.exterior ?? true,
+			...(base?.height !== undefined ? { height: base.height } : {})
+		};
+		this.pushHistory();
+		this.plan = addWallType(this.plan, type);
+		this.#persist();
+		return type;
+	}
+
+	/** Number of walls (on all floors) that use a wall type. */
+	wallTypeUsage(id: string): number {
+		return countWallTypeUsage(this.plan, id);
+	}
+
+	/** Edit a wall type; every wall of that type (on all floors) is updated. */
+	updateWallType(id: string, patch: Partial<Omit<WallType, 'id'>>): void {
+		const next = updateWallType(this.plan, id, patch);
+		if (next === this.plan) return;
+		this.pushHistory();
+		this.plan = next;
+		this.#persist();
+	}
+
+	/** Delete a wall type; its walls keep their look but become custom walls. */
+	deleteWallType(id: string): void {
+		if (!this.plan.wallTypes?.some((t) => t.id === id)) return;
+		this.pushHistory();
+		this.plan = deleteWallType(this.plan, id);
+		this.#persist();
+	}
+
+	/** Choose the type used for new walls. A drawing preference, so not an undo step. */
+	setActiveWallType(id: string): void {
+		if (!this.plan.wallTypes?.some((t) => t.id === id)) return;
+		this.plan = { ...this.plan, activeWallTypeId: id };
+		this.#persist();
+	}
+
+	/**
+	 * Show unsaved changes on a typed wall without detaching it from its type, recording history, or
+	 * saving. Used while the user decides where an inspector edit should go; revert by previewing the
+	 * original values.
+	 */
+	previewWallProps(wallId: string, props: Partial<Pick<Wall, 'thickness' | 'material' | 'exterior' | 'height'>>): void {
+		this.plan = {
+			...this.plan,
+			walls: this.plan.walls.map((w) => (w.id === wallId ? { ...w, ...props } : w))
+		};
+	}
+
+	/** Create a new type from a typed wall plus changes, and assign the wall to it (one undo step). */
+	forkWallType(
+		wallId: string,
+		patch: Partial<Omit<WallType, 'id'>>,
+		name: string
+	): WallType | null {
+		const wall = this.plan.walls.find((w) => w.id === wallId);
+		if (!wall) return null;
+		const base = this.plan.wallTypes?.find((t) => t.id === wall.typeId);
+		const type: WallType = {
+			id: uid('wt'),
+			name,
+			thickness: patch.thickness ?? base?.thickness ?? wall.thickness,
+			material: patch.material ?? base?.material ?? wall.material,
+			exterior: patch.exterior ?? base?.exterior ?? wall.exterior,
+			...((patch.height ?? base?.height) !== undefined ? { height: patch.height ?? base?.height } : {})
+		};
+		this.pushHistory();
+		this.plan = setWallTypeOnWall(addWallType(this.plan, type), wallId, type.id);
+		this.#persist();
+		return type;
+	}
+
+	/** Set the wall type of explicit walls plus all walls of the given rooms (one undo step). */
+	setWallTypeForSelection(wallIds: string[], roomKeys: string[], typeId: string | null): void {
+		this.pushHistory();
+		this.plan = setWallTypeForSelection(this.plan, wallIds, roomKeys, typeId, () => uid('w'));
+		this.#persist();
+	}
+
+	/** Set a wall's type, or make it a custom wall with null. */
+	setWallType(wallId: string, typeId: string | null): void {
+		this.pushHistory();
+		this.plan = setWallTypeOnWall(this.plan, wallId, typeId);
+		this.#persist();
 	}
 
 	snapshotPlan(): FloorPlan {
