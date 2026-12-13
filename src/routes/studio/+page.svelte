@@ -289,6 +289,23 @@
 		if (pendingTypedEdit && pendingTypedEdit.wallId !== id) cancelTypedWallEdit();
 	});
 
+	function multiSelectionCounts(): string {
+		const labels: Record<string, [string, string]> = {
+			room: ['room', 'rooms'],
+			wall: ['wall', 'walls'],
+			opening: ['door/window', 'doors/windows'],
+			fixture: ['fixture', 'fixtures'],
+			dimension: ['dimension', 'dimensions'],
+			annotation: ['label', 'labels']
+		};
+		const counts = new Map<string, number>();
+		for (const s of store.multiSelection) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
+		return [...counts]
+			.map(([k, n]) => `${n} ${labels[k][n === 1 ? 0 : 1]}`)
+			.join(' · ');
+	}
+
+	/** Draft for the "New wall type" form (thickness kept as typed text). */
 	let newTypeDraft = $state<{
 		name: string;
 		exterior: boolean;
@@ -1810,7 +1827,47 @@
 			<div class="inspector-body">
 				<!-- TAB 1: INSPECT -->
 				{#if inspectorTab === 'inspect'}
-					{#if selectedWall}
+					{#if store.multiSelection.length > 0}
+						{@const counts = multiSelectionCounts()}
+						<div class="insp-section">
+							<div class="insp-head">
+								<h3>Multiple Selection</h3>
+								<span class="mono id-chip">{store.multiSelection.length} items</span>
+							</div>
+							<p class="insp-muted">{counts}</p>
+							{#if store.multiSelection.some((it) => it.kind === 'wall' || it.kind === 'room')}
+								<label class="insp-field">
+									<span>Wall Type</span>
+									<select
+										value="__keep"
+										onchange={(e) => {
+											const v = e.currentTarget.value;
+											if (v === '__keep') return;
+											store.setWallTypeForSelection(
+												store.multiSelection.filter((it) => it.kind === 'wall').map((it) => it.id),
+												store.multiSelection.filter((it) => it.kind === 'room').map((it) => it.id),
+												v
+											);
+											e.currentTarget.value = '__keep';
+										}}
+									>
+										<option value="__keep">Set wall type…</option>
+										{#each store.plan.wallTypes ?? [] as t (t.id)}
+											<option value={t.id}>{t.name}</option>
+										{/each}
+									</select>
+									<small class="insp-muted">Applies to the selected walls and the walls of selected rooms.</small>
+								</label>
+							{/if}
+							<p class="insp-muted">
+								Rooms are removed with their own walls and contents; walls shared with rooms you keep
+								stay.
+							</p>
+							<button type="button" class="danger-btn" onclick={() => store.deleteSelection()}>
+								Delete {store.multiSelection.length} items
+							</button>
+						</div>
+					{:else if selectedWall}
 						<div class="insp-section">
 							<div class="insp-head">
 								<h3>Wall Properties</h3>

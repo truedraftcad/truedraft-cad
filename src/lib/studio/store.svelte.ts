@@ -24,6 +24,7 @@ import {
 	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import { moveRoomInPlan } from '#lib/cad/roomMove.js';
+	import { deleteItemsFromPlan, deleteRoomsFromPlan } from '#lib/cad/selectionOps.js';
 	import { polygonHasVertexNear } from '#lib/cad/roomGeometry.js';
 	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
 	import {
@@ -279,6 +280,30 @@ export class StudioStore {
 		};
 	}
 	selection = $state<Selection | null>(null);
+	/** Items picked by drag-select (2+ items). Empty unless a multi-selection is active. */
+	multiSelection = $state<Selection[]>([]);
+
+	/** Whether an item is selected, singly or as part of a multi-selection. */
+	isSelected(kind: SelectionKind, id: string): boolean {
+		if (this.selection?.kind === kind && this.selection.id === id) return true;
+		return this.multiSelection.some((s) => s.kind === kind && s.id === id);
+	}
+
+	/** Replace the selection with a set of items (one item becomes a normal single selection). */
+	selectItems(items: Selection[]): void {
+		if (items.length === 1) {
+			this.selection = items[0];
+			this.multiSelection = [];
+		} else {
+			this.selection = null;
+			this.multiSelection = items;
+		}
+	}
+
+	clearSelection(): void {
+		this.selection = null;
+		this.multiSelection = [];
+	}
 
 	snap = $state<SnapSettings>({
 		grid: true,
@@ -325,6 +350,7 @@ export class StudioStore {
 		}
 
 	#pruneSelection(): void {
+		this.multiSelection = []; // undo/redo: a stale multi-selection is simply dropped
 		if (!this.selection) return;
 		const { kind, id } = this.selection;
 		const exists =
@@ -1016,6 +1042,13 @@ export class StudioStore {
 	}
 
 	deleteSelection(): void {
+		if (this.multiSelection.length > 0) {
+			this.pushHistory();
+			this.plan = deleteItemsFromPlan(this.plan, this.multiSelection, () => uid('w'));
+			this.clearSelection();
+			this.#persist();
+			return;
+		}
 		if (!this.selection) return;
 		const { kind, id } = this.selection;
 		switch (kind) {
@@ -1035,9 +1068,19 @@ export class StudioStore {
 				this.deleteAnnotation(id);
 				break;
 			case 'room':
-				this.selection = null;
+				this.deleteRoom(id);
 				break;
 		}
+	}
+
+	/** Delete a room with its own walls, openings and contents (shared walls stay). */
+	deleteRoom(key: string): void {
+		const next = deleteRoomsFromPlan(this.plan, [key], () => uid('w'));
+		if (next === this.plan) return;
+		this.pushHistory();
+		this.plan = next;
+		this.clearSelection();
+		this.#persist();
 	}
 
 	async refreshLicense(): Promise<LicenseStatus> {

@@ -22,6 +22,8 @@
 		wallLength
 	} from '#lib/cad/geometry.js';
 	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
+	import { itemsInRect, type MarqueeMode } from '#lib/cad/selectionOps.js';
+	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -134,6 +136,12 @@
 				historyPushed: boolean;
 		  }
 		| {
+				kind: 'marquee';
+				start: Point2D;
+				additive: boolean;
+				historyPushed: boolean;
+		  }
+		| {
 				kind: 'room_blocked';
 				startWorld: Point2D;
 				warned: boolean;
@@ -148,6 +156,8 @@
 		  };
 
 	let dragState: DragState | null = null;
+	/** Drag-select box being drawn (world coords); crossing = right-to-left. */
+	let marquee = $state<{ a: Point2D; b: Point2D; mode: MarqueeMode } | null>(null);
 	let roomSnap = $state<{ kind: RoomSnapKind; points: Point2D[] }>({ kind: 'none', points: [] });
 
 	// Underlay image cache
@@ -461,9 +471,7 @@
 		if (layers.rooms) {
 			for (const room of computed.rooms) {
 				const isSelected =
-					interactive &&
-					store.selection?.kind === 'room' &&
-					(store.selection.id === room.id || store.selection.id === room.centroidKey);
+					interactive && (store.isSelected('room', room.centroidKey) || store.isSelected('room', room.id));
 				drawRoom(ctx, room, z, isSelected);
 			}
 		}
@@ -472,7 +480,7 @@
 			if (layers.fixtures) {
 				for (const fx of plan.fixtures) {
 					const isSelected =
-						interactive && store.selection?.kind === 'fixture' && store.selection.id === fx.id;
+						interactive && store.isSelected('fixture', fx.id);
 					drawFixture(ctx, fx, z, isSelected);
 				}
 			}
@@ -486,7 +494,7 @@
 			if (layers.walls) {
 			for (const wp of computed.wallPolygons) {
 				const isSelected =
-					interactive && store.selection?.kind === 'wall' && store.selection.id === wp.wallId;
+					interactive && store.isSelected('wall', wp.wallId);
 				drawWallPolygon(ctx, wp.corners, wp.exterior, z, isSelected);
 			}
 			// Selected wall endpoint handles
@@ -505,7 +513,7 @@
 				const wall = plan.walls.find((w) => w.id === op.wallId);
 				if (!wall) continue;
 				const isSelected =
-					interactive && store.selection?.kind === 'opening' && store.selection.id === op.id;
+					interactive && store.isSelected('opening', op.id);
 				drawOpening(ctx, wall, op, z, bgColor, isSelected);
 			}
 		}
@@ -532,10 +540,7 @@
 		// 8. Text annotations
 		if (layers.annotations) {
 			for (const ann of plan.annotations) {
-				const isSelected =
-					interactive &&
-					store.selection?.kind === 'annotation' &&
-					store.selection.id === ann.id;
+				const isSelected = interactive && store.isSelected('annotation', ann.id);
 				drawAnnotation(ctx, ann, z, isSelected);
 			}
 		}
@@ -1125,7 +1130,7 @@
 			const len = wallLength(w);
 			if (len < 0.35) continue;
 			const isSelected =
-				interactive && store.selection?.kind === 'wall' && store.selection.id === w.id;
+				interactive && store.isSelected('wall', w.id);
 			if (!isSelected && w.lockedLength === undefined && hasMatchingCustomDim(w)) continue;
 			if (!w.exterior && !isSelected && z < 44) continue;
 			out.push({
@@ -1140,7 +1145,7 @@
 
 		for (const d of plan.dimensions) {
 			const isSelected =
-				interactive && store.selection?.kind === 'dimension' && store.selection.id === d.id;
+				interactive && store.isSelected('dimension', d.id);
 			const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
 			out.push({
 				target: { kind: 'dimension', id: d.id },
@@ -1355,6 +1360,23 @@
 			}
 			ctx.stroke();
 			ctx.setLineDash([]);
+			ctx.restore();
+		}
+
+		// Drag-select box: solid for window (left→right), dashed for crossing (right→left)
+		if (marquee) {
+			const x = Math.min(marquee.a.x, marquee.b.x);
+			const y = Math.min(marquee.a.y, marquee.b.y);
+			const w = Math.abs(marquee.b.x - marquee.a.x);
+			const h = Math.abs(marquee.b.y - marquee.a.y);
+			ctx.save();
+			const crossing = marquee.mode === 'crossing';
+			ctx.fillStyle = crossing ? 'rgba(22, 163, 74, 0.08)' : 'rgba(29, 78, 216, 0.08)';
+			ctx.strokeStyle = crossing ? '#16A34A' : '#1D4ED8';
+			ctx.lineWidth = 1.2 / z;
+			if (crossing) ctx.setLineDash([6 / z, 4 / z]);
+			ctx.fillRect(x, y, w, h);
+			ctx.strokeRect(x, y, w, h);
 			ctx.restore();
 		}
 
@@ -1969,6 +1991,17 @@
 			}
 
 			case 'select': {
+				// Shift-click toggles an item in or out of the selection.
+				if (e.shiftKey) {
+					const item = selectionItemAt(worldPt);
+					if (item) {
+						toggleInSelection(item);
+						dragState = null;
+						return;
+					}
+				} else {
+					store.multiSelection = [];
+				}
 				const dimHit = hitDimensionLabel(worldPt);
 				if (dimHit) {
 					store.selection = { kind: dimHit.target.kind, id: dimHit.target.id };
@@ -1978,8 +2011,15 @@
 				}
 				const { hit } = hitTestSelection(worldPt);
 				if (!hit) {
-					store.selection = null;
-					dragState = null;
+					// Empty space: start a drag-select box (Shift adds to the current selection).
+					if (!e.shiftKey) store.clearSelection();
+					dragState = {
+						kind: 'marquee',
+						start: { ...worldPt },
+						additive: e.shiftKey,
+						historyPushed: true
+					};
+					canvasEl.setPointerCapture(e.pointerId);
 					return;
 				}
 				switch (hit.kind) {
@@ -2108,6 +2148,15 @@
 		snapGuides = snapRes.guides;
 
 		if (!dragState) return;
+
+		if (dragState.kind === 'marquee') {
+			marquee = {
+				a: dragState.start,
+				b: { ...worldPt },
+				mode: worldPt.x >= dragState.start.x ? 'window' : 'crossing'
+			};
+			return;
+		}
 
 		if (dragState.kind === 'room_blocked') {
 			const moved = Math.hypot(
@@ -2270,12 +2319,68 @@
 			return;
 		}
 
+		if (dragState?.kind === 'marquee') {
+			const box = marquee;
+			const additive = dragState.additive;
+			marquee = null;
+			if (box && Math.hypot(box.b.x - box.a.x, box.b.y - box.a.y) * zoom > 4) {
+				const rect = {
+					minX: Math.min(box.a.x, box.b.x),
+					minY: Math.min(box.a.y, box.b.y),
+					maxX: Math.max(box.a.x, box.b.x),
+					maxY: Math.max(box.a.y, box.b.y)
+				};
+				const found = itemsInRect(store.plan, store.computed.rooms, rect, box.mode) as Selection[];
+				const base = additive ? currentSelectionItems() : [];
+				const merged = [...base];
+				for (const it of found) {
+					if (!merged.some((m) => m.kind === it.kind && m.id === it.id)) merged.push(it);
+				}
+				store.selectItems(merged);
+			}
+		}
+
 		if (dragState) {
 			dragState = null;
 			roomSnap = { kind: 'none', points: [] };
 			if (canvasEl?.hasPointerCapture(e.pointerId)) {
 				canvasEl.releasePointerCapture(e.pointerId);
 			}
+		}
+	}
+
+	function currentSelectionItems(): Selection[] {
+		if (store.multiSelection.length > 0) return [...store.multiSelection];
+		return store.selection ? [store.selection] : [];
+	}
+
+	function toggleInSelection(item: Selection): void {
+		const items = currentSelectionItems();
+		const idx = items.findIndex((s) => s.kind === item.kind && s.id === item.id);
+		if (idx >= 0) items.splice(idx, 1);
+		else items.push(item);
+		store.selectItems(items);
+	}
+
+	/** The selectable item under the cursor (ignores handles), for Shift-click toggling. */
+	function selectionItemAt(worldPt: Point2D): Selection | null {
+		const { hit } = hitTestSelection(worldPt);
+		if (!hit) return null;
+		switch (hit.kind) {
+			case 'fixture':
+			case 'fixture_rotate':
+				return { kind: 'fixture', id: hit.fixture.id };
+			case 'wall':
+			case 'wall_endpoint':
+				return { kind: 'wall', id: hit.wall.id };
+			case 'opening':
+				return { kind: 'opening', id: hit.opening.id };
+			case 'annotation':
+				return { kind: 'annotation', id: hit.annotation.id };
+			case 'dimension':
+				return { kind: 'dimension', id: hit.id };
+			case 'room':
+				return { kind: 'room', id: hit.room.centroidKey };
 		}
 	}
 
@@ -2427,13 +2532,14 @@
 			dimP2 = null;
 			calibrateP1 = null;
 			inlineTextPos = null;
-			store.selection = null;
+			marquee = null;
+			store.clearSelection();
 			store.setTool('select');
 			return;
 		}
 
 		if (e.key === 'Delete' || e.key === 'Backspace') {
-			if (store.selection) {
+			if (store.selection || store.multiSelection.length > 0) {
 				e.preventDefault();
 				store.deleteSelection();
 			}
@@ -2564,7 +2670,9 @@
 		const _ghost = store.showGhostBelow;
 		const _below = store.belowLevel;
 		const _roomSnap = roomSnap;
-		void [_plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below, _roomSnap];
+		const _marquee = marquee;
+		const _multi = store.multiSelection;
+		void [_marquee, _multi, _plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below, _roomSnap];
 
 		const dpr = window.devicePixelRatio || 1;
 		if (canvasEl.width !== Math.round(_w * dpr) || canvasEl.height !== Math.round(_h * dpr)) {
@@ -2725,10 +2833,16 @@
 			</div>
 		{:else if store.tool === 'fixture'}
 			<div class="hud-hint">Click to place · Press R to rotate 45°</div>
+			{:else if store.multiSelection.length > 0}
+				<div class="hud-hint active">
+					{store.multiSelection.length} selected · Delete to remove · Shift-click or Shift-drag to add/remove
+				</div>
+			{:else if store.tool === 'select' && !store.selection}
+				<div class="hud-hint">Drag on empty space to select: → inside only · ← touching</div>
 			{:else if store.selection?.kind === 'wall'}
 				<div class="hud-hint">Double-click a corner to make it the fixed origin</div>
 			{:else if store.selection?.kind === 'room'}
-				<div class="hud-hint">Drag to move room with its walls, doors &amp; furniture</div>
+				<div class="hud-hint">Drag to move room with its walls, doors &amp; furniture · Delete removes it</div>
 			{:else if store.selection?.kind === 'opening'}
 				<div class="hud-hint">Drag along wall to slide · Press Space to flip swing</div>
 			{/if}
