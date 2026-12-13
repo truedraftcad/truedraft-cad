@@ -4,6 +4,7 @@
 		DetectedRoom,
 		Fixture,
 		FloorMaterial,
+		FloorPlan,
 		Opening,
 		OpeningKind,
 		Point2D,
@@ -20,6 +21,7 @@
 		wallAngle,
 		wallLength
 	} from '#lib/cad/geometry.js';
+	import { roomSnapTargets, snapRoomDelta, type RoomSnapKind } from '#lib/cad/roomMove.js';
 	import type { StudioStore } from './store.svelte.js';
 
 	interface Props {
@@ -114,6 +116,14 @@
 				historyPushed: boolean;
 		  }
 		| {
+				kind: 'room_move';
+				room: DetectedRoom;
+				base: FloorPlan;
+				targets: Wall[];
+				startWorld: Point2D;
+				historyPushed: boolean;
+		  }
+		| {
 				kind: 'annotation_move';
 				annotationId: string;
 				offsetX: number;
@@ -122,6 +132,7 @@
 		  };
 
 	let dragState: DragState | null = null;
+	let roomSnap = $state<{ kind: RoomSnapKind; points: Point2D[] }>({ kind: 'none', points: [] });
 
 	// Underlay image cache
 	let underlayImg = $state<HTMLImageElement | null>(null);
@@ -1188,6 +1199,11 @@
 			ctx.restore();
 		}
 
+		// Room move snap markers
+		for (const p of roomSnap.points) {
+			drawSnapReticle(ctx, p, z, roomSnap.kind === 'corner' ? 'endpoint' : 'ortho');
+		}
+
 		// Wall drawing preview
 		if (store.tool === 'wall') {
 			if (wallStart) {
@@ -1884,6 +1900,15 @@
 
 					case 'room':
 						store.selection = { kind: 'room', id: hit.room.centroidKey };
+						dragState = {
+							kind: 'room_move',
+							room: hit.room,
+							base: store.snapshotPlan(),
+							targets: roomSnapTargets(store.plan, hit.room.polygon),
+							startWorld: { ...worldPt },
+							historyPushed: false
+						};
+						canvasEl.setPointerCapture(e.pointerId);
 						break;
 				}
 				break;
@@ -1911,6 +1936,27 @@
 		snapGuides = snapRes.guides;
 
 		if (!dragState) return;
+
+		if (dragState.kind === 'room_move') {
+			const res = snapRoomDelta(
+				dragState.room.polygon,
+				store.snap.endpoint ? dragState.targets : [],
+				worldPt.x - dragState.startWorld.x,
+				worldPt.y - dragState.startWorld.y,
+				12 / zoom,
+				store.snap.grid ? store.snap.gridStepM : 0.01
+			);
+			const { dx, dy } = res;
+			roomSnap = { kind: res.kind, points: res.points };
+			// A plain click on a room selects it without creating an undo entry.
+			if (dx === 0 && dy === 0 && !dragState.historyPushed) return;
+			if (!dragState.historyPushed) {
+				store.pushHistory();
+				dragState.historyPushed = true;
+			}
+			store.moveRoomFrom(dragState.base, dragState.room, dx, dy);
+			return;
+		}
 
 		if (!dragState.historyPushed) {
 			store.pushHistory();
@@ -2038,6 +2084,7 @@
 
 		if (dragState) {
 			dragState = null;
+			roomSnap = { kind: 'none', points: [] };
 			if (canvasEl?.hasPointerCapture(e.pointerId)) {
 				canvasEl.releasePointerCapture(e.pointerId);
 			}
@@ -2297,7 +2344,8 @@
 		const _img = underlayImg;
 		const _ghost = store.showGhostBelow;
 		const _below = store.belowLevel;
-		void [_plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below];
+		const _roomSnap = roomSnap;
+		void [_plan, _comp, _sel, _tool, _cur, _snap, _ws, _rs, _rot, _ds, _cp, _img, _ghost, _below, _roomSnap];
 
 		const dpr = window.devicePixelRatio || 1;
 		if (canvasEl.width !== Math.round(_w * dpr) || canvasEl.height !== Math.round(_h * dpr)) {
@@ -2394,6 +2442,8 @@
 			</div>
 		{:else if store.tool === 'fixture'}
 			<div class="hud-hint">Click to place · Press R to rotate 45°</div>
+			{:else if store.selection?.kind === 'room'}
+				<div class="hud-hint">Drag to move room with its walls, doors &amp; furniture</div>
 			{:else if store.selection?.kind === 'opening'}
 				<div class="hud-hint">Drag along wall to slide · Press Space to flip swing</div>
 			{/if}

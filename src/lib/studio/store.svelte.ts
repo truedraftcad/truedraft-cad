@@ -18,8 +18,9 @@ import {
 		type UnitSystem,
 		type Wall
 	} from '#lib/cad/types.js';
-	import { computePlan, isDoorKind, isWindowKind } from '#lib/cad/geometry.js';
+	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
+	import { moveRoomInPlan } from '#lib/cad/roomMove.js';
 	import {
 		addFloorLevel,
 		computeAllLevels,
@@ -548,6 +549,26 @@ export class StudioStore {
 			this.selection = null;
 		}
 		this.#persist();
+	}
+
+	/**
+	 * Move a room as a unit by (dx, dy) relative to `base` (the plan as it was when the drag
+	 * started), so repeated calls during a drag never accumulate rounding or wall splits.
+	 * History is the caller's responsibility (push once at drag start).
+	 */
+	moveRoomFrom(base: FloorPlan, room: DetectedRoom, dx: number, dy: number): void {
+		// mergeOverlaps: where the room lands on another room's wall, keep a single wall.
+		const moved = moveRoomInPlan(base, room.polygon, dx, dy, () => uid('w'), true);
+		this.plan = moved;
+		// Rooms without a saved override are keyed by centroid, which changes as they move.
+		const target = { x: room.centroid.x + dx, y: room.centroid.y + dy };
+		const movedRoom = this.computed.rooms.find((r) => pointInPolygon(target, r.polygon));
+		if (movedRoom) this.selection = { kind: 'room', id: movedRoom.centroidKey };
+		this.#persist();
+	}
+
+	snapshotPlan(): FloorPlan {
+		return clonePlan(this.plan);
 	}
 
 	updateRoomOverride(
