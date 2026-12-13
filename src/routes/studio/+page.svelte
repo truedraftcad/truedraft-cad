@@ -478,10 +478,16 @@
 			wallLenDraft = formatLength(wallLength(selectedWall), store.plan.units);
 			return;
 		}
+		if (Math.abs(len - wallLength(selectedWall)) < 1e-4) return;
 		const ang = wallAngle(selectedWall);
 		const nx2 = Number((selectedWall.x1 + Math.cos(ang) * len).toFixed(4));
 		const ny2 = Number((selectedWall.y1 + Math.sin(ang) * len).toFixed(4));
-		store.updateWall(selectedWall.id, { x2: nx2, y2: ny2 }, true);
+		store.updateWall(
+			selectedWall.id,
+			// A locked wall is re-locked at the length typed here.
+			{ x2: nx2, y2: ny2, ...(selectedWall.lockedLength !== undefined ? { lockedLength: len } : {}) },
+			true
+		);
 	}
 
 	function commitWallThickness(): void {
@@ -1676,6 +1682,57 @@
 											})}
 									>
 										Interior (4.5")
+									</button>
+								</div>
+							</div>
+
+							<div class="insp-field">
+								<span>Length Lock</span>
+								<div class="seg-2">
+									<button
+										type="button"
+										class:active={selectedWall.lockedLength === undefined}
+										onclick={() => store.setWallLengthLock(selectedWall.id, false)}
+									>
+										Free
+									</button>
+									<button
+										type="button"
+										class:active={selectedWall.lockedLength !== undefined}
+										title="Keep this length when other elements are dragged"
+										onclick={() => store.setWallLengthLock(selectedWall.id, true)}
+									>
+										🔒 Locked
+									</button>
+								</div>
+							</div>
+
+							<div class="insp-field">
+								<span>Orientation Rule</span>
+								<div class="seg-2">
+									<button
+										type="button"
+										class:active={selectedWall.constraint === 'horizontal'}
+										title="Keep this wall horizontal when other elements are edited"
+										onclick={() =>
+											store.setWallConstraint(
+												selectedWall.id,
+												selectedWall.constraint === 'horizontal' ? null : 'horizontal'
+											)}
+									>
+										↔ Horizontal
+									</button>
+									<button
+										type="button"
+										class:active={selectedWall.constraint === 'vertical'}
+										title="Keep this wall vertical when other elements are edited"
+										onclick={() =>
+											store.setWallConstraint(
+												selectedWall.id,
+												selectedWall.constraint === 'vertical' ? null : 'vertical'
+											)}
+									>
+										↕ Vertical
 									</button>
 								</div>
 							</div>

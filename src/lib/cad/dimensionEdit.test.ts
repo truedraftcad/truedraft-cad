@@ -81,3 +81,20 @@ describe('setDimensionLength', () => {
 		expect(next.dimensions[0]).toMatchObject({ y1: 0, y2: 4 });
 	});
 });
+
+describe('origin-aware dimension edits', () => {
+	it('keeps the origin side fixed when the origin is on the default moving end', () => {
+		const plan = planWith(box(0, 'a'), { origin: { x: 4, y: 0 } });
+		const next = setWallLength(plan, 'at', 5);
+		const byId = Object.fromEntries(next.walls.map((w) => [w.id, w]));
+		expect(byId.at).toMatchObject({ x1: -1, x2: 4 });
+		expect(byId.ar).toEqual(plan.walls[1]);
+		expect(byId.al).toMatchObject({ x1: -1, x2: -1 });
+	});
+
+	it('ignores an origin that belongs to unconnected walls', () => {
+		const plan = planWith([...box(0, 'a'), ...box(20, 'c')], { origin: { x: 24, y: 0 } });
+		const next = setWallLength(plan, 'at', 5);
+		expect(next.walls.find((w) => w.id === 'at')).toMatchObject({ x1: 0, x2: 5 });
+	});
+});

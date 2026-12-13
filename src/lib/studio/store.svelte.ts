@@ -10,18 +10,26 @@ import {
 	type LicenseStatus,
 		type Opening,
 		type OpeningKind,
+		type Point2D,
 		type ProjectMetadata,
 		type RoomOverride,
 		type SheetSize,
 		type TextAnnotation,
 		type UnderlayImage,
 		type UnitSystem,
-		type Wall
+		type Wall,
+		type WallConstraint
 	} from '#lib/cad/types.js';
 	import { computePlan, isDoorKind, isWindowKind, pointInPolygon } from '#lib/cad/geometry.js';
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import { moveRoomInPlan } from '#lib/cad/roomMove.js';
+	import { polygonHasVertexNear } from '#lib/cad/roomGeometry.js';
 	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
+	import {
+		enforceWallConstraints,
+		setWallConstraint,
+		setWallLengthLock
+	} from '#lib/cad/constraints.js';
 	import {
 		addFloorLevel,
 		computeAllLevels,
@@ -389,7 +397,7 @@ export class StudioStore {
 		if (recordHistory) this.pushHistory();
 		const nextWalls = this.plan.walls.slice();
 		nextWalls[idx] = { ...nextWalls[idx], ...patch, id };
-		this.plan = { ...this.plan, walls: nextWalls };
+		this.plan = { ...this.plan, walls: enforceWallConstraints(this.plan.walls, nextWalls, this.plan.origin) };
 		this.#persist();
 	}
 
@@ -416,7 +424,11 @@ export class StudioStore {
 		}
 		this.plan = {
 			...this.plan,
-			walls: this.plan.walls.map((w) => map.get(w.id) ?? w)
+			walls: enforceWallConstraints(
+				this.plan.walls,
+				this.plan.walls.map((w) => map.get(w.id) ?? w),
+				this.plan.origin
+			)
 		};
 		this.#persist();
 	}
@@ -560,7 +572,7 @@ export class StudioStore {
 	moveRoomFrom(base: FloorPlan, room: DetectedRoom, dx: number, dy: number): void {
 		// mergeOverlaps: where the room lands on another room's wall, keep a single wall.
 		const moved = moveRoomInPlan(base, room.polygon, dx, dy, () => uid('w'), true);
-		this.plan = moved;
+		this.plan = { ...moved, walls: enforceWallConstraints(base.walls, moved.walls, base.origin) };
 		// Rooms without a saved override are keyed by centroid, which changes as they move.
 		const target = { x: room.centroid.x + dx, y: room.centroid.y + dy };
 		const movedRoom = this.computed.rooms.find((r) => pointInPolygon(target, r.polygon));
@@ -570,14 +582,54 @@ export class StudioStore {
 
 	/** Apply a typed length to a wall's or custom dimension's measurement, stretching the plan. */
 	setMeasuredLength(target: { kind: 'wall' | 'dimension'; id: string }, newLength: number): void {
-		const next =
+		let next =
 			target.kind === 'wall'
 				? setWallLength(this.plan, target.id, newLength)
 				: setDimensionLength(this.plan, target.id, newLength);
 		if (next === this.plan) return;
+		// Typing a value into a locked dimension re-locks it at the new value.
+		if (target.kind === 'wall') {
+			next = {
+				...next,
+				walls: next.walls.map((w) =>
+					w.id === target.id && w.lockedLength !== undefined ? { ...w, lockedLength: newLength } : w
+				)
+			};
+		}
 		this.pushHistory();
-		this.plan = next;
+		this.plan = { ...next, walls: enforceWallConstraints(this.plan.walls, next.walls, this.plan.origin) };
 		this.#persist();
+	}
+
+	/** Add, change or clear (null) a wall's horizontal/vertical rule. */
+	setWallConstraint(id: string, constraint: WallConstraint | null): void {
+		if (!this.plan.walls.some((w) => w.id === id)) return;
+		this.pushHistory();
+		this.plan = { ...this.plan, walls: setWallConstraint(this.plan.walls, id, constraint) };
+		this.#persist();
+	}
+
+	/** Lock a wall at its current length, or unlock it. */
+	setWallLengthLock(id: string, locked: boolean): void {
+		const w = this.plan.walls.find((x) => x.id === id);
+		if (!w || (w.lockedLength !== undefined) === locked) return;
+		this.pushHistory();
+		this.plan = { ...this.plan, walls: setWallLengthLock(this.plan.walls, id, locked) };
+		this.#persist();
+	}
+
+	/** Choose (or clear with null) the corner that never moves during edits. */
+	setOrigin(point: Point2D | null): void {
+		this.pushHistory();
+		const { origin: _drop, ...rest } = this.plan;
+		this.plan = point ? { ...rest, origin: { x: point.x, y: point.y } } : rest;
+		this.#persist();
+	}
+
+	/** True if the room's outline passes through the origin corner (so it must not be moved). */
+	roomHoldsOrigin(room: DetectedRoom): boolean {
+		const o = this.plan.origin;
+		return !!o && polygonHasVertexNear(room.polygon, o);
 	}
 
 	snapshotPlan(): FloorPlan {

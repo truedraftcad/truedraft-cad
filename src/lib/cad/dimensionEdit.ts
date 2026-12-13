@@ -9,6 +9,32 @@ export function orderDimensionEnds(a: Point2D, b: Point2D): { fixed: Point2D; mo
 	return aFirst ? { fixed: a, moving: b } : { fixed: b, moving: a };
 }
 
+/**
+ * Like orderDimensionEnds, but if the plan's origin is part of the walls being stretched and sits on
+ * the moving side, swap ends so the origin's side stays put.
+ */
+function orderEndsRespectingOrigin(
+	plan: FloorPlan,
+	a: Point2D,
+	b: Point2D,
+	seedWallIds: string[]
+): { fixed: Point2D; moving: Point2D } {
+	const ordered = orderDimensionEnds(a, b);
+	const o = plan.origin;
+	if (!o) return ordered;
+	const group = connectedWallIds(plan.walls, seedWallIds);
+	const originInGroup = plan.walls.some(
+		(w) =>
+			group.has(w.id) &&
+			(Math.hypot(w.x1 - o.x, w.y1 - o.y) <= JOINT_TOL || Math.hypot(w.x2 - o.x, w.y2 - o.y) <= JOINT_TOL)
+	);
+	if (!originInGroup) return ordered;
+	const { fixed, moving } = ordered;
+	const len = Math.hypot(moving.x - fixed.x, moving.y - fixed.y) || 1;
+	const along = ((o.x - moving.x) * (moving.x - fixed.x) + (o.y - moving.y) * (moving.y - fixed.y)) / len;
+	return along >= -JOINT_TOL ? { fixed: moving, moving: fixed } : ordered;
+}
+
 function wallsTouch(a: Wall, b: Wall): boolean {
 	const [a1, a2] = wallEnds(a);
 	const [b1, b2] = wallEnds(b);
@@ -114,7 +140,7 @@ export function setWallLength(plan: FloorPlan, wallId: string, newLength: number
 	const w = plan.walls.find((x) => x.id === wallId);
 	if (!w) return plan;
 	const [a, b] = wallEnds(w);
-	const { fixed, moving } = orderDimensionEnds(a, b);
+	const { fixed, moving } = orderEndsRespectingOrigin(plan, a, b, [wallId]);
 	return stretchPlanAlong(plan, fixed, moving, newLength, [wallId]);
 }
 
@@ -130,7 +156,12 @@ export function setDimensionLength(plan: FloorPlan, dimensionId: string, newLeng
 			);
 		})
 		.map((w) => w.id);
-	const { fixed, moving } = orderDimensionEnds({ x: d.x1, y: d.y1 }, { x: d.x2, y: d.y2 });
+	const { fixed, moving } = orderEndsRespectingOrigin(
+		plan,
+		{ x: d.x1, y: d.y1 },
+		{ x: d.x2, y: d.y2 },
+		seeds
+	);
 	let next = stretchPlanAlong(plan, fixed, moving, newLength, seeds);
 	// Guarantee the dimension itself reflects the typed value (even if no walls are attached).
 	const len = Math.hypot(moving.x - fixed.x, moving.y - fixed.y);

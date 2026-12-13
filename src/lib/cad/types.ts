@@ -6,6 +6,9 @@ export type SheetSize = 'letter' | 'tabloid' | 'arch_d';
 
 export type WallMaterial = 'drywall' | 'brick' | 'concrete' | 'wood';
 
+/** Orientation rule a wall keeps while other elements are edited. */
+export type WallConstraint = 'horizontal' | 'vertical';
+
 export type FloorMaterial = 'hardwood' | 'tile' | 'carpet' | 'concrete' | 'stone' | 'grass';
 
 export type OpeningKind =
@@ -48,6 +51,9 @@ export interface Wall {
 	height: number; // meters (default 2.7432m = 9'-0")
 	exterior: boolean;
 	material: WallMaterial;
+	constraint?: WallConstraint;
+	/** When set, the wall keeps this length (meters) while other elements are edited. */
+	lockedLength?: number;
 }
 
 export interface Opening {
@@ -167,6 +173,8 @@ export interface FloorPlan {
 	layers: Record<LayerId, boolean>;
 	levels?: FloorLevel[];
 	activeLevelId?: string;
+	/** A wall corner chosen as the fixed origin: joints here never move during edits. */
+	origin?: Point2D;
 }
 
 export interface DetectedRoom {

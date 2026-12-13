@@ -80,6 +80,11 @@
 	type DimTarget = { kind: 'wall' | 'dimension'; id: string };
 	let dimEdit = $state<{ target: DimTarget; screen: Point2D; value: string } | null>(null);
 	let dimEditInputEl = $state<HTMLInputElement | null>(null);
+	let dimEditWall = $derived(
+		dimEdit?.target.kind === 'wall'
+			? store.plan.walls.find((w) => w.id === dimEdit?.target.id) ?? null
+			: null
+	);
 
 	// Pan / drag state
 	let spaceHeld = $state(false);
@@ -126,6 +131,12 @@
 				base: FloorPlan;
 				targets: Wall[];
 				startWorld: Point2D;
+				historyPushed: boolean;
+		  }
+		| {
+				kind: 'room_blocked';
+				startWorld: Point2D;
+				warned: boolean;
 				historyPushed: boolean;
 		  }
 		| {
@@ -499,11 +510,23 @@
 			}
 		}
 
+			// Orientation rule badges (editor only)
+			if (interactive && layers.walls) {
+				for (const w of plan.walls) {
+					if (w.constraint) drawConstraintBadge(ctx, w, z);
+				}
+			}
+
 			// 7. Automatic wall dimensions + custom dimensions
 			if (layers.dimensions) {
 				for (const d of dimensionLabels(z, interactive)) {
 					drawDimensionLine(ctx, d.p1, d.p2, d.offset, d.label, z, d.color, bgColor);
 				}
+			}
+
+			// Fixed origin marker (editor only)
+			if (interactive && plan.origin) {
+				drawOriginMarker(ctx, plan.origin, z);
 			}
 
 		// 8. Text annotations
@@ -1032,6 +1055,50 @@
 		ctx.restore();
 	}
 
+	function drawOriginMarker(ctx: CanvasRenderingContext2D, o: Point2D, z: number): void {
+		ctx.save();
+		ctx.translate(o.x, o.y);
+		ctx.scale(1 / z, 1 / z);
+		ctx.strokeStyle = '#DC2626';
+		ctx.fillStyle = '#FFFFFF';
+		ctx.lineWidth = 1.6;
+		ctx.beginPath();
+		ctx.arc(0, 0, 7, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(-12, 0);
+		ctx.lineTo(12, 0);
+		ctx.moveTo(0, -12);
+		ctx.lineTo(0, 12);
+		ctx.stroke();
+		ctx.fillStyle = '#DC2626';
+		ctx.beginPath();
+		ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+	}
+
+	function drawConstraintBadge(ctx: CanvasRenderingContext2D, w: Wall, z: number): void {
+		const mx = (w.x1 + w.x2) / 2;
+		const my = (w.y1 + w.y2) / 2;
+		const size = 13;
+		ctx.save();
+		ctx.translate(mx, my);
+		ctx.scale(1 / z, 1 / z);
+		ctx.fillStyle = '#FFFFFF';
+		ctx.strokeStyle = '#1D4ED8';
+		ctx.lineWidth = 1.2;
+		ctx.fillRect(-size / 2, -size / 2, size, size);
+		ctx.strokeRect(-size / 2, -size / 2, size, size);
+		ctx.fillStyle = '#1D4ED8';
+		ctx.font = '700 9px "JetBrains Mono", monospace';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillText(w.constraint === 'horizontal' ? 'H' : 'V', 0, 0.5);
+		ctx.restore();
+	}
+
 	interface DimensionLabel {
 		target: DimTarget;
 		p1: Point2D;
@@ -1059,14 +1126,14 @@
 			if (len < 0.35) continue;
 			const isSelected =
 				interactive && store.selection?.kind === 'wall' && store.selection.id === w.id;
-			if (!isSelected && hasMatchingCustomDim(w)) continue;
+			if (!isSelected && w.lockedLength === undefined && hasMatchingCustomDim(w)) continue;
 			if (!w.exterior && !isSelected && z < 44) continue;
 			out.push({
 				target: { kind: 'wall', id: w.id },
 				p1: { x: w.x1, y: w.y1 },
 				p2: { x: w.x2, y: w.y2 },
 				offset: w.exterior ? -0.42 : 0.28,
-				label: formatLength(len, plan.units),
+				label: (interactive && w.lockedLength !== undefined ? '🔒 ' : '') + formatLength(len, plan.units),
 				color: isSelected ? '#1D4ED8' : '#525B66'
 			});
 		}
@@ -1999,6 +2066,15 @@
 
 					case 'room':
 						store.selection = { kind: 'room', id: hit.room.centroidKey };
+						if (store.roomHoldsOrigin(hit.room)) {
+							dragState = {
+								kind: 'room_blocked',
+								startWorld: { ...worldPt },
+								warned: false,
+								historyPushed: false
+							};
+							break;
+						}
 						dragState = {
 							kind: 'room_move',
 							room: hit.room,
@@ -2035,6 +2111,21 @@
 		snapGuides = snapRes.guides;
 
 		if (!dragState) return;
+
+		if (dragState.kind === 'room_blocked') {
+			const moved = Math.hypot(
+				worldPt.x - dragState.startWorld.x,
+				worldPt.y - dragState.startWorld.y
+			);
+			if (!dragState.warned && moved * zoom > 6) {
+				dragState.warned = true;
+				store.showToast(
+					'This room holds the fixed origin corner, so it stays put. Double-click the origin to release it.',
+					'info'
+				);
+			}
+			return;
+		}
 
 		if (dragState.kind === 'room_move') {
 			const res = snapRoomDelta(
@@ -2190,11 +2281,43 @@
 		}
 	}
 
-	function onDoubleClick(): void {
+	function onDoubleClick(e: MouseEvent): void {
 		if (store.tool === 'wall' && wallStart) {
 			wallStart = null;
 			typedLengthBuf = '';
+			return;
 		}
+		if (store.tool === 'select') {
+			const pt = getCanvasLocalPoint(e);
+			const corner = nearestWallCorner(screenToWorld(pt.x, pt.y), 11 / zoom);
+			if (!corner) return;
+			const o = store.plan.origin;
+			if (o && Math.hypot(o.x - corner.x, o.y - corner.y) < 1e-6) {
+				store.setOrigin(null);
+				store.showToast('Origin cleared', 'info');
+			} else {
+				store.setOrigin(corner);
+				store.showToast('Corner set as fixed origin. It will never move.', 'success');
+			}
+		}
+	}
+
+	function nearestWallCorner(p: Point2D, tol: number): Point2D | null {
+		let best: Point2D | null = null;
+		let bestD = tol;
+		for (const w of store.plan.walls) {
+			for (const c of [
+				{ x: w.x1, y: w.y1 },
+				{ x: w.x2, y: w.y2 }
+			]) {
+				const d = Math.hypot(c.x - p.x, c.y - p.y);
+				if (d <= bestD) {
+					bestD = d;
+					best = c;
+				}
+			}
+		}
+		return best;
 	}
 
 	function onWheel(e: WheelEvent): void {
@@ -2542,6 +2665,26 @@
 					if (e.key === 'Escape') dimEdit = null;
 				}}
 			/>
+			{#if dimEditWall}
+				<button
+					type="button"
+					class="dim-lock-btn"
+					class:active={dimEditWall.lockedLength !== undefined}
+					title={dimEditWall.lockedLength !== undefined
+						? 'Unlock this length'
+						: 'Lock this length so dragging other elements cannot change it'}
+					aria-label="Toggle length lock"
+					aria-pressed={dimEditWall.lockedLength !== undefined}
+					onmousedown={(e) => e.preventDefault()}
+					onclick={() => {
+						if (!dimEditWall) return;
+						store.setWallLengthLock(dimEditWall.id, dimEditWall.lockedLength === undefined);
+						dimEditInputEl?.focus();
+					}}
+				>
+					{dimEditWall.lockedLength !== undefined ? '🔒' : '🔓'}
+				</button>
+			{/if}
 		</form>
 	{/if}
 
@@ -2571,6 +2714,8 @@
 			</div>
 		{:else if store.tool === 'fixture'}
 			<div class="hud-hint">Click to place · Press R to rotate 45°</div>
+			{:else if store.selection?.kind === 'wall'}
+				<div class="hud-hint">Double-click a corner to make it the fixed origin</div>
 			{:else if store.selection?.kind === 'room'}
 				<div class="hud-hint">Drag to move room with its walls, doors &amp; furniture</div>
 			{:else if store.selection?.kind === 'opening'}
@@ -2642,6 +2787,22 @@
 		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
 	}
 
+
+	.dim-lock-btn {
+		font-size: 13px;
+		line-height: 1;
+		background: #ffffff;
+		border: 1.5px solid #c9ced6;
+		border-radius: 3px;
+		padding: 4px 5px;
+		cursor: pointer;
+		box-shadow: 0 2px 8px rgba(17, 20, 24, 0.12);
+	}
+
+	.dim-lock-btn.active {
+		border-color: #1d4ed8;
+		background: #eff4ff;
+	}
 
 	.canvas-hud {
 		position: absolute;
