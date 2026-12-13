@@ -1,3 +1,4 @@
+import { pointToSegment } from './geometry';
 import type { Point2D, Wall, WallConstraint } from './types';
 
 /** Endpoints closer than this are treated as one joint (matches the endpoint-drag link tolerance). */
@@ -23,7 +24,40 @@ function isConstrained(w: Wall): boolean {
 type Row =
 	| { kind: 'h'; a: number; b: number }
 	| { kind: 'v'; a: number; b: number }
-	| { kind: 'len'; a: number; b: number; length: number };
+	| { kind: 'len'; a: number; b: number; length: number }
+	/** Joint `a` stays on the line through host joints `b`–`c` (a T-junction); only `a` moves. */
+	| { kind: 'tee'; a: number; b: number; c: number };
+
+interface Tee {
+	wallId: string;
+	end: End;
+	hostId: string;
+}
+
+/**
+ * Wall ends that meet another wall partway along it (T-junctions), found in the plan before an edit.
+ * Ends at or near the host's own endpoints are ordinary corners, not T-junctions.
+ */
+export function findTeeJunctions(walls: Wall[]): Tee[] {
+	const tees: Tee[] = [];
+	for (const w of walls) {
+		for (const end of ['start', 'end'] as const) {
+			const p = endPos(w, end);
+			for (const host of walls) {
+				if (host.id === w.id) continue;
+				const a = { x: host.x1, y: host.y1 };
+				const b = { x: host.x2, y: host.y2 };
+				if (Math.hypot(p.x - a.x, p.y - a.y) <= NODE_TOL || Math.hypot(p.x - b.x, p.y - b.y) <= NODE_TOL) continue;
+				const res = pointToSegment(p, a, b);
+				if (res.dist <= NODE_TOL && res.t > 0 && res.t < 1) {
+					tees.push({ wallId: w.id, end, hostId: host.id });
+					break;
+				}
+			}
+		}
+	}
+	return tees;
+}
 
 /** Solve the square system A z = r in place (Gaussian elimination, partial pivoting). */
 function solveLinear(A: number[][], r: number[]): number[] {
@@ -61,10 +95,13 @@ function solveLinear(A: number[][], r: number[]): number[] {
 export function enforceWallConstraints(
 	prev: Wall[],
 	nextIn: Wall[],
-	origin: Point2D | null = null
+	origin: Point2D | null = null,
+	/** Hosts whose T-junctions should let go instead of following (e.g. a room being unsnapped). */
+	opts: { ignoreTeeHosts?: Set<string> } = {}
 ): Wall[] {
 	const next = origin ? resetOriginJoints(prev, nextIn, origin) : nextIn;
-	if (!next.some(isConstrained)) return next;
+	const tees = findTeeJunctions(prev).filter((t) => !opts.ignoreTeeHosts?.has(t.hostId));
+	if (!next.some(isConstrained) && tees.length === 0) return next;
 
 	const prevById = new Map(prev.map((w) => [w.id, w]));
 	const nodes: Node[] = [];
@@ -108,12 +145,25 @@ export function enforceWallConstraints(
 			rows.push({ kind: 'len', a, b, length: w.lockedLength });
 		}
 	});
+	// T-junctions: a wall end that sat partway along another wall stays on it when that wall moves.
+	// If the user moved the end itself, it detaches instead of dragging the host along.
+	const idxById = new Map(next.map((w, i) => [w.id, i]));
+	for (const t of tees) {
+		const wi = idxById.get(t.wallId);
+		const hi = idxById.get(t.hostId);
+		if (wi === undefined || hi === undefined) continue;
+		const a = nodeIdx.get(`${wi}:${t.end}`)!;
+		const b = nodeIdx.get(`${hi}:start`)!;
+		const c = nodeIdx.get(`${hi}:end`)!;
+		if (nodes[a].pinned || a === b || a === c || b === c) continue;
+		rows.push({ kind: 'tee', a, b, c });
+	}
 	if (rows.length === 0) return next;
 
-	// Free variables: x and y of each unpinned joint that appears in a rule.
+	// Free variables: x and y of each unpinned joint that a rule may move.
 	const varOf = new Map<number, number>();
 	for (const row of rows) {
-		for (const n of [row.a, row.b]) {
+		for (const n of row.kind === 'tee' ? [row.a] : [row.a, row.b]) {
 			if (!nodes[n].pinned && !varOf.has(n)) varOf.set(n, varOf.size * 2);
 		}
 	}
@@ -143,6 +193,17 @@ export function enforceWallConstraints(
 				res[i] = pa.x - pb.x;
 				add(i, row.a, 1, 0);
 				add(i, row.b, -1, 0);
+			} else if (row.kind === 'tee') {
+				const pc = pos[row.c];
+				const hx = pc.x - pb.x;
+				const hy = pc.y - pb.y;
+				const len = Math.hypot(hx, hy);
+				if (len < 1e-9) {
+					res[i] = 0;
+					return;
+				}
+				res[i] = (hx * (pa.y - pb.y) - hy * (pa.x - pb.x)) / len;
+				add(i, row.a, -hy / len, hx / len);
 			} else {
 				const dx = pa.x - pb.x;
 				const dy = pa.y - pb.y;

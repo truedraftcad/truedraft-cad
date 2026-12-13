@@ -140,3 +140,38 @@ describe('origin', () => {
 		expect(enforceWallConstraints(prev, prev, origin)).toBe(prev);
 	});
 });
+
+describe('T-junctions', () => {
+	// Exterior top wall 0..8 with an interior wall hanging from its middle (4,0) down to (4,3).
+	const plan = () => [wall('top', 0, 0, 8, 0), wall('int', 4, 0, 4, 3)];
+
+	it('keeps a wall end on its host when the host moves', () => {
+		const prev = plan();
+		const next = [{ ...prev[0], y1: 1, y2: 1 }, prev[1]]; // host dragged down by 1
+		const out = byId(enforceWallConstraints(prev, next));
+		expectCoords(out.int, { x1: 4, y1: 1, x2: 4, y2: 3 });
+	});
+
+	it('lets the end detach when it is dragged itself, without moving the host', () => {
+		const prev = plan();
+		const next = [prev[0], { ...prev[1], x1: 5, y1: 1 }];
+		expect(enforceWallConstraints(prev, next)).toEqual(next);
+	});
+
+	it('can ignore chosen hosts (unsnapping)', () => {
+		const prev = plan();
+		const next = [{ ...prev[0], y1: 1, y2: 1 }, prev[1]];
+		expect(enforceWallConstraints(prev, next, null, { ignoreTeeHosts: new Set(['top']) })).toEqual(next);
+	});
+
+	it('works together with orientation rules', () => {
+		const prev = [wall('top', 0, 0, 8, 0), wall('int', 4, 0, 4, 3, 'vertical')];
+		// Host rotates about its left end: the T end slides onto it and the vertical rule pulls the far end.
+		const next = [{ ...prev[0], y2: 2 }, prev[1]];
+		const out = byId(enforceWallConstraints(prev, next));
+		const t = out.int;
+		expect(Math.abs(t.x1 - t.x2)).toBeLessThan(1e-6);
+		// T end lies on the host line y = x / 4
+		expect(t.y1).toBeCloseTo(t.x1 / 4, 6);
+	});
+});
