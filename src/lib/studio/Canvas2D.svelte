@@ -2802,6 +2802,9 @@
 			case 'f':
 				fitToPlan();
 				break;
+			case 'g':
+				store.toggleLayer('grid');
+				break;
 			case 'r': {
 				const delta = e.shiftKey ? 15 : 45;
 				if (store.tool === 'fixture') {

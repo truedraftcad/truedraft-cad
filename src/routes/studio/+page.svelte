@@ -1199,6 +1199,19 @@
 						<path d="M2.5 6V2.5H6M10 2.5H13.5V6M13.5 10V13.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
 					</svg>
 				</button>
+				<button
+					type="button"
+					class="tb-icon-btn"
+					class:on={store.plan.layers.grid}
+					title={store.plan.layers.grid ? 'Hide grid lines (G)' : 'Show grid lines (G)'}
+					aria-label="Toggle grid lines"
+					aria-pressed={store.plan.layers.grid}
+					onclick={() => store.toggleLayer('grid')}
+				>
+					<svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+						<path d="M2.5 2.5H13.5V13.5H2.5Z M6.17 2.5V13.5 M9.83 2.5V13.5 M2.5 6.17H13.5 M2.5 9.83H13.5" stroke="currentColor" stroke-width="1.2" />
+					</svg>
+				</button>
 			</div>
 
 			<div class="divider hide-md"></div>
@@ -2611,6 +2624,26 @@
 								{/each}
 							</div>
 
+							<div class="insp-field">
+								<span>Grid lines</span>
+								<div class="seg-2">
+									<button
+										type="button"
+										class:active={!store.plan.layers.grid}
+										onclick={() => store.plan.layers.grid && store.toggleLayer('grid')}
+									>
+										Hidden
+									</button>
+									<button
+										type="button"
+										class:active={store.plan.layers.grid}
+										onclick={() => !store.plan.layers.grid && store.toggleLayer('grid')}
+									>
+										Shown
+									</button>
+								</div>
+							</div>
+
 							<label class="insp-field">
 								<span>Opacity ({Math.round(store.basemap.opacity * 100)}%)</span>
 								<input
@@ -3396,6 +3429,11 @@
 	.tb-icon-btn:hover:not(:disabled) {
 		background: var(--td-bg);
 		border-color: var(--td-ink);
+	}
+
+	.tb-icon-btn.on {
+		color: var(--td-accent);
+		border-color: var(--td-accent);
 	}
 
 	.tb-icon-btn:disabled {
