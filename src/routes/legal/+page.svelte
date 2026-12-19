@@ -6,6 +6,21 @@
 <svelte:head>
 	<title>Terms, Privacy &amp; Architectural Notice — TrueDraft CAD</title>
 	<link rel="canonical" href="https://www.truedraftcad.com/legal" />
+	<meta
+		name="description"
+		content="Terms of service, privacy policy, AGPL-3.0 open-source license, and conceptual architectural drafting disclaimer for TrueDraft CAD."
+	/>
+	<meta property="og:title" content="Terms, Privacy &amp; Architectural Notice — TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Terms of service, privacy policy, AGPL-3.0 open-source license, and conceptual architectural drafting disclaimer for TrueDraft CAD."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/legal" />
+	<meta name="twitter:title" content="Terms, Privacy &amp; Architectural Notice — TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Terms of service, privacy policy, AGPL-3.0 open-source license, and conceptual architectural drafting disclaimer for TrueDraft CAD."
+	/>
 </svelte:head>
 
 <SiteHeader />

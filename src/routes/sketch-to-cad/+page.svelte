@@ -137,6 +137,17 @@
 		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, live 3D cutaways, true-scale PDF blueprints, and AutoCAD .DXF in your browser. 2 free AI traces per 24 hours, zero signup."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/sketch-to-cad" />
+	<meta property="og:title" content="Sketch, Photo &amp; PDF to Editable CAD Floor Plan | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, live 3D cutaways, true-scale PDF blueprints, and AutoCAD .DXF in your browser. 2 free AI traces per 24 hours, zero signup."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/sketch-to-cad" />
+	<meta name="twitter:title" content="Sketch, Photo &amp; PDF to Editable CAD Floor Plan | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Convert paper sketches, phone photos, and PDF floor plans into editable 2D CAD walls, live 3D cutaways, true-scale PDF blueprints, and AutoCAD .DXF in your browser. 2 free AI traces per 24 hours, zero signup."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

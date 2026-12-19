@@ -52,6 +52,17 @@
 		content="Simple 14-day 100% no-questions-asked refund guarantee for TrueDraft CAD licenses. Submit your refund online in seconds."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/refunds" />
+	<meta property="og:title" content="14-Day Refund Guarantee — TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Simple 14-day 100% no-questions-asked refund guarantee for TrueDraft CAD licenses. Submit your refund online in seconds."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/refunds" />
+	<meta name="twitter:title" content="14-Day Refund Guarantee — TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Simple 14-day 100% no-questions-asked refund guarantee for TrueDraft CAD licenses. Submit your refund online in seconds."
+	/>
 </svelte:head>
 
 <SiteHeader active="refunds" />

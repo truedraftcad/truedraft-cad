@@ -156,6 +156,17 @@
 		content="Browser floor plan CAD software with native AutoCAD DXF R12 export, DXF floor plan import, AIA CAD layers, and one-time pricing without a subscription."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/floor-plan-to-dxf" />
+	<meta property="og:title" content="Floor Plan to DXF Converter &amp; CAD Editor (AutoCAD R12) | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Browser floor plan CAD software with native AutoCAD DXF R12 export, DXF floor plan import, AIA CAD layers, and one-time pricing without a subscription."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/floor-plan-to-dxf" />
+	<meta name="twitter:title" content="Floor Plan to DXF Converter &amp; CAD Editor (AutoCAD R12) | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Browser floor plan CAD software with native AutoCAD DXF R12 export, DXF floor plan import, AIA CAD layers, and one-time pricing without a subscription."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

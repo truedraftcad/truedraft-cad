@@ -153,6 +153,17 @@
 		content="Draft conceptual ADU floor plans, 2-car garage conversion layouts, and remodel blueprints to scale in your browser with instant Architectural PDF and AutoCAD .DXF export."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/adu-floor-plan-maker" />
+	<meta property="og:title" content="ADU &amp; Garage Conversion Floor Plan Maker | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Draft conceptual ADU floor plans, 2-car garage conversion layouts, and remodel blueprints to scale in your browser with instant Architectural PDF and AutoCAD .DXF export."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/adu-floor-plan-maker" />
+	<meta name="twitter:title" content="ADU &amp; Garage Conversion Floor Plan Maker | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Draft conceptual ADU floor plans, 2-car garage conversion layouts, and remodel blueprints to scale in your browser with instant Architectural PDF and AutoCAD .DXF export."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

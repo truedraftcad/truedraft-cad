@@ -34,7 +34,7 @@
 		default: {
 			headlineLines: ['Draw to scale.', 'Export real blueprints.', 'Own it forever.'],
 			subcopy:
-				'Open-source 2D and 3D floor plan CAD that runs right in your browser. Draw walls to the inch, trace a hand sketch or listing photo, walk through in live 3D, and export true-to-scale Architectural PDFs, layered AutoCAD .DXF, and Material Takeoffs.',
+				'TrueDraft CAD is an open-source 2D and 3D floor plan CAD studio for homeowners, contractors, remodelers, and makers—right in your browser. Draw walls to the inch, trace a hand sketch or listing photo, walk through in live 3D, and export true-to-scale Architectural PDFs, layered AutoCAD .DXF, 3D-print .STL, and Material Takeoffs.',
 			primaryLabel: 'Launch Free CAD Studio',
 			primaryHref: '/studio',
 			secondaryLabel: 'Trace a Sketch or Photo',
@@ -327,6 +327,17 @@
 		content="Open-source browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement). Import & export AIA-layered AutoCAD .DXF, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDFs (A1.1, A1.2, A2.0)."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/" />
+	<meta property="og:title" content="TrueDraft CAD — Open-Source Multi-Story 2D/3D Floor Plan &amp; Blueprint Maker" />
+	<meta
+		property="og:description"
+		content="Open-source browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement). Import & export AIA-layered AutoCAD .DXF, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDFs (A1.1, A1.2, A2.0)."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/" />
+	<meta name="twitter:title" content="TrueDraft CAD — Open-Source Multi-Story 2D/3D Floor Plan &amp; Blueprint Maker" />
+	<meta
+		name="twitter:description"
+		content="Open-source browser 2D/3D multi-story floor plan CAD (up to 6 floors + Basement). Import & export AIA-layered AutoCAD .DXF, 76 architectural & MEP symbols, stacked 3D cutaway walkthrough, and true-to-scale multi-sheet Blueprint PDFs (A1.1, A1.2, A2.0)."
+	/>
 	{@html `<script type="application/ld+json">${softwareAppJsonLd.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

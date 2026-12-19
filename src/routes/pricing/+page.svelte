@@ -302,6 +302,17 @@
 		content="Draft free in the browser with no signup, or unlock clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ, and watertight .STL exports with one-time pricing: $9 Single Pack, $29 Pro Lifetime, or $79 Studio (5 seats)."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/pricing" />
+	<meta property="og:title" content="Pricing: One-Time Floor Plan CAD Licenses (No Subscription) | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Draft free in the browser with no signup, or unlock clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ, and watertight .STL exports with one-time pricing: $9 Single Pack, $29 Pro Lifetime, or $79 Studio (5 seats)."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/pricing" />
+	<meta name="twitter:title" content="Pricing: One-Time Floor Plan CAD Licenses (No Subscription) | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Draft free in the browser with no signup, or unlock clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ, and watertight .STL exports with one-time pricing: $9 Single Pack, $29 Pro Lifetime, or $79 Studio (5 seats)."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

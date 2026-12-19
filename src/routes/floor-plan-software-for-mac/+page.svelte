@@ -291,6 +291,17 @@
 		content="Fast browser-based 2D & 3D architectural floor plan CAD for Mac (M1-M4 Safari/Chrome), Chromebook, Linux, and Windows. Zero install, AutoCAD .DXF import/export, 3D-print .STL, $9-$29 one-time."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/floor-plan-software-for-mac" />
+	<meta property="og:title" content="Floor Plan Software for Mac (Apple Silicon), Chromebook &amp; Linux | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Fast browser-based 2D & 3D architectural floor plan CAD for Mac (M1-M4 Safari/Chrome), Chromebook, Linux, and Windows. Zero install, AutoCAD .DXF import/export, 3D-print .STL, $9-$29 one-time."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/floor-plan-software-for-mac" />
+	<meta name="twitter:title" content="Floor Plan Software for Mac (Apple Silicon), Chromebook &amp; Linux | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Fast browser-based 2D & 3D architectural floor plan CAD for Mac (M1-M4 Safari/Chrome), Chromebook, Linux, and Windows. Zero install, AutoCAD .DXF import/export, 3D-print .STL, $9-$29 one-time."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

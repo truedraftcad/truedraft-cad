@@ -182,6 +182,17 @@
 		content="Design 1-story, 2-story, and walkout-basement 3D house plans in your browser with zero signup. Real-time 2D-to-3D cutaway, multi-story stacking, scaled PDF blueprints, and watertight .OBJ/.STL exports."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/3d-house-plan-maker" />
+	<meta property="og:title" content="Free 3D House Plan &amp; Blueprint Maker Online (2D/3D CAD) | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Design 1-story, 2-story, and walkout-basement 3D house plans in your browser with zero signup. Real-time 2D-to-3D cutaway, multi-story stacking, scaled PDF blueprints, and watertight .OBJ/.STL exports."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/3d-house-plan-maker" />
+	<meta name="twitter:title" content="Free 3D House Plan &amp; Blueprint Maker Online (2D/3D CAD) | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Design 1-story, 2-story, and walkout-basement 3D house plans in your browser with zero signup. Real-time 2D-to-3D cutaway, multi-story stacking, scaled PDF blueprints, and watertight .OBJ/.STL exports."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

@@ -220,6 +220,17 @@
 		content="Free browser blueprint builder and 3D blueprint maker with zero signup. Draft 2D/3D floor plans, calculate architectural sheet scale (Letter, 11x17, Arch D 24x36), and export scaled PDF, AutoCAD .DXF &amp; 3D .STL."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/free-blueprint-maker" />
+	<meta property="og:title" content="Free Online 3D Blueprint Builder &amp; Maker (Scaled PDF, DXF &amp; STL) | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Free browser blueprint builder and 3D blueprint maker with zero signup. Draft 2D/3D floor plans, calculate architectural sheet scale (Letter, 11x17, Arch D 24x36), and export scaled PDF, AutoCAD .DXF &amp; 3D .STL."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/free-blueprint-maker" />
+	<meta name="twitter:title" content="Free Online 3D Blueprint Builder &amp; Maker (Scaled PDF, DXF &amp; STL) | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Free browser blueprint builder and 3D blueprint maker with zero signup. Draft 2D/3D floor plans, calculate architectural sheet scale (Letter, 11x17, Arch D 24x36), and export scaled PDF, AutoCAD .DXF &amp; 3D .STL."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

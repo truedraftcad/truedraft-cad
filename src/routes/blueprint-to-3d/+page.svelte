@@ -111,6 +111,17 @@
 		content="Create a 3D floor plan from PDF, blueprint, or 2D sketch free online. Live Three.js walkthrough, AutoCAD .DXF, Blender .OBJ, and 3D-print .STL with zero signup."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/blueprint-to-3d" />
+	<meta property="og:title" content="3D Floor Plan from PDF &amp; Blueprint Maker Free | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Create a 3D floor plan from PDF, blueprint, or 2D sketch free online. Live Three.js walkthrough, AutoCAD .DXF, Blender .OBJ, and 3D-print .STL with zero signup."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/blueprint-to-3d" />
+	<meta name="twitter:title" content="3D Floor Plan from PDF &amp; Blueprint Maker Free | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Create a 3D floor plan from PDF, blueprint, or 2D sketch free online. Live Three.js walkthrough, AutoCAD .DXF, Blender .OBJ, and 3D-print .STL with zero signup."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

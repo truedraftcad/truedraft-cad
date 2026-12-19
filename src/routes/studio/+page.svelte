@@ -989,6 +989,17 @@
 		content="Free browser 2D/3D architectural floor plan CAD studio with zero signup. Draft multi-story plans to scale, run 2 free AI sketch traces per 24 hours, import AutoCAD .DXF, and unlock clean PDF, .DXF, .OBJ &amp; 3D-print .STL from $9 one-time."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/studio" />
+	<meta property="og:title" content="TrueDraft CAD Studio — Free Online 2D/3D Floor Plan & Blueprint CAD" />
+	<meta
+		property="og:description"
+		content="Free browser 2D/3D architectural floor plan CAD studio with zero signup. Draft multi-story plans to scale, run 2 free AI sketch traces per 24 hours, import AutoCAD .DXF, and unlock clean PDF, .DXF, .OBJ &amp; 3D-print .STL from $9 one-time."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/studio" />
+	<meta name="twitter:title" content="TrueDraft CAD Studio — Free Online 2D/3D Floor Plan & Blueprint CAD" />
+	<meta
+		name="twitter:description"
+		content="Free browser 2D/3D architectural floor plan CAD studio with zero signup. Draft multi-story plans to scale, run 2 free AI sketch traces per 24 hours, import AutoCAD .DXF, and unlock clean PDF, .DXF, .OBJ &amp; 3D-print .STL from $9 one-time."
+	/>
 </svelte:head>
 
 <div class="studio-shell">

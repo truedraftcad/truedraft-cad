@@ -69,6 +69,17 @@
 		content="Learn why TrueDraft CAD was built, how its browser-native 2D/3D CAD, AutoCAD .DXF, scaled PDF, and watertight .STL engine works, and how to contact support."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/about" />
+	<meta property="og:title" content="About TrueDraft CAD | Open-Source Browser Floor Plan CAD" />
+	<meta
+		property="og:description"
+		content="Learn why TrueDraft CAD was built, how its browser-native 2D/3D CAD, AutoCAD .DXF, scaled PDF, and watertight .STL engine works, and how to contact support."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/about" />
+	<meta name="twitter:title" content="About TrueDraft CAD | Open-Source Browser Floor Plan CAD" />
+	<meta
+		name="twitter:description"
+		content="Learn why TrueDraft CAD was built, how its browser-native 2D/3D CAD, AutoCAD .DXF, scaled PDF, and watertight .STL engine works, and how to contact support."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 

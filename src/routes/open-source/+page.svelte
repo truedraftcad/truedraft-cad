@@ -172,6 +172,17 @@
 		content="Open-source browser 2D/3D floor plan CAD licensed under GNU AGPL-3.0. Compare TrueDraft vs Sweet Home 3D & LibreCAD, self-host from GitHub, or download 10 free .DXF/.OBJ/.STL floor plan kits."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/open-source" />
+	<meta property="og:title" content="Open-Source Floor Plan &amp; CAD Software (AGPL-3.0) | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Open-source browser 2D/3D floor plan CAD licensed under GNU AGPL-3.0. Compare TrueDraft vs Sweet Home 3D & LibreCAD, self-host from GitHub, or download 10 free .DXF/.OBJ/.STL floor plan kits."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/open-source" />
+	<meta name="twitter:title" content="Open-Source Floor Plan &amp; CAD Software (AGPL-3.0) | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Open-source browser 2D/3D floor plan CAD licensed under GNU AGPL-3.0. Compare TrueDraft vs Sweet Home 3D & LibreCAD, self-host from GitHub, or download 10 free .DXF/.OBJ/.STL floor plan kits."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 	{@html `<script type="application/ld+json">${FAQ_SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>

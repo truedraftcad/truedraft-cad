@@ -239,6 +239,17 @@
 		content="Convert any builder PDF floor plan or blueprint into editable 2D/3D CAD and AIA-layered AutoCAD R12 .DXF right in your browser. Client-side PDF rendering, AI trace + scale calibration, $9 one-time unlock."
 	/>
 	<link rel="canonical" href="https://www.truedraftcad.com/pdf-floor-plan-to-dxf" />
+	<meta property="og:title" content="Convert PDF Floor Plan to AutoCAD .DXF &amp; 3D CAD Online | TrueDraft CAD" />
+	<meta
+		property="og:description"
+		content="Convert any builder PDF floor plan or blueprint into editable 2D/3D CAD and AIA-layered AutoCAD R12 .DXF right in your browser. Client-side PDF rendering, AI trace + scale calibration, $9 one-time unlock."
+	/>
+	<meta property="og:url" content="https://www.truedraftcad.com/pdf-floor-plan-to-dxf" />
+	<meta name="twitter:title" content="Convert PDF Floor Plan to AutoCAD .DXF &amp; 3D CAD Online | TrueDraft CAD" />
+	<meta
+		name="twitter:description"
+		content="Convert any builder PDF floor plan or blueprint into editable 2D/3D CAD and AIA-layered AutoCAD R12 .DXF right in your browser. Client-side PDF rendering, AI trace + scale calibration, $9 one-time unlock."
+	/>
 	{@html `<script type="application/ld+json">${SCHEMA_JSON.replace(/</g, '\\u003c')}</script>`}
 </svelte:head>
 
