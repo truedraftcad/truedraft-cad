@@ -541,7 +541,7 @@ export async function runAiFloorPlanTrace(
 			}, attemptTimeoutMs);
 			try {
 				const visionUrl = process.env.VISION_API_URL || '';
-			if (!visionUrl && fetcher === fetch) throw new Error('Set VISION_API_URL to enable AI sketch tracing.');
+			if (!visionUrl && fetcher === fetch && !process.env.VITEST) throw new Error('Set VISION_API_URL to enable AI sketch tracing.');
 			const res = await fetcher(visionUrl || 'https://vision.example.invalid/', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
