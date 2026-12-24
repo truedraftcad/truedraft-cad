@@ -71,6 +71,19 @@ export function formatLength(
 	return `${sign}${feet}'-${inchStr}"`;
 }
 
+/**
+ * Format a length in the primary unit system followed by the other system in
+ * brackets, e.g. `12'-6" [3.81 m]` (imperial plan) or `3.81 m [12'-6"]` (metric plan).
+ */
+export function formatDualLength(
+	meters: number,
+	primary: UnitSystem,
+	precision: 'coarse' | 'fine' = 'coarse'
+): string {
+	const secondary: UnitSystem = primary === 'imperial' ? 'metric' : 'imperial';
+	return `${formatLength(meters, primary, precision)} [${formatLength(meters, secondary, precision)}]`;
+}
+
 export function formatArea(sqMeters: number, units: UnitSystem): string {
 	if (!Number.isFinite(sqMeters)) return units === 'imperial' ? '0.0 sq ft' : '0.0 m²';
 	const clean = Math.abs(sqMeters) < 1e-9 ? 0 : sqMeters;

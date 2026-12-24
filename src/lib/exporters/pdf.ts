@@ -9,6 +9,7 @@ import type {
 } from '#lib/cad/types.js';
 import {
 	formatArea,
+	formatDualLength,
 	formatLength,
 	metersToFeet,
 	sqMetersToSqFeet
@@ -33,6 +34,11 @@ export interface PdfExportOptions {
 	sheetSize?: SheetSize;
 	scale?: ArchitecturalScale;
 	allLevels?: boolean;
+	/**
+	 * Label exterior wall chains and overall building dimensions in both unit
+	 * systems, e.g. `12'-6" [3.81 m]`. Defaults to `false` (plan units only).
+	 */
+	dualUnits?: boolean;
 }
 
 const DISCLAIMER_TEXT =
@@ -520,9 +526,12 @@ function drawFloorPlanSheet(
 	padX: number,
 	padTop: number,
 	availW: number,
-	availH: number
+	availH: number,
+	dualUnits = false
 ): void {
 	const fs = spec.fontScale;
+	const formatChainLength = (meters: number): string =>
+		dualUnits ? formatDualLength(meters, plan.units) : formatLength(meters, plan.units);
 	const vp = drawFrameAndTitleBlock(
 		pdf,
 		spec,
@@ -944,7 +953,7 @@ function drawFloorPlanSheet(
 			{ x: wall.x1, y: wall.y1 },
 			{ x: wall.x2, y: wall.y2 },
 			offsetIn,
-			formatLength(len, plan.units)
+			formatChainLength(len)
 		);
 	}
 
@@ -954,14 +963,14 @@ function drawFloorPlanSheet(
 			{ x: b.minX, y: b.minY },
 			{ x: b.maxX, y: b.minY },
 			-0.44 * fs,
-			formatLength(b.width, plan.units),
+			formatChainLength(b.width),
 			[17, 20, 24]
 		);
 		drawPdfDimension(
 			{ x: b.minX, y: b.maxY },
 			{ x: b.minX, y: b.minY },
 			-0.44 * fs,
-			formatLength(b.height, plan.units),
+			formatChainLength(b.height),
 			[17, 20, 24]
 		);
 	}
@@ -1092,6 +1101,7 @@ export function compilePlanToPdf(
 	const fitToSheet = opts.fitToSheet === true;
 	const includeScheduleSheet = opts.includeScheduleSheet !== false;
 	const watermarked = opts.watermarked === true;
+	const dualUnits = opts.dualUnits === true;
 	const spec = SHEET_SPECS[sheetSize];
 	const fs = spec.fontScale;
 	const isImp = plan.units === 'imperial';
@@ -1149,7 +1159,8 @@ export function compilePlanToPdf(
 				padX,
 				padTop,
 				availW,
-				availH
+				availH,
+				dualUnits
 			);
 		});
 
@@ -1359,7 +1370,8 @@ export function compilePlanToPdf(
 		padX,
 		padTop,
 		availW,
-		availH
+		availH,
+		dualUnits
 	);
 
 	// ==================== SHEET 2: A2.0 — AREA, SCHEDULES & MATERIAL TAKEOFF ====================

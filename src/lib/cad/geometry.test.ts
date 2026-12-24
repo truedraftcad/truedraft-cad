@@ -14,6 +14,7 @@ import type { Wall } from './types';
 import {
 	feetToMeters,
 	formatArea,
+	formatDualLength,
 	formatLength,
 	metersToFeet,
 	parseLength,
@@ -62,6 +63,19 @@ describe('units', () => {
 		expect(formatLength(feetToMeters(0.5), 'imperial')).toBe('6"');
 		// Negative values
 		expect(formatLength(-feetToMeters(10.5), 'imperial')).toBe("-10'-6\"");
+	});
+
+	it('formats dual imperial + metric labels for standard wall segments', () => {
+		// Imperial plans: feet-inches first, metric in brackets
+		expect(formatDualLength(feetToMeters(12.5), 'imperial')).toBe('12\'-6" [3.81 m]');
+		expect(formatDualLength(feetToMeters(10), 'imperial')).toBe('10\'-0" [3.05 m]');
+		expect(formatDualLength(feetToMeters(8), 'imperial')).toBe('8\'-0" [2.44 m]');
+		expect(formatDualLength(feetToMeters(3), 'imperial')).toBe('3\'-0" [914 mm]');
+		// Metric plans: metres first, feet-inches in brackets
+		expect(formatDualLength(3.81, 'metric')).toBe('3.81 m [12\'-6"]');
+		expect(formatDualLength(10, 'metric')).toBe('10.00 m [32\'-9 1/2"]');
+		// Precision is applied to both parts
+		expect(formatDualLength(feetToMeters(12.5), 'imperial', 'fine')).toBe('12\'-6" [3.810 m]');
 	});
 
 	it('formats and parses metric lengths with round-trip accuracy', () => {

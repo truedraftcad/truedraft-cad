@@ -66,6 +66,7 @@
 
 		let fitToSheet = $state(false);
 		let includeScheduleSheet = $state(true);
+		let dualUnits = $state(false);
 		let exportScope = $state<'active' | 'all'>('active');
 		let stlScale = $state<StlScaleDenominator>(100);
 		let showTitleBlockEditor = $state(false);
@@ -178,6 +179,7 @@
 					watermarked: true,
 					includeScheduleSheet,
 					fitToSheet,
+					dualUnits,
 					sheetSize: store.plan.sheetSize,
 					scale: store.plan.scale,
 					allLevels: false
@@ -207,6 +209,7 @@
 				watermarked: false,
 				includeScheduleSheet,
 				fitToSheet,
+				dualUnits,
 				sheetSize: store.plan.sheetSize,
 				scale: store.plan.scale,
 				allLevels: useAllLevels
@@ -963,6 +966,10 @@
 											<input type="checkbox" bind:checked={includeScheduleSheet} />
 											<span>Sheet A2.0 Schedules</span>
 										</label>
+										<label class="check-ctrl">
+											<input type="checkbox" bind:checked={dualUnits} />
+											<span>Dual units (ft-in + m)</span>
+										</label>
 									</div>
 								</div>
 								{@render stlExportPanel()}
@@ -1003,6 +1010,11 @@
 								<label class="check-ctrl">
 									<input type="checkbox" bind:checked={includeScheduleSheet} />
 									<span>Include Sheet A2.0 Schedules</span>
+								</label>
+
+								<label class="check-ctrl">
+									<input type="checkbox" bind:checked={dualUnits} />
+									<span>Dual-unit dimensions (ft-in + m)</span>
 								</label>
 							</div>
 

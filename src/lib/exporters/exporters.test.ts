@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { computePlan } from '#lib/cad/geometry.js';
 import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
@@ -7,6 +8,28 @@ import { compilePlanToObj } from './obj.js';
 import { compilePlanToSvg } from './svg.js';
 import { compilePlanToPdf } from './pdf.js';
 import { compileTakeoffToCsv } from './csv.js';
+
+/** Inflate every FlateDecode content stream of a jsPDF document and join them as text. */
+function pdfContentText(buf: ArrayBuffer): string {
+	const bytes = Buffer.from(buf);
+	const raw = bytes.toString('latin1');
+	const parts: string[] = [];
+	let from = 0;
+	for (;;) {
+		const start = raw.indexOf('stream\n', from);
+		if (start < 0) break;
+		const dataStart = start + 'stream\n'.length;
+		const end = raw.indexOf('\nendstream', dataStart);
+		if (end < 0) break;
+		try {
+			parts.push(inflateSync(bytes.subarray(dataStart, end)).toString('latin1'));
+		} catch {
+			// Not a deflated stream (e.g. font metrics); skip it.
+		}
+		from = end;
+	}
+	return parts.join('\n');
+}
 
 function buildFixturePlan(): { plan: FloorPlan; computed: ComputedPlan } {
 	// Realistic 10m x 7m (~33' x 23') 2-room + L-shaped living/kitchen floor plan
@@ -382,6 +405,24 @@ describe('TrueDraft CAD Exporters', () => {
 		expect(resLetter.scaleFitted).toBe(true);
 		expect(resLetter.actualScaleLabel).toContain('Auto-fitted to Letter');
 		expect(resLetter.pdf.getNumberOfPages()).toBe(1);
+	});
+
+	it('adds metric labels to exterior wall chains only when dualUnits is enabled', () => {
+		const { plan, computed } = buildFixturePlan();
+		const opts = { sheetSize: 'arch_d', scale: '1/4"=1\'', includeScheduleSheet: false } as const;
+
+		const plain = pdfContentText(compilePlanToPdf(plan, computed, opts).pdf.output('arraybuffer'));
+		// 10 m and 7 m exterior walls of the imperial fixture plan
+		expect(plain).toContain('(32\'-9 1/2") Tj');
+		expect(plain).toContain('(22\'-11 1/2") Tj');
+		expect(plain).not.toContain('[10.00 m]');
+
+		const dual = pdfContentText(
+			compilePlanToPdf(plan, computed, { ...opts, dualUnits: true }).pdf.output('arraybuffer')
+		);
+		expect(dual).toContain('(32\'-9 1/2" [10.00 m]) Tj');
+		expect(dual).toContain('(22\'-11 1/2" [7.00 m]) Tj');
+		expect(dual).not.toContain('(32\'-9 1/2") Tj');
 	});
 
 	it('compiles a properly escaped Excel-friendly CSV schedule & material takeoff', () => {
