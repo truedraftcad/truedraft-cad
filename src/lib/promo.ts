@@ -13,21 +13,21 @@ const PROMO_STORAGE_KEY = 'td_partner_promo_v1';
 			code: 'FUSHLY30',
 			partner: 'Fushly',
 			percentOff: 30,
-			expiresAt: '2026-12-31T23:59:59Z',
+			expiresAt: '2027-06-30T23:59:59Z',
 			headline: 'Fushly Member Offer — 30% off any one-time license'
 		},
 		GABLE20: {
 			code: 'GABLE20',
 			partner: 'GablePlan',
 			percentOff: 20,
-			expiresAt: '2026-12-31T23:59:59Z',
+			expiresAt: '2027-06-30T23:59:59Z',
 			headline: 'GablePlan Partner Offer — 20% off any one-time license'
 		},
 		PARCEL20: {
 			code: 'PARCEL20',
 			partner: 'ParcelDraft',
 			percentOff: 20,
-			expiresAt: '2026-12-31T23:59:59Z',
+			expiresAt: '2027-06-30T23:59:59Z',
 			headline: 'ParcelDraft & BarndoDraft Partner Offer — 20% off any one-time license'
 		}
 	};

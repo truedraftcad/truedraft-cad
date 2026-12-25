@@ -134,5 +134,7 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 		'https://www.nxgntools.com/tools/truedraft-cad',
 		'https://openlaunch.ai/projects/truedraft-cad',
 		'https://www.saaspa.ge/product/cmy004j2b002pl8087zbrlc5l',
-		'https://trysometh.ing/tools/truedraft-cad'
+		'https://trysometh.ing/tools/truedraft-cad',
+		'https://www.linkcentre.com/review/1768984/truedraftcad-com',
+		'https://aifinderguru.com/ai-tool/truedraft-cad/'
 	];

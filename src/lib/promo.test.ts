@@ -19,7 +19,8 @@ describe('partner promo codes', () => {
 		expect(resolvePromoCode('NOTREAL', new Date('2026-12-05T12:00:00Z'))).toBeNull();
 		expect(resolvePromoCode('', new Date('2026-12-05T12:00:00Z'))).toBeNull();
 		expect(resolvePromoCode(null)).toBeNull();
-		expect(resolvePromoCode('FUSHLY30', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+		expect(resolvePromoCode('FUSHLY30', new Date('2027-06-30T23:59:59Z'))?.code).toBe('FUSHLY30');
+		expect(resolvePromoCode('FUSHLY30', new Date('2027-07-01T00:00:01Z'))).toBeNull();
 	});
 
 	it('computes exact discounted cents for all one-time tiers', () => {
@@ -41,7 +42,8 @@ describe('partner promo codes', () => {
 				expect(applyPromoCents(7900, offer)).toBe(6320);
 				expect(formatUsdCents(720)).toBe('$7.20');
 				expect(formatUsdCents(2320)).toBe('$23.20');
-				expect(resolvePromoCode('GABLE20', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+				expect(resolvePromoCode('GABLE20', new Date('2027-06-30T23:59:59Z'))?.code).toBe('GABLE20');
+				expect(resolvePromoCode('GABLE20', new Date('2027-07-01T00:00:01Z'))).toBeNull();
 			});
 
 			it('resolves PARCEL20 partner offer and utm_source auto-mapping', () => {
@@ -53,7 +55,8 @@ describe('partner promo codes', () => {
 				expect(applyPromoCents(900, offer)).toBe(720);
 				expect(applyPromoCents(2900, offer)).toBe(2320);
 				expect(applyPromoCents(7900, offer)).toBe(6320);
-				expect(resolvePromoCode('PARCEL20', new Date('2027-01-01T00:00:01Z'))).toBeNull();
+				expect(resolvePromoCode('PARCEL20', new Date('2027-06-30T23:59:59Z'))?.code).toBe('PARCEL20');
+				expect(resolvePromoCode('PARCEL20', new Date('2027-07-01T00:00:01Z'))).toBeNull();
 
 				expect(
 					resolvePromoCodeForUtmSource('parceldraft', new Date('2026-12-16T12:00:00Z'))?.code
