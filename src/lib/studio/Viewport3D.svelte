@@ -10,6 +10,7 @@
 			Wall
 		} from '#lib/cad/types.js';
 		import { computeAllLevels, DEFAULT_SLAB_THICKNESS_M } from '#lib/cad/levels.js';
+		import { L_TURN_STAIRS_ID, lTurnBlocks } from '#lib/cad/stairs.js';
 		import { getSymbolById } from '#lib/cad/symbols.js';
 		import { isDoorKind, wallAngle, wallLength } from '#lib/cad/geometry.js';
 		import type { StudioStore } from './store.svelte.js';
@@ -700,6 +701,12 @@
 			}
 			case 'stairs': {
 				const maxStairH = isCutaway ? Math.min(h, 1.32) : Math.min(h, 2.6);
+				if (fx.symbolId === L_TURN_STAIRS_ID) {
+					for (const s of lTurnBlocks(w, d, maxStairH)) {
+						box(s.width - 0.01, s.height, s.depth - 0.01, s.x, s.height / 2, s.y, '#C4A484');
+					}
+					break;
+				}
 				const steps = Math.max(6, Math.min(14, Math.round(d / 0.28)));
 				const stepD = d / steps;
 				const stepH = maxStairH / steps;

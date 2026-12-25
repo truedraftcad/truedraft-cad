@@ -425,6 +425,18 @@ describe('TrueDraft CAD Exporters', () => {
 		expect(dual).not.toContain('(32\'-9 1/2") Tj');
 	});
 
+	it('draws the L-turn staircase as an L with its treads in PDF', () => {
+		const lines = (symbolId: string) => {
+			const plan = STARTER_TEMPLATES[0].build();
+			plan.levels = undefined;
+			plan.fixtures = [{ id: 's', symbolId, x: 3, y: 3, rotationDeg: 0, width: 2, depth: 3, height: 2.4 }];
+			const { pdf } = compilePlanToPdf(plan, computePlan(plan), { includeScheduleSheet: false });
+			return [...pdfContentText(pdf.output('arraybuffer')).matchAll(/ l$/gm)].length;
+		};
+		// Two more sides, and 15 lines inside instead of the one of a plain fixture
+		expect(lines('stairs_l_turn') - lines('stairs_straight')).toBe(2 + 14);
+	});
+
 	it('compiles a properly escaped Excel-friendly CSV schedule & material takeoff', () => {
 		const { plan, computed } = buildFixturePlan();
 		const csv = compileTakeoffToCsv(plan, computed);

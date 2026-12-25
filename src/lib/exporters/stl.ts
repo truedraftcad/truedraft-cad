@@ -10,6 +10,7 @@ import {
 	wallLength
 } from '#lib/cad/geometry.js';
 import { computeAllLevels, getPlanLevels } from '#lib/cad/levels.js';
+import { L_TURN_STAIRS_ID, lTurnBlocks } from '#lib/cad/stairs.js';
 
 export type StlScaleDenominator = 50 | 100 | 150 | 200;
 
@@ -655,6 +656,22 @@ function emitLevelToStl(
 			const widthM = Math.max(minFixtureM, safeNum(fix.width));
 			const depthM = Math.max(minFixtureM, safeNum(fix.depth));
 			const rotRad = (safeNum(fix.rotationDeg) * Math.PI) / 180;
+			if (fix.symbolId === L_TURN_STAIRS_ID) {
+				const cos = Math.cos(rotRad);
+				const sin = Math.sin(rotRad);
+				for (const s of lTurnBlocks(widthM, depthM, heightMm)) {
+					builder.addBox(
+						fix.x + s.x * cos - s.y * sin,
+						fix.y + s.x * sin + s.y * cos,
+						s.width,
+						s.depth,
+						rotRad,
+						floorTopZMm + elevMm,
+						floorTopZMm + elevMm + s.height
+					);
+				}
+				continue;
+			}
 			builder.addBox(
 				fix.x,
 				fix.y,

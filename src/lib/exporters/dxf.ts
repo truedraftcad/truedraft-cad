@@ -7,6 +7,13 @@ import type {
 	WallPolygon
 } from '#lib/cad/types.js';
 import { formatArea, formatLength } from '#lib/cad/units.js';
+import {
+	L_TURN_STAIRS_ID,
+	lTurnArrow,
+	lTurnLabelPoint,
+	lTurnOutline,
+	lTurnTreadLines
+} from '#lib/cad/stairs.js';
 import { getSymbolById } from '#lib/cad/symbols.js';
 import {
 	isDoorKind,
@@ -637,12 +644,24 @@ export function compilePlanToDxf(plan: FloorPlan, computed: ComputedPlan): strin
 			y: fix.y + lx * sin + ly * cos
 		});
 
-		const corners = [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
-		emitClosedPolyline(layer, corners);
+		let labelAt: Point2D = fix;
+		if (fix.symbolId === L_TURN_STAIRS_ID) {
+			const l = lTurnLabelPoint(hw * 2, hd * 2);
+			labelAt = rot(l.x, l.y);
+			emitClosedPolyline(layer, lTurnOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y)));
+			for (const [p, q] of [...lTurnTreadLines(hw * 2, hd * 2), ...lTurnArrow(hw * 2, hd * 2)]) {
+				const a = rot(p.x, p.y);
+				const b = rot(q.x, q.y);
+				emitLine(layer, a.x, a.y, b.x, b.y);
+			}
+		} else {
+			const corners = [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
+			emitClosedPolyline(layer, corners);
+		}
 
 		const sym = getSymbolById(fix.symbolId);
 		const label = fix.label || sym?.name || fix.symbolId;
-		emitText(layer, fix.x, fix.y, Math.min(0.12, Math.max(0.06, Math.min(hw, hd) * 0.45)), label, -fix.rotationDeg, true);
+		emitText(layer, labelAt.x, labelAt.y, Math.min(0.12, Math.max(0.06, Math.min(hw, hd) * 0.45)), label, -fix.rotationDeg, true);
 	}
 
 	// 4. Detected rooms (A-AREA)
