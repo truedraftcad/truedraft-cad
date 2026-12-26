@@ -12,6 +12,7 @@ import {
 	wallLength
 } from '#lib/cad/geometry.js';
 import { computeAllLevels, getPlanLevels } from '#lib/cad/levels.js';
+import { L_TURN_STAIRS_ID, lTurnBlocks } from '#lib/cad/stairs.js';
 
 export interface ObjExportOptions {
 	allLevels?: boolean;
@@ -515,6 +516,22 @@ function emitLevelGeometry(
 	for (const fix of plan.fixtures) {
 		const elev = Math.max(0, safeNum(fix.elevation ?? 0));
 		const rotRad = (safeNum(fix.rotationDeg) * Math.PI) / 180;
+		if (fix.symbolId === L_TURN_STAIRS_ID) {
+			const cos = Math.cos(rotRad);
+			const sin = Math.sin(rotRad);
+			for (const s of lTurnBlocks(safeNum(fix.width), safeNum(fix.depth), safeNum(fix.height))) {
+				builder.addBox(
+					fix.x + s.x * cos - s.y * sin,
+					y0 + elev,
+					fix.y + s.x * sin + s.y * cos,
+					s.width,
+					s.height,
+					s.depth,
+					rotRad
+				);
+			}
+			continue;
+		}
 		builder.addBox(fix.x, y0 + elev, fix.y, fix.width, fix.height, fix.depth, rotRad);
 	}
 }

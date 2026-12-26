@@ -14,6 +14,13 @@ import {
 	metersToFeet,
 	sqMetersToSqFeet
 } from '#lib/cad/units.js';
+import {
+	L_TURN_STAIRS_ID,
+	lTurnArrow,
+	lTurnLabelPoint,
+	lTurnOutline,
+	lTurnTreadLines
+} from '#lib/cad/stairs.js';
 import { getSymbolById } from '#lib/cad/symbols.js';
 import {
 	isDoorKind,
@@ -574,18 +581,28 @@ function drawFloorPlanSheet(
 			y: py(fix.y + lx * sin + ly * cos)
 		});
 
-		const corners = [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
+		const isLTurn = fix.symbolId === L_TURN_STAIRS_ID;
+		const corners = isLTurn
+			? lTurnOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y))
+			: [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
 		pdf.setFillColor(255, 255, 255);
 		pdf.setDrawColor(107, 114, 128);
 		pdf.setLineWidth(0.007);
 		drawPolygon(pdf, corners, 'FD');
 
-		// Subtle front-edge architectural indicator line
-		const f1 = rot(-hw * 0.78, -hd * 0.7);
-		const f2 = rot(hw * 0.78, -hd * 0.7);
+		// Treads and direction arrow, or a subtle front-edge architectural indicator line
+		const innerLines: [Point2D, Point2D][] = isLTurn
+			? [...lTurnTreadLines(hw * 2, hd * 2), ...lTurnArrow(hw * 2, hd * 2)]
+			: [[{ x: -hw * 0.78, y: -hd * 0.7 }, { x: hw * 0.78, y: -hd * 0.7 }]];
 		pdf.setDrawColor(156, 163, 175);
 		pdf.setLineWidth(0.005);
-		pdf.line(f1.x, f1.y, f2.x, f2.y);
+		for (const [p, q] of innerLines) {
+			const a = rot(p.x, p.y);
+			const b = rot(q.x, q.y);
+			pdf.line(a.x, a.y, b.x, b.y);
+		}
+		const labelOffset = isLTurn ? lTurnLabelPoint(hw * 2, hd * 2) : { x: 0, y: 0 };
+		const labelAt = rot(labelOffset.x, labelOffset.y);
 
 		const sym = getSymbolById(fix.symbolId);
 		const label = fix.label || sym?.name || '';
@@ -593,7 +610,7 @@ function drawFloorPlanSheet(
 			pdf.setFont('helvetica', 'normal');
 			pdf.setFontSize(Math.min(6 * fs, Math.max(4.2, Math.min(fix.width, fix.depth) * inPerMeter * 14)));
 			pdf.setTextColor(107, 114, 128);
-			pdf.text(label, px(fix.x), py(fix.y), { align: 'center', baseline: 'middle' });
+			pdf.text(label, labelAt.x, labelAt.y, { align: 'center', baseline: 'middle' });
 		}
 	}
 

@@ -1,4 +1,5 @@
 import type { ArchitecturalSymbol, SymbolCategory } from './types';
+import { L_TURN_STAIRS_ID, lTurnArrow, lTurnOutline, lTurnSvg, lTurnTreadLines } from './stairs';
 
 const IN = 0.0254; // meters per inch
 
@@ -392,37 +393,11 @@ function drawStairsStraight(ctx: CanvasRenderingContext2D, w: number, d: number)
 }
 
 function drawStairsL(ctx: CanvasRenderingContext2D, w: number, d: number): void {
-	const runW = w * 0.48;
-	const runD = d * 0.44;
 	ctx.beginPath();
-	ctx.moveTo(-w / 2, -d / 2);
-	ctx.lineTo(w / 2, -d / 2);
-	ctx.lineTo(w / 2, -d / 2 + runD);
-	ctx.lineTo(-w / 2 + runW, -d / 2 + runD);
-	ctx.lineTo(-w / 2 + runW, d / 2);
-	ctx.lineTo(-w / 2, d / 2);
+	lTurnOutline(w, d).forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
 	ctx.closePath();
 	ctx.stroke();
-	// Landing divider
-	drawLine(ctx, -w / 2, -d / 2 + runD, -w / 2 + runW, -d / 2 + runD);
-	drawLine(ctx, -w / 2 + runW, -d / 2, -w / 2 + runW, -d / 2 + runD);
-	// Lower vertical flight treads
-	for (let i = 1; i <= 5; i++) {
-		const y = -d / 2 + runD + ((d - runD) * i) / 6;
-		drawLine(ctx, -w / 2, y, -w / 2 + runW, y);
-	}
-	// Upper horizontal flight treads
-	for (let i = 1; i <= 4; i++) {
-		const x = -w / 2 + runW + ((w - runW) * i) / 5;
-		drawLine(ctx, x, -d / 2, x, -d / 2 + runD);
-	}
-	// L arrow
-	const midX = -w / 2 + runW * 0.5;
-	const midY = -d / 2 + runD * 0.5;
-	drawLine(ctx, midX, d * 0.4, midX, midY);
-	drawLine(ctx, midX, midY, w * 0.4, midY);
-	drawLine(ctx, w * 0.32, midY - runD * 0.16, w * 0.4, midY);
-	drawLine(ctx, w * 0.32, midY + runD * 0.16, w * 0.4, midY);
+	for (const [a, b] of [...lTurnTreadLines(w, d), ...lTurnArrow(w, d)]) drawLine(ctx, a.x, a.y, b.x, b.y);
 }
 
 function drawStairsU(ctx: CanvasRenderingContext2D, w: number, d: number): void {
@@ -1197,7 +1172,7 @@ export const ARCHITECTURAL_SYMBOLS: ArchitecturalSymbol[] = [
 			'<rect x="28" y="4" width="44" height="92" fill="none"/><line x1="28" y1="16" x2="72" y2="16"/><line x1="28" y1="28" x2="72" y2="28"/><line x1="28" y1="40" x2="72" y2="40"/><line x1="28" y1="52" x2="72" y2="52"/><line x1="28" y1="64" x2="72" y2="64"/><line x1="28" y1="76" x2="72" y2="76"/><line x1="28" y1="88" x2="72" y2="88"/><path d="M50 86 V14 M42 24 L50 14 L58 24" fill="none"/>'
 	},
 	{
-		id: 'stairs_l_turn',
+		id: L_TURN_STAIRS_ID,
 		name: 'L-Turn Staircase',
 		category: 'Structural & Stairs',
 		defaultWidth: 84 * IN,
@@ -1206,8 +1181,7 @@ export const ARCHITECTURAL_SYMBOLS: ArchitecturalSymbol[] = [
 		color3d: '#d6d3d1',
 		meshKind: 'stairs',
 		draw2d: (ctx, w, d) => drawStairsL(ctx, w, d),
-		svgPath:
-			'<path d="M8 8 H92 V46 H48 V92 H8 Z" fill="none"/><line x1="8" y1="46" x2="48" y2="46"/><line x1="48" y1="8" x2="48" y2="46"/><line x1="8" y1="62" x2="48" y2="62"/><line x1="8" y1="78" x2="48" y2="78"/><line x1="64" y1="8" x2="64" y2="46"/><line x1="78" y1="8" x2="78" y2="46"/><path d="M28 84 V27 H84 M76 20 L84 27 L76 34" fill="none"/>'
+		svgPath: lTurnSvg()
 	},
 	{
 		id: 'stairs_u_turn',
