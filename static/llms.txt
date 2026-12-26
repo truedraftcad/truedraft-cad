@@ -4,7 +4,7 @@
 
 ## Key Capabilities
 
-- Precision 2D architectural floor plan drafting in imperial (ft-in) or metric (m) units with snap guides, live dimension chains, automatic room area detection, drag-and-snap room moves (with neighbour stretching, corner snap, wall merge, and Alt-drag unsnap), click-to-edit inline dimensions, horizontal/vertical/length-lock wall constraints with fixed origin pin, reusable custom Wall Types, and AutoCAD-style window/crossing drag-select and group move.
+- Precision 2D architectural floor plan drafting in imperial (ft-in) or metric (m) units with snap guides, live dimension chains, automatic room area detection, drag-and-snap room moves (with neighbour stretching, corner snap, wall merge, and Alt-drag unsnap), click-to-edit inline dimensions, horizontal/vertical/length-lock wall constraints with fixed origin pin, reusable custom Wall Types, AutoCAD-style window/crossing drag-select and group move, a keyboard shortcuts cheatsheet (`?`), and 76 parametric CAD symbols including true stepped L-turn staircases with landings across 2D, SVG, 3D, PDF, DXF, OBJ, and STL.
 - Multi-story building support with aligned floor levels, basements, lofts, and combined whole-building material takeoffs.
 - Real-time 3D cutaway and first-person walkthrough viewport powered by Three.js.
 - Sketch and photo tracing to convert hand-drawn floor plans or reference images into editable CAD walls.
