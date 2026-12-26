@@ -45,6 +45,8 @@
 	import TraceModal from '#lib/studio/TraceModal.svelte';
 	import QuickRoomModal from '#lib/studio/QuickRoomModal.svelte';
 	import DxfImportModal from '#lib/studio/DxfImportModal.svelte';
+	import ShortcutsModal from '#lib/studio/ShortcutsModal.svelte';
+	import { isShortcutsKey } from '#lib/studio/shortcuts.js';
 
 	const store = studio;
 
@@ -57,8 +59,9 @@
 		let traceModalOpen = $state(false);
 		let quickRoomModalOpen = $state(false);
 			let dxfImportModalOpen = $state(false);
+		let shortcutsModalOpen = $state(false);
 		let anyModalOpen = $derived(
-			exportModalOpen || traceModalOpen || quickRoomModalOpen || dxfImportModalOpen
+			exportModalOpen || traceModalOpen || quickRoomModalOpen || dxfImportModalOpen || shortcutsModalOpen
 		);
 			let dxfImportBannerOpen = $state(false);
 			let plansMenuOpen = $state(false);
@@ -795,10 +798,16 @@
 			if (handled) e.preventDefault();
 			return;
 		}
+		if (isShortcutsKey(e) && (shortcutsModalOpen || !anyModalOpen)) {
+			e.preventDefault();
+			shortcutsModalOpen = !shortcutsModalOpen;
+			return;
+		}
 		if (!(e.metaKey || e.ctrlKey)) return;
 		const k = e.key.toLowerCase();
 		if (k === 'p') {
 			e.preventDefault();
+			shortcutsModalOpen = false;
 			exportModalOpen = true;
 		} else if (k === 's') {
 			e.preventDefault();
@@ -1811,6 +1820,15 @@
 							<button type="button" onclick={() => canvas2dRef?.fitToPlan()} title="Fit Plan">Fit</button>
 							<button type="button" onclick={() => canvas2dRef?.zoomBy(1.22)} title="Zoom In">+</button>
 						</div>
+						<button
+							type="button"
+							class="status-help"
+							aria-label="Keyboard shortcuts"
+							title="Keyboard shortcuts (?)"
+							onclick={() => (shortcutsModalOpen = true)}
+						>
+							?
+						</button>
 					</div>
 				</footer>
 		</main>
@@ -3106,6 +3124,8 @@
 	}}
 />
 
+<ShortcutsModal open={shortcutsModalOpen} onClose={() => (shortcutsModalOpen = false)} />
+
 <DxfImportModal
 	bind:this={dxfImportModalRef}
 	{store}
@@ -3908,6 +3928,22 @@
 
 	.status-zoom button:hover {
 		background: var(--td-bg);
+	}
+
+	.status-help {
+		padding: 1px 7px;
+		font-size: 11px;
+		font-weight: 600;
+		border: 1px solid var(--td-line);
+		border-radius: var(--radius-sm);
+		background: var(--td-surface);
+		color: var(--td-ink-secondary);
+		cursor: pointer;
+	}
+
+	.status-help:hover {
+		background: var(--td-bg);
+		color: var(--td-ink);
 	}
 
 	/* Right Inspector Panel (292px) */

@@ -25,6 +25,7 @@
 	import { itemsInRect, selectionSnapInfo, type MarqueeMode } from '#lib/cad/selectionOps.js';
 	import type { Selection } from './store.svelte.js';
 	import type { StudioStore } from './store.svelte.js';
+	import { isTypingTarget } from './shortcuts.js';
 
 	interface Props {
 		store: StudioStore;
@@ -2516,15 +2517,9 @@
 
 	// ==================== KEYBOARD SHORTCUTS ====================
 
-	function isTypingInInput(target: EventTarget | null): boolean {
-		if (!(target instanceof HTMLElement)) return false;
-		const tag = target.tagName;
-		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-	}
-
 	function onKeyDown(e: KeyboardEvent): void {
 		if (modalOpen) return;
-		if (isTypingInInput(e.target)) return;
+		if (isTypingTarget(e.target)) return;
 
 		// Undo / Redo
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
