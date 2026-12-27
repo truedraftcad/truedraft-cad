@@ -140,5 +140,7 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 		'https://www.chomodo.com/products/truedraft-cad',
 		'https://bimcamel.com/exchange/open-source-projects/truedraft-cad',
 		'https://onetimepay.app/apps/truedraft-cad',
-		'https://devcastle.dev/launchpad/product/truedraft-cad'
+		'https://devcastle.dev/launchpad/product/truedraft-cad',
+		'https://teasertrack.cc/tool/truedraft-cad',
+		'https://aikendra.com/ai-tools/tool/truedraft-cad'
 	];
