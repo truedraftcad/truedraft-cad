@@ -201,12 +201,24 @@
 				desc: 'Avoid per-project credit upgrades and export true-scale architectural PDFs, .DXF, .OBJ, .STL, and .CSV material takeoffs.',
 				href: '/floorplanner-alternative'
 			},
-			{
-				title: 'Sweet Home 3D Browser Alternative',
-				spec: 'AGPL-3.0 Web CAD + .DXF & .STL',
-				desc: 'Compare zero-install browser CAD, AIA-layered AutoCAD .DXF, and 3D-print .STL against Sweet Home 3D Online and Desktop.',
-				href: '/sweet-home-3d-alternative'
-			}
+				{
+					title: 'Sweet Home 3D Browser Alternative',
+					spec: 'AGPL-3.0 Web CAD + .DXF & .STL',
+					desc: 'Compare zero-install browser CAD, AIA-layered AutoCAD .DXF, and 3D-print .STL against Sweet Home 3D Online and Desktop.',
+					href: '/sweet-home-3d-alternative'
+				},
+				{
+					title: 'Cedreo Alternative',
+					spec: '$139 Personal / $948/yr Pro vs. $9–$79 once',
+					desc: 'Compare Cedreo Personal, Pro, and Enterprise subscriptions against TrueDraft CAD one-time pricing, free browser drafting, AutoCAD .DXF, and watertight .STL.',
+					href: '/cedreo-alternative'
+				},
+				{
+					title: 'SmartDraw Floor Plan Alternative',
+					spec: '$69–$131.40/yr 2D-only vs. $9–$79 once 2D+3D',
+					desc: 'Switch from annual-only 2D diagramming with no .DXF export to live 2D+3D browser CAD, AutoCAD .DXF, and true-scale Blueprint PDFs.',
+					href: '/smartdraw-alternative'
+				}
 		];
 
 			const relatedLinks = [

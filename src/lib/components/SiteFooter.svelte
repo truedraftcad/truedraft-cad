@@ -23,8 +23,10 @@
 								<a href="/sweet-home-3d-alternative">Sweet Home 3D Alternative</a>
 								<a href="/sketchup-alternative">SketchUp Alternative</a>
 								<a href="/autocad-floor-plan-alternative">AutoCAD LT Alternative</a>
-								<a href="/planner-5d-alternative">Planner 5D Alternative</a>
-								<a href="/magicplan-alternative">magicplan Alternative</a>
+									<a href="/planner-5d-alternative">Planner 5D Alternative</a>
+									<a href="/magicplan-alternative">magicplan Alternative</a>
+									<a href="/cedreo-alternative">Cedreo Alternative</a>
+									<a href="/smartdraw-alternative">SmartDraw Alternative</a>
 						</div>
 
 				<div class="td-footer-col">
