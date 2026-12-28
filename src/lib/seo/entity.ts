@@ -142,5 +142,6 @@ export const TRUEDRAFT_SAME_AS: readonly string[] = [
 		'https://onetimepay.app/apps/truedraft-cad',
 		'https://devcastle.dev/launchpad/product/truedraft-cad',
 		'https://teasertrack.cc/tool/truedraft-cad',
-		'https://aikendra.com/ai-tools/tool/truedraft-cad'
+		'https://aikendra.com/ai-tools/tool/truedraft-cad',
+		'https://rankcert.com/product/truedraft-cad'
 	];
