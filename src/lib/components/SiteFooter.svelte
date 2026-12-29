@@ -27,9 +27,11 @@
 									<a href="/magicplan-alternative">magicplan Alternative</a>
 										<a href="/cedreo-alternative">Cedreo Alternative</a>
 										<a href="/smartdraw-alternative">SmartDraw Alternative</a>
-										<a href="/homestyler-alternative">Homestyler Alternative</a>
-										<a href="/homebyme-alternative">HomeByMe Alternative</a>
-							</div>
+											<a href="/homestyler-alternative">Homestyler Alternative</a>
+											<a href="/homebyme-alternative">HomeByMe Alternative</a>
+											<a href="/visio-floor-plan-alternative">Visio Floor Plan Alternative</a>
+											<a href="/lucidchart-floor-plan-alternative">Lucidchart Floor Plan Alternative</a>
+								</div>
 
 				<div class="td-footer-col">
 					<div class="td-footer-head">Workflows &amp; Tools</div>
@@ -50,8 +52,9 @@
 				<a href="/kitchen-floor-plan-maker">Kitchen Remodel Maker</a>
 				<a href="/bathroom-floor-plan-maker">Bathroom Floor Plan Maker</a>
 				<a href="/duplex-floor-plan-maker">Duplex Floor Plan Maker</a>
-				<a href="/office-floor-plan-maker">Small Office Plan Maker</a>
-					<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
+					<a href="/office-floor-plan-maker">Small Office Plan Maker</a>
+					<a href="/as-built-floor-plan-maker">As-Built Floor Plan Maker</a>
+						<a href="/blueprint-to-3d">2D Blueprint to 3D</a>
 					<a href="/floor-plan-to-stl">Floor Plan to 3D Print .STL</a>
 					<a href="/material-takeoff-calculator">Material Takeoff Calculator</a>
 					<a href="/floor-plan-software-no-subscription">No-Subscription CAD</a>

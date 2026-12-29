@@ -75,6 +75,7 @@
 			let checkoutErrorEl = $state<HTMLElement | null>(null);
 			let highlightedTier = $state<'single' | 'pro' | 'studio' | null>(null);
 		let unlockSectionEl = $state<HTMLElement | null>(null);
+		let stlPanelEl = $state<HTMLElement | null>(null);
 
 			let showKeyEntry = $state(false);
 			let keyInput = $state('');
@@ -154,7 +155,7 @@
 		store.showToast(
 			store.license.licensed
 				? `Upgrade to Pro Lifetime (${proLabel}) below to unlock unlimited projects & multi-floor exports.`
-				: `Choose Single Project (${singleLabel}) or Pro Lifetime (${proLabel}) above to unlock instant downloads — or download the Free Proof PDF.`,
+				: `Choose Single Project (${singleLabel}) or Pro Lifetime (${proLabel}) above to unlock instant downloads, or download the Free Proof PDF.`,
 			'info',
 			4200
 		);
@@ -606,7 +607,7 @@
 		{@const stlActiveLocked = !stlUnlocked || (useAllLevels && !multiFloorUnlocked)}
 		{@const fitsStandardBed =
 			stlFootprint !== null && stlFootprint.widthMm <= 256 && stlFootprint.depthMm <= 256}
-		<div class="stl-panel" class:locked={stlActiveLocked}>
+		<div class="stl-panel" class:locked={stlActiveLocked} bind:this={stlPanelEl}>
 			<div class="stl-head">
 				<div class="stl-title-wrap">
 					<span class="tile-title">3D Print .STL (Watertight FDM)</span>
@@ -867,7 +868,7 @@
 									</div>
 
 										<div class="reassurance-strip">
-											<strong>14-Day 100% Money-Back Guarantee</strong> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
+											<strong><a href="/refunds" target="_blank" rel="noopener noreferrer" class="reassurance-link">14-Day 100% Money-Back Guarantee</a></strong> · <a href="/open-source" target="_blank" rel="noopener noreferrer" class="reassurance-link">Open Source (AGPL-3.0)</a> · Plan auto-saved in this tab · Keep editing &amp; re-exporting · Card, Apple Pay &amp; Google Pay via Stripe · Zero subscription.
 										</div>
 
 											<div class="free-proof-strip">
@@ -887,7 +888,7 @@
 													<div class="proof-upgrade-strip" role="status">
 														<div class="proof-upgrade-copy">
 															<strong>Watermarked proof PDF downloaded.</strong>
-															<span>Like how your sheet looks? Remove the watermark and unlock clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ/.STL &amp; CSV takeoff right now — your plan stays saved in this tab.</span>
+															<span>Like how your sheet looks? Remove the watermark and unlock clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ/.STL &amp; CSV takeoff right now. Your plan stays saved in this tab.</span>
 														</div>
 														<div class="proof-upgrade-actions">
 															<button
@@ -926,7 +927,13 @@
 											<span>Sheet A1.0 + A2.0 PDF</span>
 											<span>AutoCAD .DXF</span>
 											<span>3D .OBJ Mesh</span>
-											<span>3D Print .STL</span>
+											<button
+												type="button"
+												class="deliverable-chip-btn"
+												onclick={() => stlPanelEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+											>
+												3D Print .STL ↓
+											</button>
 											<span>4K 2D &amp; 3D PNG</span>
 											<span>Vector SVG</span>
 											<span>Takeoff CSV</span>
@@ -1250,7 +1257,7 @@
 									</div>
 
 									<div class="reassurance-strip">
-										One-time payment · Zero subscriptions · 14-day 100% money-back guarantee · Your floor plan stays saved when you return.
+										One-time payment · Zero subscriptions · <a href="/refunds" target="_blank" rel="noopener noreferrer" class="reassurance-link">14-day 100% money-back guarantee</a> · <a href="/open-source" target="_blank" rel="noopener noreferrer" class="reassurance-link">Open Source (AGPL-3.0)</a> · Your floor plan stays saved when you return.
 									</div>
 								</section>
 							{/if}
@@ -1720,6 +1727,19 @@
 					border-radius: var(--radius-sm);
 				}
 
+				.reassurance-link {
+					color: inherit;
+					text-decoration: underline;
+					text-underline-offset: 2px;
+					text-decoration-color: rgba(15, 81, 50, 0.45);
+					transition: color 120ms ease, text-decoration-color 120ms ease;
+				}
+
+				.reassurance-link:hover {
+					color: #064e3b;
+					text-decoration-color: #064e3b;
+				}
+
 				.free-proof-strip {
 					display: flex;
 					align-items: center;
@@ -1899,7 +1919,9 @@
 		gap: 6px;
 	}
 
-	.deliverable-chips span {
+	.deliverable-chips span,
+	.deliverable-chip-btn {
+		font-family: inherit;
 		font-size: 10.5px;
 		font-weight: 600;
 		color: var(--td-ink);
@@ -1907,6 +1929,18 @@
 		border: 1px solid var(--td-line-strong);
 		border-radius: var(--radius-sm);
 		padding: 3px 7px;
+		line-height: 1.3;
+	}
+
+	.deliverable-chip-btn {
+		cursor: pointer;
+		transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+	}
+
+	.deliverable-chip-btn:hover {
+		border-color: var(--td-accent);
+		color: var(--td-accent);
+		background: var(--td-accent-soft);
 	}
 
 	.compact-controls {

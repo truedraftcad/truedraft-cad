@@ -631,7 +631,7 @@
 									</button>
 								{/if}
 							</div>
-							<div class="quota-note">One-time payment via Stripe · No subscription · Instant unlock · 14-day money-back guarantee.</div>
+							<div class="quota-note">One-time payment via Stripe · No subscription · Instant unlock · <a href="/refunds" target="_blank" rel="noopener noreferrer" class="quota-link">14-day money-back guarantee</a> · <a href="/open-source" target="_blank" rel="noopener noreferrer" class="quota-link">Open source (AGPL-3.0)</a>.</div>
 						</div>
 					{/if}
 						<input
@@ -812,7 +812,7 @@
 										</button>
 									{/if}
 								</div>
-								<div class="quota-note">One-time payment via Stripe · 14-day money-back guarantee · Or use Place as Scale Underlay (free, unlimited).</div>
+								<div class="quota-note">One-time payment via Stripe · <a href="/refunds" target="_blank" rel="noopener noreferrer" class="quota-link">14-day money-back guarantee</a> · <a href="/open-source" target="_blank" rel="noopener noreferrer" class="quota-link">Open source (AGPL-3.0)</a> · Or use Place as Scale Underlay (free, unlimited).</div>
 							{/if}
 						</div>
 					{/if}
@@ -1164,6 +1164,19 @@
 		.quota-note {
 			font-size: 11px;
 			color: var(--td-ink-secondary);
+		}
+
+		.quota-link {
+			color: inherit;
+			text-decoration: underline;
+			text-underline-offset: 2px;
+			text-decoration-color: var(--td-line-strong);
+			transition: color 120ms ease, text-decoration-color 120ms ease;
+		}
+
+		.quota-link:hover {
+			color: var(--td-accent);
+			text-decoration-color: var(--td-accent);
 		}
 
 	.actions-stack {

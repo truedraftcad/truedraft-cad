@@ -230,6 +230,18 @@
 						spec: '$299–$639.99/yr vs. $9–$79 once',
 						desc: 'Avoid the 2-project free cap and $639.99/yr Pro CAD paywall with unlimited free browser drafting, direct .DXF, scaled PDF, and .STL exports.',
 						href: '/homebyme-alternative'
+					},
+					{
+						title: 'Visio Floor Plan Alternative',
+						spec: '$60-$180/yr or $579.99 Win-only vs. $9-$79 once',
+						desc: 'Draft 2D and live 3D floor plans natively on macOS, Windows, and Linux with AutoCAD .DXF, scaled 1/4"=1\' PDF, and material takeoffs.',
+						href: '/visio-floor-plan-alternative'
+					},
+					{
+						title: 'Lucidchart Floor Plan Alternative',
+						spec: '75-object cap & $108-$120/yr vs. $9-$79 once',
+						desc: 'Move past 2D flowchart shapes and the 75-object free limit into unlimited parametric CAD walls, live 3D cutaways, AutoCAD .DXF, and .STL.',
+						href: '/lucidchart-floor-plan-alternative'
 					}
 			];
 
