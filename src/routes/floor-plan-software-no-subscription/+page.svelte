@@ -213,13 +213,25 @@
 					desc: 'Compare Cedreo Personal, Pro, and Enterprise subscriptions against TrueDraft CAD one-time pricing, free browser drafting, AutoCAD .DXF, and watertight .STL.',
 					href: '/cedreo-alternative'
 				},
-				{
-					title: 'SmartDraw Floor Plan Alternative',
-					spec: '$69–$131.40/yr 2D-only vs. $9–$79 once 2D+3D',
-					desc: 'Switch from annual-only 2D diagramming with no .DXF export to live 2D+3D browser CAD, AutoCAD .DXF, and true-scale Blueprint PDFs.',
-					href: '/smartdraw-alternative'
-				}
-		];
+					{
+						title: 'SmartDraw Floor Plan Alternative',
+						spec: '$69–$131.40/yr 2D-only vs. $9–$79 once 2D+3D',
+						desc: 'Switch from annual-only 2D diagramming with no .DXF export to live 2D+3D browser CAD, AutoCAD .DXF, and true-scale Blueprint PDFs.',
+						href: '/smartdraw-alternative'
+					},
+					{
+						title: 'Homestyler Alternative',
+						spec: '$29–$49/mo renewals vs. $9–$79 once',
+						desc: 'Skip Homestyler monthly renewal jumps and export full-scene 3D .OBJ, watertight 3D-print .STL, AutoCAD .DXF R12, and scaled vector PDFs.',
+						href: '/homestyler-alternative'
+					},
+					{
+						title: 'HomeByMe Alternative',
+						spec: '$299–$639.99/yr vs. $9–$79 once',
+						desc: 'Avoid the 2-project free cap and $639.99/yr Pro CAD paywall with unlimited free browser drafting, direct .DXF, scaled PDF, and .STL exports.',
+						href: '/homebyme-alternative'
+					}
+			];
 
 			const relatedLinks = [
 				{ href: '/floor-plan-software-for-mac', label: 'Floor Plan Software for Mac, Chromebook & Linux' },

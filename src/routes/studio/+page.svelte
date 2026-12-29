@@ -615,7 +615,11 @@
 			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
 			window.history.replaceState({}, '', nextUrl);
 		} else if (checkoutState === 'canceled') {
-			store.showToast('Checkout canceled — your floor plan is still saved right here.', 'info', 4500);
+			store.showToast(
+				'Checkout canceled. Your floor plan is still saved here, and every license includes a 14-day refund guarantee.',
+				'info',
+				5500
+			);
 			params.delete('checkout');
 			params.delete('ref');
 			const nextUrl = `${url.pathname}${params.toString() ? `?${params.toString()}` : ''}`;

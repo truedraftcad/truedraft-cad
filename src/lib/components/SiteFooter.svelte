@@ -25,9 +25,11 @@
 								<a href="/autocad-floor-plan-alternative">AutoCAD LT Alternative</a>
 									<a href="/planner-5d-alternative">Planner 5D Alternative</a>
 									<a href="/magicplan-alternative">magicplan Alternative</a>
-									<a href="/cedreo-alternative">Cedreo Alternative</a>
-									<a href="/smartdraw-alternative">SmartDraw Alternative</a>
-						</div>
+										<a href="/cedreo-alternative">Cedreo Alternative</a>
+										<a href="/smartdraw-alternative">SmartDraw Alternative</a>
+										<a href="/homestyler-alternative">Homestyler Alternative</a>
+										<a href="/homebyme-alternative">HomeByMe Alternative</a>
+							</div>
 
 				<div class="td-footer-col">
 					<div class="td-footer-head">Workflows &amp; Tools</div>

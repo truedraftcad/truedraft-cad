@@ -81,6 +81,15 @@ export async function createCheckoutSession(params: {
 		params.promoCode && params.promoPercentOff
 			? `${cfg.name} (${params.promoCode} · ${params.promoPercentOff}% off)`
 			: cfg.name;
+	const submitMessageByTier: Record<PaidTier, string> = {
+		single:
+			'One-time payment (no subscription). Instant unlock for clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ, 3D-print .STL & 5 AI sketch traces · 14-day 100% money-back guarantee.',
+		pro:
+			'One-time payment (no subscription). Lifetime unlimited multi-story projects, clean PDF, AutoCAD .DXF, 3D .OBJ, 3D-print .STL & 25 AI sketch traces · 14-day 100% money-back guarantee.',
+		studio:
+			'One-time payment (no subscription). 5 seats, custom firm branding, clean PDF/DXF/OBJ/STL exports & 500 AI sketch traces · 14-day 100% money-back guarantee.'
+	};
+
 	const fields: Record<string, string> = {
 		mode: 'payment',
 		'line_items[0][price_data][currency]': 'usd',
@@ -88,8 +97,7 @@ export async function createCheckoutSession(params: {
 		'line_items[0][price_data][product_data][name]': productName,
 		'line_items[0][price_data][product_data][description]': cfg.description,
 		'line_items[0][quantity]': '1',
-			'custom_text[submit][message]':
-				'One-time payment (no subscription). Instant unlock for clean Blueprint PDF, AutoCAD .DXF, 3D .OBJ & 3D-print .STL exports · 14-day 100% money-back guarantee.',
+		'custom_text[submit][message]': submitMessageByTier[params.tier],
 		client_reference_id: params.orderId,
 		customer_creation: 'always',
 		'metadata[order_id]': params.orderId,

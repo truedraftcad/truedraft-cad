@@ -38,6 +38,8 @@ const ROUTES: Array<{ path: string; priority: string }> = [
 				{ path: '/magicplan-alternative', priority: '0.85' },
 				{ path: '/cedreo-alternative', priority: '0.85' },
 				{ path: '/smartdraw-alternative', priority: '0.85' },
+				{ path: '/homestyler-alternative', priority: '0.85' },
+				{ path: '/homebyme-alternative', priority: '0.85' },
 		{ path: '/about', priority: '0.7' },
 	{ path: '/open-source', priority: '0.6' },
 	{ path: '/refunds', priority: '0.5' },
