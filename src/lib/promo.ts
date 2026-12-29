@@ -23,21 +23,29 @@ const PROMO_STORAGE_KEY = 'td_partner_promo_v1';
 			expiresAt: '2027-06-30T23:59:59Z',
 			headline: 'GablePlan Partner Offer — 20% off any one-time license'
 		},
-		PARCEL20: {
-			code: 'PARCEL20',
-			partner: 'ParcelDraft',
-			percentOff: 20,
-			expiresAt: '2027-06-30T23:59:59Z',
-			headline: 'ParcelDraft & BarndoDraft Partner Offer — 20% off any one-time license'
-		}
-	};
+			PARCEL20: {
+				code: 'PARCEL20',
+				partner: 'ParcelDraft',
+				percentOff: 20,
+				expiresAt: '2027-06-30T23:59:59Z',
+				headline: 'ParcelDraft & BarndoDraft Partner Offer — 20% off any one-time license'
+			},
+			PRINT20: {
+				code: 'PRINT20',
+				partner: 'Print My Plans',
+				percentOff: 20,
+				expiresAt: '2027-06-30T23:59:59Z',
+				headline: 'Print My Plans Partner Offer: 20% off any one-time license'
+			}
+		};
 
-	const UTM_SOURCE_PROMO_MAP: Record<string, string> = {
-		fushly: 'FUSHLY30',
-		gableplan: 'GABLE20',
-		parceldraft: 'PARCEL20',
-		barndodraft: 'PARCEL20'
-	};
+		const UTM_SOURCE_PROMO_MAP: Record<string, string> = {
+			fushly: 'FUSHLY30',
+			gableplan: 'GABLE20',
+			parceldraft: 'PARCEL20',
+			barndodraft: 'PARCEL20',
+			printmyplans: 'PRINT20'
+		};
 
 export function resolvePromoCodeForUtmSource(
 	raw: unknown,

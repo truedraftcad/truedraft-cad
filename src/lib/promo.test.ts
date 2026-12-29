@@ -64,10 +64,16 @@ describe('partner promo codes', () => {
 				expect(
 					resolvePromoCodeForUtmSource('barndodraft', new Date('2026-12-17T12:00:00Z'))?.code
 				).toBe('PARCEL20');
-				expect(
-					resolvePromoCodeForUtmSource('GablePlan', new Date('2026-12-16T12:00:00Z'))?.code
-				).toBe('GABLE20');
-				expect(resolvePromoCodeForUtmSource('google', new Date('2026-12-16T12:00:00Z'))).toBeNull();
+					expect(
+						resolvePromoCodeForUtmSource('GablePlan', new Date('2026-12-16T12:00:00Z'))?.code
+					).toBe('GABLE20');
+					expect(
+						resolvePromoCodeForUtmSource('printmyplans', new Date('2026-12-29T12:00:00Z'))?.code
+					).toBe('PRINT20');
+					expect(resolvePromoCode(' print20 ', new Date('2026-12-29T12:00:00Z'))?.partner).toBe(
+						'Print My Plans'
+					);
+					expect(resolvePromoCodeForUtmSource('google', new Date('2026-12-16T12:00:00Z'))).toBeNull();
 			});
 
 		it('formats whole dollar and fractional cent USD amounts cleanly', () => {

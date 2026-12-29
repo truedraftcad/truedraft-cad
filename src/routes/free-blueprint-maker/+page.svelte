@@ -1,7 +1,8 @@
 <script lang="ts">
-	import SiteHeader from '#lib/components/SiteHeader.svelte';
-	import SiteFooter from '#lib/components/SiteFooter.svelte';
-	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+		import SiteHeader from '#lib/components/SiteHeader.svelte';
+		import SiteFooter from '#lib/components/SiteFooter.svelte';
+		import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+		import PrintMyPlansCard from '#lib/components/PrintMyPlansCard.svelte';
 
 	type SheetId = 'letter' | 'tabloid' | 'archd';
 
@@ -411,9 +412,12 @@
 					</div>
 				{/each}
 			</div>
-		</section>
+			</section>
 
-			<!-- COMPLEMENTARY PARTNER WORKFLOW -->
+				<!-- LARGE-FORMAT BLUEPRINT PRINTING PARTNER -->
+				<PrintMyPlansCard variant="blueprint-maker" />
+
+				<!-- COMPLEMENTARY PARTNER WORKFLOW -->
 			<section class="section">
 				<div class="partner-card">
 					<figure class="partner-card-media">

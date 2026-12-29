@@ -83,8 +83,10 @@
 			let keyError = $state<string | null>(null);
 			let pdfExportedInSession = $state(false);
 
-					const GABLEPLAN_PARTNER_URL =
-						'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
+						const GABLEPLAN_PARTNER_URL =
+							'https://www.gableplan.com/blueprint-to-3d?utm_source=partner&utm_campaign=truedraft';
+						const PRINT_MY_PLANS_PARTNER_URL =
+							'https://printmyplans.com/order/?promo=TRUEDRAFT5';
 
 		let multiFloorUnlocked = $derived(store.isMultiFloorExportUnlocked());
 		let useAllLevels = $derived(exportScope === 'all' && store.isMultiLevel);
@@ -694,34 +696,95 @@
 			</div>
 		{/snippet}
 
-			{#snippet partnerRenderCallout()}
-				<div class="partner-stack">
-					<div class="partner-next-step">
-						<img
-							src="/gableplan-craftsman-cutaway.webp"
-							alt="Furnished 3D cutaway rendered by GablePlan from a TrueDraft CAD Sheet A1.1 PDF"
-							class="partner-next-thumb"
-							width="108"
-							height="81"
-							loading="lazy"
-						/>
-						<div class="partner-next-copy">
-							<div class="partner-next-title">Next step: Photorealistic 3D renders from your PDF</div>
-							<p class="partner-next-desc">
-								Need furnished 3D cutaways or 24mm eye-level interior views from your 2D blueprint PDF?
-								Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup;
-								enter code <strong>TRUEDRAFT</strong> at checkout for 10% off).
-							</p>
-						</div>
-						<div class="partner-next-actions">
-							<a
-								href={GABLEPLAN_PARTNER_URL}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="btn btn-sm partner-next-link"
+				{#snippet partnerRenderCallout()}
+					<div class="partner-stack">
+						<div class="partner-next-step">
+							<svg
+								viewBox="0 0 120 90"
+								class="partner-next-thumb"
+								role="img"
+								aria-label="Full-size 24 by 36 inch Arch D blueprint sheet diagram"
 							>
-								Try GablePlan →
-							</a>
+								<rect x="0" y="0" width="120" height="90" fill="#F7F7F5" />
+								<rect x="18" y="18" width="88" height="58" fill="#FFFFFF" stroke="#CBD2DC" stroke-width="1" />
+								<rect x="14" y="14" width="88" height="58" fill="#FFFFFF" stroke="#111418" stroke-width="1.2" />
+								<rect x="86" y="18" width="13" height="50" fill="#F7F7F5" stroke="#111418" stroke-width="0.7" />
+								<rect x="24" y="24" width="52" height="36" fill="none" stroke="#111418" stroke-width="1.2" />
+								<line x1="50" y1="24" x2="50" y2="60" stroke="#111418" stroke-width="0.9" />
+								<rect x="51" y="25" width="24" height="34" fill="#EFF6FF" />
+								<line x1="14" y1="7" x2="102" y2="7" stroke="#1D4ED8" stroke-width="0.9" />
+								<text
+									x="58"
+									y="84"
+									text-anchor="middle"
+									font-family="JetBrains Mono, monospace"
+									font-size="7.5"
+									font-weight="700"
+									fill="#1D4ED8"
+								>
+									24&quot; x 36&quot; ARCH D
+								</text>
+							</svg>
+							<div class="partner-next-copy">
+								<div class="partner-next-title">Next step: Full-size 24&quot; x 36&quot; blueprint prints</div>
+								<p class="partner-next-desc">
+									Need full-size Arch D (24&quot; x 36&quot;) or larger bond copies without copy-shop
+									scaling errors? Our US partner Print My Plans plots true-scale PDFs at $1.95/sheet
+									B&amp;W or $3.75 color (same-day shipping by 3 PM ET; code
+									<strong class="mono">TRUEDRAFT5</strong> saves 5% automatically).
+								</p>
+							</div>
+							<div class="partner-next-actions">
+								<a
+									href={PRINT_MY_PLANS_PARTNER_URL}
+									target="_blank"
+									rel="sponsored noopener noreferrer"
+									class="btn btn-sm partner-next-link"
+									onclick={() =>
+										trackEvent('partner_click', {
+											meta: {
+												partner: 'print_my_plans',
+												placement: 'export_modal',
+												sheet: store.plan.sheetSize
+											}
+										})}
+								>
+									Print 24&quot; x 36&quot; Copies →
+								</a>
+								<span class="partner-disclosure">Partner link</span>
+							</div>
+						</div>
+
+						<div class="partner-next-step">
+							<img
+								src="/gableplan-craftsman-cutaway.webp"
+								alt="Furnished 3D cutaway rendered by GablePlan from a TrueDraft CAD Sheet A1.1 PDF"
+								class="partner-next-thumb"
+								width="108"
+								height="81"
+								loading="lazy"
+							/>
+							<div class="partner-next-copy">
+								<div class="partner-next-title">Next step: Photorealistic 3D renders from your PDF</div>
+								<p class="partner-next-desc">
+									Need furnished 3D cutaways or 24mm eye-level interior views from your 2D blueprint PDF?
+									Our partner GablePlan renders styled interiors in the browser (2 free previews, no signup;
+									enter code <strong>TRUEDRAFT</strong> at checkout for 10% off).
+								</p>
+							</div>
+							<div class="partner-next-actions">
+								<a
+									href={GABLEPLAN_PARTNER_URL}
+									target="_blank"
+									rel="sponsored noopener noreferrer"
+									class="btn btn-sm partner-next-link"
+									onclick={() =>
+										trackEvent('partner_click', {
+											meta: { partner: 'gableplan', placement: 'export_modal' }
+										})}
+								>
+									Try GablePlan →
+								</a>
 								<span class="partner-disclosure">Partner link</span>
 							</div>
 						</div>
@@ -979,8 +1042,11 @@
 										</label>
 									</div>
 								</div>
-								{@render stlExportPanel()}
-						{:else}
+									{@render stlExportPanel()}
+									{#if !pdfExportedInSession}
+										{@render partnerRenderCallout()}
+									{/if}
+							{:else}
 							<!-- Blueprint PDF Controls (Licensed View) -->
 							<div class="sheet-controls">
 								<label class="ctrl">

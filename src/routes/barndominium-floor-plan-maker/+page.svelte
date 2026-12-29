@@ -1,9 +1,10 @@
 <script lang="ts">
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
-	import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
-	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
-	import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
+		import TemplatePreviewSvg from '#lib/components/TemplatePreviewSvg.svelte';
+		import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+		import PrintMyPlansCard from '#lib/components/PrintMyPlansCard.svelte';
+		import { STARTER_TEMPLATES } from '#lib/cad/templates.js';
 
 	const barndoTemplate =
 		STARTER_TEMPLATES.find((t) => t.id === 'barndominium-3br') ?? STARTER_TEMPLATES[0];
@@ -676,10 +677,12 @@
 				>
 				<a href="/#pricing" class="btn">Compare Licenses</a>
 			</div>
-			</section>
+				</section>
 
+				<!-- LARGE-FORMAT BLUEPRINT PRINTING PARTNER -->
+				<PrintMyPlansCard variant="barndominium" />
 
-			<!-- FAQ -->
+				<!-- FAQ -->
 		<section class="section">
 			<h2>Barndominium Drafting FAQ</h2>
 			<div class="faq-list">
