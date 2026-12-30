@@ -53,17 +53,26 @@
 			</p>
 		</section>
 
-		<section class="block">
-			<h2>3. Privacy &amp; Local-First Drafting</h2>
-			<p>
-				Your floor plan geometry runs locally inside your browser and saves automatically to your
-				browser's local storage. Floor plan geometry is sent to our servers only when you choose to
-				use Cloud Save or when you upload an image to the optional AI Sketch-to-CAD Trace tool
-				(uploaded sketch images are used solely to extract wall coordinates and are not sold or
-				shared for marketing). Payments are processed securely by Stripe; TrueDraft CAD never sees
-				or stores your credit card number.
-			</p>
-		</section>
+			<section class="block" id="privacy">
+				<h2>3. Privacy &amp; Local-First Drafting</h2>
+				<p>
+					Your floor plan geometry runs locally inside your browser and saves automatically to your
+					browser's local storage. Floor plan geometry is sent to our servers only when you choose to
+					use Cloud Save or when you upload an image to the optional AI Sketch-to-CAD Trace tool
+					(uploaded sketch images are used solely to extract wall coordinates and are not sold or
+					shared for marketing). Payments for TrueDraft CAD licenses are processed securely by
+					Stripe; TrueDraft CAD never sees or stores your credit card number.
+				</p>
+				<p>
+					When you choose to order a physical 3D-printed architectural scale model inside Studio,
+					TrueDraft CAD uploads your generated STL model file to Printlooper, LLC to validate
+					printability, retrieve US print shop quotes, and create a hosted Printlooper checkout.
+					Printlooper acts as the merchant of record for physical print orders and handles payment
+					collection, shipping addresses, sales tax, production, fulfillment, and order support under
+					Printlooper's own Terms of Service and Privacy Policy. TrueDraft CAD does not receive your
+					payment card details or shipping address from Printlooper.
+				</p>
+			</section>
 
 		<section class="block">
 			<h2>4. Open-Source License</h2>
@@ -109,6 +118,7 @@
 	}
 
 	.block {
+		scroll-margin-top: 84px;
 		padding: 24px 0;
 		border-top: 1px solid var(--td-line);
 	}

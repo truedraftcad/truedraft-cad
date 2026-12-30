@@ -1,4 +1,3 @@
-import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import type { RequestHandler } from './$types';
 import { claimHookEvent, completeHookEvent } from '#lib/server/hook-events.js';
@@ -6,10 +5,18 @@ import {
 	HookSecretError,
 	PLATFORM_HOOK,
 	readPlatformEvent,
+	verifyPrintlooperSignature,
 	verifyStandardWebhook,
 	type VerifiedHook
 } from '#lib/server/hooks.js';
 import { fulfillPaidOrder } from '#lib/server/licenses.js';
+import { db } from '#lib/server/platform.js';
+import {
+	handlePrintlooperWebhookEvent,
+	type PrintlooperWebhookEnvelope
+} from '#lib/server/printlooper.js';
+
+const PRINTLOOPER_HOOK = 'printlooper';
 
 interface PlatformEventPayload {
 	type?: unknown;
@@ -28,11 +35,41 @@ interface PlatformEventPayload {
 
 export const POST: RequestHandler = async ({ request, params }) => {
 	const rawBody = await request.text();
-	const verified = await verifyHook(params.hook, request.headers, rawBody);
+	const check = await verifyHook(params.hook, request.headers, rawBody);
+	if (!check.ok) {
+		return Response.json({ error: check.message }, { status: check.status });
+	}
+	const verified = check.verified;
+	let parsedBody: unknown;
+	try {
+		parsedBody = JSON.parse(rawBody);
+	} catch {
+		return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
+	}
+
 	const owed = await claimHookEvent(params.hook, verified.id, rawBody);
 	if (!owed) return Response.json({ ok: true, duplicate: true });
 
-	const payload = JSON.parse(rawBody) as PlatformEventPayload;
+	if (params.hook === PRINTLOOPER_HOOK) {
+		const envelope = parsedBody as PrintlooperWebhookEnvelope;
+		const outcome = await handlePrintlooperWebhookEvent(db(), envelope);
+		console.log(
+			JSON.stringify({
+				hook: params.hook,
+				id: verified.id,
+				type: envelope.type,
+				test: outcome.ignoredTest,
+				checkoutId: outcome.checkoutId,
+				newlyCompleted: outcome.newlyCompleted
+			})
+		);
+		if (outcome.newlyCompleted) {
+		}
+		await completeHookEvent(params.hook, verified.id);
+		return Response.json({ ok: true, test: outcome.ignoredTest });
+	}
+
+	const payload = parsedBody as PlatformEventPayload;
 	const isSample = params.hook === PLATFORM_HOOK && payload.sample === true;
 	console.log(
 		JSON.stringify({ hook: params.hook, id: verified.id, type: payload.type, sample: isSample })
@@ -75,21 +112,47 @@ export const POST: RequestHandler = async ({ request, params }) => {
 	return Response.json({ ok: true });
 };
 
-async function verifyHook(hook: string, headers: Headers, rawBody: string): Promise<VerifiedHook> {
+type VerifyOutcome =
+	| { ok: true; verified: VerifiedHook }
+	| { ok: false; status: 401 | 404 | 503; message: string };
+
+async function verifyHook(
+	hook: string,
+	headers: Headers,
+	rawBody: string
+): Promise<VerifyOutcome> {
 	if (hook === PLATFORM_HOOK) {
 		const event = readPlatformEvent(headers, rawBody);
-		if (event === null) error(401, 'Not a platform delivery');
-		return event;
+		if (event === null) return { ok: false, status: 401, message: 'Not a platform delivery' };
+		return { ok: true, verified: event };
 	}
-	if (!Object.hasOwn(HOOK_SECRETS, hook)) error(404);
+	if (hook === PRINTLOOPER_HOOK) {
+		const secret = env.PRINTLOOPER_WEBHOOK_SECRET;
+		if (!secret) {
+			return { ok: false, status: 503, message: 'Printlooper webhook secret is not configured yet' };
+		}
+		try {
+			const verified = await verifyPrintlooperSignature(headers, rawBody, secret);
+			if (verified === null) return { ok: false, status: 401, message: 'Bad signature' };
+			return { ok: true, verified };
+		} catch (failure) {
+			if (failure instanceof HookSecretError) {
+				return { ok: false, status: 503, message: failure.message };
+			}
+			throw failure;
+		}
+	}
+	if (!Object.hasOwn(HOOK_SECRETS, hook)) return { ok: false, status: 404, message: 'Not found' };
 	const secret = HOOK_SECRETS[hook]();
-	if (!secret) error(503, 'This hook has no secret configured yet');
+	if (!secret) return { ok: false, status: 503, message: 'This hook has no secret configured yet' };
 	try {
 		const verified = await verifyStandardWebhook(headers, rawBody, secret);
-		if (verified === null) error(401, 'Bad signature');
-		return verified;
+		if (verified === null) return { ok: false, status: 401, message: 'Bad signature' };
+		return { ok: true, verified };
 	} catch (failure) {
-		if (failure instanceof HookSecretError) error(503, failure.message);
+		if (failure instanceof HookSecretError) {
+			return { ok: false, status: 503, message: failure.message };
+		}
 		throw failure;
 	}
 }
