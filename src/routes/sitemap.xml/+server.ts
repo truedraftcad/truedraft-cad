@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 
-const ROUTES: Array<{ path: string; priority: string }> = [
+const ROUTES: Array<{ path: string; priority: string; lastmod?: string }> = [
 	{ path: '/', priority: '1.0' },
 	{ path: '/studio', priority: '0.9' },
 	{ path: '/pricing', priority: '0.9' },
@@ -10,6 +10,9 @@ const ROUTES: Array<{ path: string; priority: string }> = [
 		{ path: '/sketch-to-cad', priority: '0.85' },
 		{ path: '/floor-plan-to-dxf', priority: '0.85' },
 		{ path: '/pdf-floor-plan-to-dxf', priority: '0.85' },
+		{ path: '/dxf-to-3d-floor-plan', priority: '0.85', lastmod: '2026-12-30' },
+		{ path: '/pdf-to-3d-floor-plan', priority: '0.85', lastmod: '2026-12-30' },
+		{ path: '/dxf-to-pdf-floor-plan', priority: '0.85', lastmod: '2026-12-30' },
 		{ path: '/free-dxf-floor-plan-editor', priority: '0.85' },
 	{ path: '/two-story-house-plan-maker', priority: '0.85' },
 	{ path: '/adu-floor-plan-maker', priority: '0.85' },
@@ -55,8 +58,8 @@ const ROUTES: Array<{ path: string; priority: string }> = [
 
 export const GET: RequestHandler = () => {
 	const urls = ROUTES.map(
-		({ path, priority }) =>
-			`  <url><loc>https://www.truedraftcad.com${path}</loc><priority>${priority}</priority></url>`
+		({ path, priority, lastmod }) =>
+			`  <url><loc>https://www.truedraftcad.com${path}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<priority>${priority}</priority></url>`
 	).join('\n');
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 	return new Response(xml, {

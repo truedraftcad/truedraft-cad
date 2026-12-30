@@ -56,9 +56,11 @@
 	];
 
 	const relatedLinks = [
-			{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
-			{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
-			{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
+		{ href: '/pdf-to-3d-floor-plan', label: 'PDF Floor Plan to 3D Model' },
+		{ href: '/dxf-to-3d-floor-plan', label: 'DXF to 3D Floor Plan Converter' },
+		{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
+		{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
+		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
 		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
 		{ href: '/open-source', label: 'Open-Source CAD (AGPL-3.0)' }
 	];

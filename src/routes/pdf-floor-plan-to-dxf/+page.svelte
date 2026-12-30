@@ -179,6 +179,9 @@
 
 	const RELATED_LINKS = [
 		{ href: '/studio?trace=1', label: 'Trace a PDF Floor Plan Free' },
+		{ href: '/pdf-to-3d-floor-plan', label: 'PDF Floor Plan to 3D Model' },
+		{ href: '/dxf-to-pdf-floor-plan', label: 'DXF to Scaled Blueprint PDF' },
+		{ href: '/dxf-to-3d-floor-plan', label: 'DXF to 3D Floor Plan Converter' },
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export Spec' },
 		{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
 		{ href: '/free-dxf-floor-plan-editor', label: 'Free Online .DXF Editor' },

@@ -1,5 +1,5 @@
 <script lang="ts">
-	export type GablePlanVariant = 'adu' | 'garage-adu' | 'addition';
+	export type GablePlanVariant = 'adu' | 'garage-adu' | 'addition' | 'pdf-3d';
 
 	interface Props {
 		variant?: GablePlanVariant;
@@ -32,6 +32,12 @@
 			lead: 'Once your scaled home addition blueprint PDF is exported from TrueDraft CAD, our partner GablePlan turns your 2D floor plan PDF into photorealistic furnished 3D cutaways and 24mm eye-level interior renders across five finish palettes right in your browser — starting with 2 free previews, no signup required.',
 			ctaLabel: 'Preview Your Addition in 3D on GablePlan →',
 			href: 'https://www.gableplan.com/home-addition-floor-plan-3d?utm_source=partner&utm_campaign=truedraft'
+		},
+		'pdf-3d': {
+			heading: 'Need Photorealistic Furnished Interior Renders?',
+			lead: 'TrueDraft CAD gives you an instant architectural WebGL 3D cutaway, walkthrough, .OBJ mesh, and watertight .STL model. If you also want photorealistic furnished 3D cutaways and 24mm eye-level interior renders across five finish palettes from your exported 2D floor plan PDF, our partner GablePlan renders them in your browser starting with 2 free previews, no signup required.',
+			ctaLabel: 'Preview Photorealistic 3D on GablePlan →',
+			href: 'https://www.gableplan.com/?utm_source=partner&utm_campaign=truedraft'
 		}
 	};
 

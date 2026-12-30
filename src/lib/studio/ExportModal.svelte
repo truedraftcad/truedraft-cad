@@ -840,12 +840,41 @@
 										</div>
 											<div class="sheet-banner-copy">
 												<h3>Your Blueprint &amp; CAD Files Are Ready (Unlock from $9)</h3>
-											<div class="sheet-spec mono">
-												{formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
-												{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
-												{store.plan.walls.length} walls · {store.plan.scale} true scale
-											</div>
-												<p>
+												<div class="sheet-spec mono">
+													{formatArea(store.isMultiLevel ? store.totalBuildingAreaSqM : store.computed.takeoff.totalNetAreaSqM, store.plan.units)}{#if store.isMultiLevel}{' '}({store.levels.length} floors){/if} ·
+													{store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'} ·
+													{store.plan.walls.length} walls · {store.plan.scale} true scale
+												</div>
+												<div class="live-manifest-row mono" aria-label="Computed export file manifest">
+													<span class="manifest-pill">
+														<strong class="manifest-tag">PDF</strong>
+														<span>{store.isMultiLevel ? `A1.1-A1.${store.levels.length} + A2.0` : 'Sheet A1.0 + A2.0'} ({store.plan.scale})</span>
+													</span>
+													<span class="manifest-pill">
+														<strong class="manifest-tag">DXF</strong>
+														<span>11 AIA layers (R12)</span>
+													</span>
+													{#if stlFootprint}
+														{@const stlFits256 = stlFootprint.widthMm <= 256 && stlFootprint.depthMm <= 256}
+														<button
+															type="button"
+															class="manifest-pill manifest-pill-btn"
+															title="Scroll to 3D-Print .STL scale controls"
+															onclick={() => stlPanelEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+														>
+															<strong class="manifest-tag">STL 1:{stlScale}</strong>
+															<span>{Math.round(stlFootprint.widthMm)}x{Math.round(stlFootprint.depthMm)}x{Math.round(stlFootprint.heightMm)} mm</span>
+															<span class:manifest-ok={stlFits256} class:manifest-warn={!stlFits256}>
+																{stlFits256 ? '✓ Fits 256mm bed' : 'Check scale'}
+															</span>
+														</button>
+													{/if}
+													<span class="manifest-pill">
+														<strong class="manifest-tag">CSV</strong>
+														<span>{store.computed.takeoff.drywallSheets4x8} drywall sheets · {store.computed.rooms.length} {store.computed.rooms.length === 1 ? 'room' : 'rooms'}</span>
+													</span>
+												</div>
+													<p>
 													<strong>Your drawing is auto-saved safely in this browser.</strong> After quick Stripe
 													Checkout, you return straight to this exact plan with clean {#if store.isMultiLevel}Multi-Story Sheet A1.1–A1.{store.levels.length} + A2.0 PDF, Stacked &amp; Split-by-Floor 3D .STL/.OBJ, Combined CSV{:else}Sheet A1.0 + A2.0 PDF, 3D .OBJ, 3D-Print .STL, Takeoff CSV{/if},
 													AutoCAD .DXF, 4K PNG &amp; SVG unlocked immediately.
@@ -1929,11 +1958,60 @@
 		color: var(--td-ink);
 	}
 
-	.sheet-spec {
-		font-size: 11.5px;
-		font-weight: 600;
-		color: var(--td-accent);
-	}
+		.sheet-spec {
+			font-size: 11.5px;
+			font-weight: 600;
+			color: var(--td-accent);
+		}
+
+		.live-manifest-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 5px;
+		}
+
+		.manifest-pill {
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+			padding: 2px 7px;
+			background: #f7f7f5;
+			border: 1px solid #dcdfe4;
+			border-radius: 3px;
+			font-family: var(--font-mono);
+			font-size: 11px;
+			line-height: 1.35;
+			color: #525b66;
+			white-space: nowrap;
+		}
+
+		.manifest-tag {
+			font-weight: 700;
+			color: #111418;
+		}
+
+		.manifest-pill-btn {
+			cursor: pointer;
+			transition: border-color 0.12s ease, background-color 0.12s ease;
+		}
+
+		.manifest-pill-btn:hover,
+		.manifest-pill-btn:focus-visible {
+			border-color: #1d4ed8;
+			background: #ffffff;
+			outline: none;
+		}
+
+		.manifest-ok {
+			font-weight: 600;
+			color: #15803d;
+		}
+
+		.manifest-warn {
+			font-weight: 600;
+			color: #b45309;
+		}
 
 	.sheet-banner-copy p {
 		margin: 0;

@@ -187,6 +187,8 @@
 	];
 
 	const relatedLinks = [
+		{ href: '/dxf-to-3d-floor-plan', label: 'DXF to 3D Floor Plan Converter' },
+		{ href: '/dxf-to-pdf-floor-plan', label: 'DXF to Scaled Blueprint PDF' },
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Technical Spec' },
 		{ href: '/autocad-floor-plan-alternative', label: 'AutoCAD LT Alternative' },
 		{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
