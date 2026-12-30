@@ -16,10 +16,21 @@ import {
 } from '#lib/cad/units.js';
 import {
 	L_TURN_STAIRS_ID,
+	SPIRAL_STAIRS_ID,
+	U_TURN_STAIRS_ID,
 	lTurnArrow,
 	lTurnLabelPoint,
 	lTurnOutline,
-	lTurnTreadLines
+	lTurnTreadLines,
+	spiralArrow,
+	spiralColumnOutline,
+	spiralLabelPoint,
+	spiralOutline,
+	spiralTreadLines,
+	uTurnArrow,
+	uTurnLabelPoint,
+	uTurnOutline,
+	uTurnTreadLines
 } from '#lib/cad/stairs.js';
 import { getSymbolById } from '#lib/cad/symbols.js';
 import {
@@ -582,18 +593,35 @@ function drawFloorPlanSheet(
 		});
 
 		const isLTurn = fix.symbolId === L_TURN_STAIRS_ID;
+		const isUTurn = fix.symbolId === U_TURN_STAIRS_ID;
+		const isSpiral = fix.symbolId === SPIRAL_STAIRS_ID;
+		const w = hw * 2;
+		const d = hd * 2;
 		const corners = isLTurn
-			? lTurnOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y))
-			: [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
+			? lTurnOutline(w, d).map((p) => rot(p.x, p.y))
+			: isUTurn
+				? uTurnOutline(w, d).map((p) => rot(p.x, p.y))
+				: isSpiral
+					? spiralOutline(w, d).map((p) => rot(p.x, p.y))
+					: [rot(-hw, -hd), rot(hw, -hd), rot(hw, hd), rot(-hw, hd)];
 		pdf.setFillColor(255, 255, 255);
 		pdf.setDrawColor(107, 114, 128);
 		pdf.setLineWidth(0.007);
 		drawPolygon(pdf, corners, 'FD');
 
+		if (isSpiral) {
+			const colCorners = spiralColumnOutline(w, d).map((p) => rot(p.x, p.y));
+			drawPolygon(pdf, colCorners, 'FD');
+		}
+
 		// Treads and direction arrow, or a subtle front-edge architectural indicator line
 		const innerLines: [Point2D, Point2D][] = isLTurn
-			? [...lTurnTreadLines(hw * 2, hd * 2), ...lTurnArrow(hw * 2, hd * 2)]
-			: [[{ x: -hw * 0.78, y: -hd * 0.7 }, { x: hw * 0.78, y: -hd * 0.7 }]];
+			? [...lTurnTreadLines(w, d), ...lTurnArrow(w, d)]
+			: isUTurn
+				? [...uTurnTreadLines(w, d), ...uTurnArrow(w, d)]
+				: isSpiral
+					? [...spiralTreadLines(w, d), ...spiralArrow(w, d)]
+					: [[{ x: -hw * 0.78, y: -hd * 0.7 }, { x: hw * 0.78, y: -hd * 0.7 }]];
 		pdf.setDrawColor(156, 163, 175);
 		pdf.setLineWidth(0.005);
 		for (const [p, q] of innerLines) {
@@ -601,7 +629,13 @@ function drawFloorPlanSheet(
 			const b = rot(q.x, q.y);
 			pdf.line(a.x, a.y, b.x, b.y);
 		}
-		const labelOffset = isLTurn ? lTurnLabelPoint(hw * 2, hd * 2) : { x: 0, y: 0 };
+		const labelOffset = isLTurn
+			? lTurnLabelPoint(w, d)
+			: isUTurn
+				? uTurnLabelPoint(w, d)
+				: isSpiral
+					? spiralLabelPoint(w, d)
+					: { x: 0, y: 0 };
 		const labelAt = rot(labelOffset.x, labelOffset.y);
 
 		const sym = getSymbolById(fix.symbolId);

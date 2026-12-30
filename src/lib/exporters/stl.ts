@@ -10,7 +10,14 @@ import {
 	wallLength
 } from '#lib/cad/geometry.js';
 import { computeAllLevels, getPlanLevels } from '#lib/cad/levels.js';
-import { L_TURN_STAIRS_ID, lTurnBlocks } from '#lib/cad/stairs.js';
+import {
+	L_TURN_STAIRS_ID,
+	SPIRAL_STAIRS_ID,
+	U_TURN_STAIRS_ID,
+	lTurnBlocks,
+	spiralPrisms,
+	uTurnBlocks
+} from '#lib/cad/stairs.js';
 
 export type StlScaleDenominator = 50 | 100 | 150 | 200;
 
@@ -656,10 +663,14 @@ function emitLevelToStl(
 			const widthM = Math.max(minFixtureM, safeNum(fix.width));
 			const depthM = Math.max(minFixtureM, safeNum(fix.depth));
 			const rotRad = (safeNum(fix.rotationDeg) * Math.PI) / 180;
-			if (fix.symbolId === L_TURN_STAIRS_ID) {
+			if (fix.symbolId === L_TURN_STAIRS_ID || fix.symbolId === U_TURN_STAIRS_ID) {
 				const cos = Math.cos(rotRad);
 				const sin = Math.sin(rotRad);
-				for (const s of lTurnBlocks(widthM, depthM, heightMm)) {
+				const blocks =
+					fix.symbolId === L_TURN_STAIRS_ID
+						? lTurnBlocks(widthM, depthM, heightMm)
+						: uTurnBlocks(widthM, depthM, heightMm);
+				for (const s of blocks) {
 					builder.addBox(
 						fix.x + s.x * cos - s.y * sin,
 						fix.y + s.x * sin + s.y * cos,
@@ -668,6 +679,22 @@ function emitLevelToStl(
 						rotRad,
 						floorTopZMm + elevMm,
 						floorTopZMm + elevMm + s.height
+					);
+				}
+				continue;
+			}
+			if (fix.symbolId === SPIRAL_STAIRS_ID) {
+				const cos = Math.cos(rotRad);
+				const sin = Math.sin(rotRad);
+				const rot = (p: Point2D): Point2D => ({
+					x: fix.x + p.x * cos - p.y * sin,
+					y: fix.y + p.x * sin + p.y * cos
+				});
+				for (const prism of spiralPrisms(widthM, depthM, heightMm, { solidToFloor: true })) {
+					builder.addPolygonPrism(
+						prism.footprint.map(rot),
+						floorTopZMm + elevMm + prism.zBottom,
+						floorTopZMm + elevMm + prism.zTop
 					);
 				}
 				continue;

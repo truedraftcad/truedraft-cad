@@ -12,7 +12,14 @@ import {
 	wallLength
 } from '#lib/cad/geometry.js';
 import { computeAllLevels, getPlanLevels } from '#lib/cad/levels.js';
-import { L_TURN_STAIRS_ID, lTurnBlocks } from '#lib/cad/stairs.js';
+import {
+	L_TURN_STAIRS_ID,
+	SPIRAL_STAIRS_ID,
+	U_TURN_STAIRS_ID,
+	lTurnBlocks,
+	spiralPrisms,
+	uTurnBlocks
+} from '#lib/cad/stairs.js';
 
 export interface ObjExportOptions {
 	allLevels?: boolean;
@@ -219,6 +226,36 @@ class ObjBuilder {
 		const c2: Point2D = { x: p2.x - nx * halfT, y: p2.y - ny * halfT };
 		const c3: Point2D = { x: p1.x - nx * halfT, y: p1.y - ny * halfT };
 		this.addQuadPrism([c0, c1, c2, c3], yBottom, yTop);
+	}
+
+	/**
+	 * Add a watertight vertical prism from an arbitrary 2D polygon footprint.
+	 */
+	addPolygonPrism(rawPts: Point2D[], yBottom: number, yTop: number): void {
+		const y0 = safeNum(yBottom);
+		const y1 = safeNum(yTop);
+		if (y1 - y0 <= 1e-5) return;
+		const { pts, tris } = triangulatePolygon(rawPts);
+		if (tris.length === 0) return;
+
+		const botIds = pts.map((p) => this.addVertex(p.x, y0, p.y));
+		const topIds = pts.map((p) => this.addVertex(p.x, y1, p.y));
+
+		// Top (+Y)
+		for (const [a, b, c] of tris) {
+			this.addFace(topIds[a], topIds[b], topIds[c]);
+		}
+		// Bottom (-Y)
+		for (const [a, b, c] of tris) {
+			this.addFace(botIds[a], botIds[c], botIds[b]);
+		}
+		// Perimeter rim (outward normals)
+		const n = pts.length;
+		for (let i = 0; i < n; i++) {
+			const j = (i + 1) % n;
+			this.addFace(botIds[i], botIds[j], topIds[j]);
+			this.addFace(botIds[i], topIds[j], topIds[i]);
+		}
 	}
 
 	/**
@@ -516,10 +553,14 @@ function emitLevelGeometry(
 	for (const fix of plan.fixtures) {
 		const elev = Math.max(0, safeNum(fix.elevation ?? 0));
 		const rotRad = (safeNum(fix.rotationDeg) * Math.PI) / 180;
-		if (fix.symbolId === L_TURN_STAIRS_ID) {
+		if (fix.symbolId === L_TURN_STAIRS_ID || fix.symbolId === U_TURN_STAIRS_ID) {
 			const cos = Math.cos(rotRad);
 			const sin = Math.sin(rotRad);
-			for (const s of lTurnBlocks(safeNum(fix.width), safeNum(fix.depth), safeNum(fix.height))) {
+			const blocks =
+				fix.symbolId === L_TURN_STAIRS_ID
+					? lTurnBlocks(safeNum(fix.width), safeNum(fix.depth), safeNum(fix.height))
+					: uTurnBlocks(safeNum(fix.width), safeNum(fix.depth), safeNum(fix.height));
+			for (const s of blocks) {
 				builder.addBox(
 					fix.x + s.x * cos - s.y * sin,
 					y0 + elev,
@@ -529,6 +570,20 @@ function emitLevelGeometry(
 					s.depth,
 					rotRad
 				);
+			}
+			continue;
+		}
+		if (fix.symbolId === SPIRAL_STAIRS_ID) {
+			const cos = Math.cos(rotRad);
+			const sin = Math.sin(rotRad);
+			const rot = (p: Point2D): Point2D => ({
+				x: fix.x + p.x * cos - p.y * sin,
+				y: fix.y + p.x * sin + p.y * cos
+			});
+			for (const prism of spiralPrisms(safeNum(fix.width), safeNum(fix.depth), safeNum(fix.height), {
+				solidToFloor: false
+			})) {
+				builder.addPolygonPrism(prism.footprint.map(rot), y0 + elev + prism.zBottom, y0 + elev + prism.zTop);
 			}
 			continue;
 		}

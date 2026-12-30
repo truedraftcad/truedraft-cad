@@ -9,10 +9,21 @@ import type {
 import { formatArea, formatLength } from '#lib/cad/units.js';
 import {
 	L_TURN_STAIRS_ID,
+	SPIRAL_STAIRS_ID,
+	U_TURN_STAIRS_ID,
 	lTurnArrow,
 	lTurnLabelPoint,
 	lTurnOutline,
-	lTurnTreadLines
+	lTurnTreadLines,
+	spiralArrow,
+	spiralColumnOutline,
+	spiralLabelPoint,
+	spiralOutline,
+	spiralTreadLines,
+	uTurnArrow,
+	uTurnLabelPoint,
+	uTurnOutline,
+	uTurnTreadLines
 } from '#lib/cad/stairs.js';
 import { getSymbolById } from '#lib/cad/symbols.js';
 import {
@@ -650,6 +661,25 @@ export function compilePlanToDxf(plan: FloorPlan, computed: ComputedPlan): strin
 			labelAt = rot(l.x, l.y);
 			emitClosedPolyline(layer, lTurnOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y)));
 			for (const [p, q] of [...lTurnTreadLines(hw * 2, hd * 2), ...lTurnArrow(hw * 2, hd * 2)]) {
+				const a = rot(p.x, p.y);
+				const b = rot(q.x, q.y);
+				emitLine(layer, a.x, a.y, b.x, b.y);
+			}
+		} else if (fix.symbolId === U_TURN_STAIRS_ID) {
+			const l = uTurnLabelPoint(hw * 2, hd * 2);
+			labelAt = rot(l.x, l.y);
+			emitClosedPolyline(layer, uTurnOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y)));
+			for (const [p, q] of [...uTurnTreadLines(hw * 2, hd * 2), ...uTurnArrow(hw * 2, hd * 2)]) {
+				const a = rot(p.x, p.y);
+				const b = rot(q.x, q.y);
+				emitLine(layer, a.x, a.y, b.x, b.y);
+			}
+		} else if (fix.symbolId === SPIRAL_STAIRS_ID) {
+			const l = spiralLabelPoint(hw * 2, hd * 2);
+			labelAt = rot(l.x, l.y);
+			emitClosedPolyline(layer, spiralOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y)));
+			emitClosedPolyline(layer, spiralColumnOutline(hw * 2, hd * 2).map((p) => rot(p.x, p.y)));
+			for (const [p, q] of [...spiralTreadLines(hw * 2, hd * 2), ...spiralArrow(hw * 2, hd * 2)]) {
 				const a = rot(p.x, p.y);
 				const b = rot(q.x, q.y);
 				emitLine(layer, a.x, a.y, b.x, b.y);

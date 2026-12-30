@@ -1,5 +1,22 @@
 import type { ArchitecturalSymbol, SymbolCategory } from './types';
-import { L_TURN_STAIRS_ID, lTurnArrow, lTurnOutline, lTurnSvg, lTurnTreadLines } from './stairs';
+import {
+	L_TURN_STAIRS_ID,
+	SPIRAL_STAIRS_ID,
+	U_TURN_STAIRS_ID,
+	lTurnArrow,
+	lTurnOutline,
+	lTurnSvg,
+	lTurnTreadLines,
+	spiralArrow,
+	spiralColumnOutline,
+	spiralOutline,
+	spiralSvg,
+	spiralTreadLines,
+	uTurnArrow,
+	uTurnOutline,
+	uTurnSvg,
+	uTurnTreadLines
+} from './stairs';
 
 const IN = 0.0254; // meters per inch
 
@@ -401,35 +418,21 @@ function drawStairsL(ctx: CanvasRenderingContext2D, w: number, d: number): void 
 }
 
 function drawStairsU(ctx: CanvasRenderingContext2D, w: number, d: number): void {
-	ctx.strokeRect(-w / 2, -d / 2, w, d);
-	const landH = d * 0.34;
-	drawLine(ctx, -w / 2, -d / 2 + landH, w / 2, -d / 2 + landH);
-	drawLine(ctx, 0, -d / 2 + landH, 0, d / 2);
-	for (let i = 1; i <= 6; i++) {
-		const y = -d / 2 + landH + ((d - landH) * i) / 7;
-		drawLine(ctx, -w / 2, y, 0, y);
-		drawLine(ctx, 0, y, w / 2, y);
-	}
-	// U arrow
-	drawLine(ctx, -w * 0.25, d * 0.4, -w * 0.25, -d / 2 + landH * 0.5);
-	drawLine(ctx, -w * 0.25, -d / 2 + landH * 0.5, w * 0.25, -d / 2 + landH * 0.5);
-	drawLine(ctx, w * 0.25, -d / 2 + landH * 0.5, w * 0.25, d * 0.4);
-	drawLine(ctx, w * 0.15, d * 0.3, w * 0.25, d * 0.4);
-	drawLine(ctx, w * 0.35, d * 0.3, w * 0.25, d * 0.4);
+	ctx.beginPath();
+	uTurnOutline(w, d).forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+	ctx.closePath();
+	ctx.stroke();
+	for (const [a, b] of [...uTurnTreadLines(w, d), ...uTurnArrow(w, d)]) drawLine(ctx, a.x, a.y, b.x, b.y);
 }
 
 function drawStairsSpiral(ctx: CanvasRenderingContext2D, w: number, d: number): void {
-	const r = Math.min(w, d) * 0.48;
-	drawCircle(ctx, 0, 0, r);
-	drawCircle(ctx, 0, 0, r * 0.14);
-	const steps = 12;
-	for (let i = 0; i < steps; i++) {
-		const a = (i * Math.PI * 2) / steps;
-		drawLine(ctx, Math.cos(a) * r * 0.14, Math.sin(a) * r * 0.14, Math.cos(a) * r, Math.sin(a) * r);
+	for (const poly of [spiralOutline(w, d), spiralColumnOutline(w, d)]) {
+		ctx.beginPath();
+		poly.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+		ctx.closePath();
+		ctx.stroke();
 	}
-	ctx.beginPath();
-	ctx.arc(0, 0, r * 0.62, -Math.PI * 0.6, Math.PI * 0.9);
-	ctx.stroke();
+	for (const [a, b] of [...spiralTreadLines(w, d), ...spiralArrow(w, d)]) drawLine(ctx, a.x, a.y, b.x, b.y);
 }
 
 function drawCar(ctx: CanvasRenderingContext2D, w: number, d: number, suv: boolean): void {
@@ -1184,7 +1187,7 @@ export const ARCHITECTURAL_SYMBOLS: ArchitecturalSymbol[] = [
 		svgPath: lTurnSvg()
 	},
 	{
-		id: 'stairs_u_turn',
+		id: U_TURN_STAIRS_ID,
 		name: 'U-Turn Staircase',
 		category: 'Structural & Stairs',
 		defaultWidth: 84 * IN,
@@ -1193,11 +1196,10 @@ export const ARCHITECTURAL_SYMBOLS: ArchitecturalSymbol[] = [
 		color3d: '#d6d3d1',
 		meshKind: 'stairs',
 		draw2d: (ctx, w, d) => drawStairsU(ctx, w, d),
-		svgPath:
-			'<rect x="10" y="6" width="80" height="88" fill="none"/><line x1="10" y1="36" x2="90" y2="36"/><line x1="50" y1="36" x2="50" y2="94"/><line x1="10" y1="50" x2="90" y2="50"/><line x1="10" y1="64" x2="90" y2="64"/><line x1="10" y1="78" x2="90" y2="78"/><path d="M30 86 V20 H70 V86 M64 78 L70 86 L76 78" fill="none"/>'
+		svgPath: uTurnSvg()
 	},
 	{
-		id: 'stairs_spiral',
+		id: SPIRAL_STAIRS_ID,
 		name: 'Spiral Staircase (60")',
 		category: 'Structural & Stairs',
 		defaultWidth: 60 * IN,
@@ -1206,8 +1208,7 @@ export const ARCHITECTURAL_SYMBOLS: ArchitecturalSymbol[] = [
 		color3d: '#94a3b8',
 		meshKind: 'stairs',
 		draw2d: (ctx, w, d) => drawStairsSpiral(ctx, w, d),
-		svgPath:
-			'<circle cx="50" cy="50" r="42" fill="none"/><circle cx="50" cy="50" r="6" fill="none"/><line x1="50" y1="8" x2="50" y2="44"/><line x1="50" y1="56" x2="50" y2="92"/><line x1="8" y1="50" x2="44" y2="50"/><line x1="56" y1="50" x2="92" y2="50"/><line x1="20" y1="20" x2="46" y2="46"/><line x1="54" y1="54" x2="80" y2="80"/><line x1="80" y1="20" x2="54" y2="46"/><line x1="46" y1="54" x2="20" y2="80"/>'
+		svgPath: spiralSvg()
 	},
 	{
 		id: 'column_square',

@@ -10,7 +10,14 @@
 			Wall
 		} from '#lib/cad/types.js';
 		import { computeAllLevels, DEFAULT_SLAB_THICKNESS_M } from '#lib/cad/levels.js';
-		import { L_TURN_STAIRS_ID, lTurnBlocks } from '#lib/cad/stairs.js';
+			import {
+				L_TURN_STAIRS_ID,
+				SPIRAL_STAIRS_ID,
+				U_TURN_STAIRS_ID,
+				lTurnBlocks,
+				spiralPrisms,
+				uTurnBlocks
+			} from '#lib/cad/stairs.js';
 		import { getSymbolById } from '#lib/cad/symbols.js';
 		import { isDoorKind, wallAngle, wallLength } from '#lib/cad/geometry.js';
 		import type { StudioStore } from './store.svelte.js';
@@ -701,9 +708,42 @@
 			}
 			case 'stairs': {
 				const maxStairH = isCutaway ? Math.min(h, 1.32) : Math.min(h, 2.6);
-				if (fx.symbolId === L_TURN_STAIRS_ID) {
-					for (const s of lTurnBlocks(w, d, maxStairH)) {
+				if (fx.symbolId === L_TURN_STAIRS_ID || fx.symbolId === U_TURN_STAIRS_ID) {
+					const blocks =
+						fx.symbolId === L_TURN_STAIRS_ID
+							? lTurnBlocks(w, d, maxStairH)
+							: uTurnBlocks(w, d, maxStairH);
+					for (const s of blocks) {
 						box(s.width - 0.01, s.height, s.depth - 0.01, s.x, s.height / 2, s.y, '#C4A484');
+					}
+					break;
+				}
+				if (fx.symbolId === SPIRAL_STAIRS_ID) {
+					for (const prism of spiralPrisms(w, d, maxStairH, { solidToFloor: false })) {
+						const thickness = prism.zTop - prism.zBottom;
+						if (prism.footprint.length < 3 || thickness <= 1e-4) continue;
+						const shape = new THREE.Shape();
+						shape.moveTo(prism.footprint[0].x, -prism.footprint[0].y);
+						for (let i = 1; i < prism.footprint.length; i++) {
+							shape.lineTo(prism.footprint[i].x, -prism.footprint[i].y);
+						}
+						shape.closePath();
+						const geom = new THREE.ExtrudeGeometry(shape, {
+							depth: thickness,
+							bevelEnabled: false
+						});
+						geom.rotateX(-Math.PI / 2);
+						const isColumn = prism.kind === 'column';
+						const mat = new THREE.MeshStandardMaterial({
+							color: isColumn ? '#475569' : '#C4A484',
+							roughness: isColumn ? 0.45 : 0.72,
+							metalness: isColumn ? 0.4 : 0.05
+						});
+						const m = new THREE.Mesh(geom, mat);
+						m.position.y = prism.zBottom;
+						m.castShadow = true;
+						m.receiveShadow = true;
+						group.add(m);
 					}
 					break;
 				}
