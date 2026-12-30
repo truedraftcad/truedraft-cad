@@ -237,13 +237,31 @@
 						desc: 'Draft 2D and live 3D floor plans natively on macOS, Windows, and Linux with AutoCAD .DXF, scaled 1/4"=1\' PDF, and material takeoffs.',
 						href: '/visio-floor-plan-alternative'
 					},
-					{
-						title: 'Lucidchart Floor Plan Alternative',
-						spec: '75-object cap & $108-$120/yr vs. $9-$79 once',
-						desc: 'Move past 2D flowchart shapes and the 75-object free limit into unlimited parametric CAD walls, live 3D cutaways, AutoCAD .DXF, and .STL.',
-						href: '/lucidchart-floor-plan-alternative'
-					}
-			];
+						{
+							title: 'Lucidchart Floor Plan Alternative',
+							spec: '75-object cap & $108-$120/yr vs. $9-$79 once',
+							desc: 'Move past 2D flowchart shapes and the 75-object free limit into unlimited parametric CAD walls, live 3D cutaways, AutoCAD .DXF, and .STL.',
+							href: '/lucidchart-floor-plan-alternative'
+						},
+						{
+							title: 'Rayon Alternative',
+							spec: '$45-$186/mo seats vs. $9-$79 once',
+							desc: 'Skip Rayon Free .ry-only export limits and $45/mo Solo or $96-$186/mo Studio fees with one-time scaled PDF, AutoCAD .DXF, .STL, and .CSV takeoffs.',
+							href: '/rayon-alternative'
+						},
+						{
+							title: 'Live Home 3D Alternative',
+							spec: '$59.99-$129.99 no DXF vs. $9-$79 once',
+							desc: 'Draft in any browser with zero desktop install and unlock AutoCAD .DXF, watertight 3D-print .STL, AI sketch tracing, and .CSV material takeoffs.',
+							href: '/live-home-3d-alternative'
+						},
+						{
+							title: 'Coohom Alternative',
+							spec: '$699/yr Elite CAD vs. $9-$79 once',
+							desc: 'Avoid Coohom Basic 3-project caps and $699/yr Elite CAD paywalls with unlimited free drafting, local .truedraft.json ownership, AutoCAD .DXF, and .STL.',
+							href: '/coohom-alternative'
+						}
+				];
 
 			const relatedLinks = [
 				{ href: '/floor-plan-software-for-mac', label: 'Floor Plan Software for Mac, Chromebook & Linux' },

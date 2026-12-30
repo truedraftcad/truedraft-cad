@@ -29,9 +29,12 @@
 										<a href="/smartdraw-alternative">SmartDraw Alternative</a>
 											<a href="/homestyler-alternative">Homestyler Alternative</a>
 											<a href="/homebyme-alternative">HomeByMe Alternative</a>
-											<a href="/visio-floor-plan-alternative">Visio Floor Plan Alternative</a>
-											<a href="/lucidchart-floor-plan-alternative">Lucidchart Floor Plan Alternative</a>
-								</div>
+												<a href="/visio-floor-plan-alternative">Visio Floor Plan Alternative</a>
+												<a href="/lucidchart-floor-plan-alternative">Lucidchart Floor Plan Alternative</a>
+												<a href="/rayon-alternative">Rayon Alternative</a>
+												<a href="/live-home-3d-alternative">Live Home 3D Alternative</a>
+												<a href="/coohom-alternative">Coohom Alternative</a>
+									</div>
 
 				<div class="td-footer-col">
 					<div class="td-footer-head">Workflows &amp; Tools</div>
