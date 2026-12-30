@@ -16,6 +16,19 @@ describe('studio shortcuts list', () => {
 		]);
 		const actions = SHORTCUT_GROUPS.flatMap((g) => g.shortcuts.map((s) => s.action));
 		expect(new Set(actions).size).toBe(actions.length);
+		const editing = SHORTCUT_GROUPS.find((g) => g.title === 'Editing & Precision')!;
+		expect(editing.shortcuts).toContainEqual({
+			keys: [['Mod', 'C']],
+			action: 'Copy selected fixture or note'
+		});
+		expect(editing.shortcuts).toContainEqual({
+			keys: [['Mod', 'V']],
+			action: 'Paste copied fixture or note'
+		});
+		expect(editing.shortcuts).toContainEqual({
+			keys: [['Mod', 'D']],
+			action: 'Duplicate selected fixture or note'
+		});
 	});
 
 	it('lists every letter the canvas handles, and no tool key it does not', () => {

@@ -46,7 +46,7 @@
 	import QuickRoomModal from '#lib/studio/QuickRoomModal.svelte';
 	import DxfImportModal from '#lib/studio/DxfImportModal.svelte';
 	import ShortcutsModal from '#lib/studio/ShortcutsModal.svelte';
-	import { isShortcutsKey } from '#lib/studio/shortcuts.js';
+	import { isMacPlatform, isShortcutsKey, isTypingTarget, keyLabel } from '#lib/studio/shortcuts.js';
 
 	const store = studio;
 
@@ -780,6 +780,15 @@
 					}
 		}
 
+	const duplicateShortcutLabel = `${keyLabel('Mod', typeof navigator !== 'undefined' && isMacPlatform(navigator.platform || ''))}+D`;
+
+	function handleDuplicateSelection(): void {
+		const count = store.duplicateSelection();
+		if (count > 0) {
+			store.showToast(count === 1 ? 'Duplicated 1 item' : `Duplicated ${count} items`, 'info', 1800);
+		}
+	}
+
 	function handleGlobalKeyDown(e: KeyboardEvent): void {
 		if (e.key === 'Escape') {
 			let handled = false;
@@ -816,6 +825,30 @@
 		} else if (k === 's') {
 			e.preventDefault();
 			void handleSaveProject();
+		} else if (!anyModalOpen && !isTypingTarget(e.target) && !e.altKey && !e.shiftKey) {
+			if (k === 'c') {
+				const selectedText = typeof window !== 'undefined' ? window.getSelection()?.toString() : '';
+				if (store.canDuplicateSelection && !selectedText) {
+					e.preventDefault();
+					const count = store.copySelection();
+					if (count > 0) {
+						store.showToast(count === 1 ? 'Copied 1 item' : `Copied ${count} items`, 'info', 1800);
+					}
+				}
+			} else if (k === 'v') {
+				if (store.hasClipboard) {
+					e.preventDefault();
+					const count = store.pasteClipboard();
+					if (count > 0) {
+						store.showToast(count === 1 ? 'Pasted 1 item' : `Pasted ${count} items`, 'info', 1800);
+					}
+				}
+			} else if (k === 'd') {
+				if (store.canDuplicateSelection) {
+					e.preventDefault();
+					handleDuplicateSelection();
+				}
+			}
 		}
 	}
 
@@ -1926,9 +1959,25 @@
 								Rooms are removed with their own walls and contents; walls shared with rooms you keep
 								stay.
 							</p>
-							<button type="button" class="danger-btn" onclick={() => store.deleteSelection()}>
-								Delete {store.multiSelection.length} items
-							</button>
+							{#if store.canDuplicateSelection}
+								<div class="insp-action-row">
+									<button
+										type="button"
+										class="secondary-action-btn"
+										title={`Duplicate (${duplicateShortcutLabel})`}
+										onclick={handleDuplicateSelection}
+									>
+										Duplicate
+									</button>
+									<button type="button" class="danger-btn" onclick={() => store.deleteSelection()}>
+										Delete {store.multiSelection.length} items
+									</button>
+								</div>
+							{:else}
+								<button type="button" class="danger-btn" onclick={() => store.deleteSelection()}>
+									Delete {store.multiSelection.length} items
+								</button>
+							{/if}
 						</div>
 					{:else if selectedWall}
 						<div class="insp-section">
@@ -2284,13 +2333,23 @@
 								</div>
 							</div>
 
-							<button
-								type="button"
-								class="danger-btn"
-								onclick={() => store.deleteFixture(selectedFixture.id)}
-							>
-								Delete Fixture
-							</button>
+							<div class="insp-action-row">
+								<button
+									type="button"
+									class="secondary-action-btn"
+									title={`Duplicate (${duplicateShortcutLabel})`}
+									onclick={handleDuplicateSelection}
+								>
+									Duplicate
+								</button>
+								<button
+									type="button"
+									class="danger-btn"
+									onclick={() => store.deleteFixture(selectedFixture.id)}
+								>
+									Delete Fixture
+								</button>
+							</div>
 						</div>
 					{:else if selectedRoom}
 						{@const roomType = roomWallTypeId(store.plan, selectedRoom.polygon)}
@@ -2408,13 +2467,23 @@
 								</label>
 							</div>
 
-							<button
-								type="button"
-								class="danger-btn"
-								onclick={() => store.deleteAnnotation(selectedAnnotation.id)}
-							>
-								Delete Annotation
-							</button>
+							<div class="insp-action-row">
+								<button
+									type="button"
+									class="secondary-action-btn"
+									title={`Duplicate (${duplicateShortcutLabel})`}
+									onclick={handleDuplicateSelection}
+								>
+									Duplicate
+								</button>
+								<button
+									type="button"
+									class="danger-btn"
+									onclick={() => store.deleteAnnotation(selectedAnnotation.id)}
+								>
+									Delete Annotation
+								</button>
+							</div>
 						</div>
 					{:else if selectedDimension}
 						{@const dLen = Math.hypot(
@@ -4279,6 +4348,30 @@
 
 	.full-w {
 		width: 100%;
+	}
+
+	.insp-action-row {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 6px;
+	}
+
+	.secondary-action-btn {
+		width: 100%;
+		padding: 7px 10px;
+		font-size: 12px;
+		font-weight: 600;
+		border: 1px solid var(--td-line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--td-surface);
+		color: var(--td-ink);
+		cursor: pointer;
+	}
+
+	.secondary-action-btn:hover {
+		border-color: var(--td-accent);
+		color: var(--td-accent);
+		background: var(--td-accent-soft);
 	}
 
 	.danger-btn {

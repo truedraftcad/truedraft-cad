@@ -25,6 +25,11 @@ import {
 	import { applyTracedBatchToPlan, type TracedBatchOptions } from '#lib/cad/traceBatch.js';
 	import { moveRoom } from '#lib/cad/roomMove.js';
 	import { deleteItemsFromPlan, deleteRoomsFromPlan, moveSelection } from '#lib/cad/selectionOps.js';
+	import {
+		extractClipboardItems,
+		pasteClipboardItems,
+		type StudioClipboard
+	} from '#lib/cad/clipboard.js';
 	import { JOINT_TOL, polygonHasVertexNear, wallEnds } from '#lib/cad/roomGeometry.js';
 	import { setDimensionLength, setWallLength } from '#lib/cad/dimensionEdit.js';
 	import {
@@ -319,6 +324,28 @@ export class StudioStore {
 	licenseKey = $state<string | null>(null);
 
 	toast = $state<ToastMessage | null>(null);
+
+	clipboard = $state<StudioClipboard | null>(null);
+	clipboardPasteStep = $state<number>(0);
+
+	hasClipboard = $derived(
+		!!this.clipboard &&
+			(this.clipboard.fixtures.length > 0 || this.clipboard.annotations.length > 0)
+	);
+
+	canDuplicateSelection = $derived.by(() => {
+		const items =
+			this.multiSelection.length > 0
+				? this.multiSelection
+				: this.selection
+					? [this.selection]
+					: [];
+		return items.some(
+			(it) =>
+				(it.kind === 'fixture' && this.plan.fixtures.some((f) => f.id === it.id)) ||
+				(it.kind === 'annotation' && this.plan.annotations.some((a) => a.id === it.id))
+		);
+	});
 
 	#undoStack = $state<FloorPlan[]>([]);
 	#redoStack = $state<FloorPlan[]>([]);
@@ -1150,6 +1177,58 @@ export class StudioStore {
 			this.snap.gridStepM = patch.units === 'metric' ? 0.25 : 0.1524;
 		}
 		this.#persist();
+	}
+
+	#selectedItemsList(): Selection[] {
+		if (this.multiSelection.length > 0) return this.multiSelection;
+		return this.selection ? [this.selection] : [];
+	}
+
+	copySelection(): number {
+		const extracted = extractClipboardItems(this.plan, this.#selectedItemsList());
+		if (!extracted) return 0;
+		this.clipboard = extracted;
+		this.clipboardPasteStep = 0;
+		return extracted.fixtures.length + extracted.annotations.length;
+	}
+
+	pasteClipboard(): number {
+		if (!this.clipboard) return 0;
+		const total = this.clipboard.fixtures.length + this.clipboard.annotations.length;
+		if (total === 0) return 0;
+		this.interruptPreview();
+		const nextStep = this.clipboardPasteStep + 1;
+		const { plan: nextPlan, pastedSelection } = pasteClipboardItems(this.plan, this.clipboard, {
+			step: nextStep,
+			snapToGrid: this.snap.grid,
+			gridStepM: this.snap.gridStepM,
+			makeId: (kind) => uid(kind === 'fixture' ? 'fx' : 'txt')
+		});
+		if (pastedSelection.length === 0) return 0;
+		this.pushHistory();
+		this.clipboardPasteStep = nextStep;
+		this.plan = nextPlan;
+		this.selectItems(pastedSelection);
+		this.#persist();
+		return pastedSelection.length;
+	}
+
+	duplicateSelection(): number {
+		const extracted = extractClipboardItems(this.plan, this.#selectedItemsList());
+		if (!extracted) return 0;
+		this.interruptPreview();
+		const { plan: nextPlan, pastedSelection } = pasteClipboardItems(this.plan, extracted, {
+			step: 1,
+			snapToGrid: this.snap.grid,
+			gridStepM: this.snap.gridStepM,
+			makeId: (kind) => uid(kind === 'fixture' ? 'fx' : 'txt')
+		});
+		if (pastedSelection.length === 0) return 0;
+		this.pushHistory();
+		this.plan = nextPlan;
+		this.selectItems(pastedSelection);
+		this.#persist();
+		return pastedSelection.length;
 	}
 
 	deleteSelection(): void {
