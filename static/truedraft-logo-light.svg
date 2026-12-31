@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="460" height="96" viewBox="0 0 460 96" role="img" aria-label="TrueDraft CAD">
-  <g transform="translate(12, 16)">
-    <rect width="64" height="64" fill="#111418" />
-    <path d="M14 50V14h36v8H22v28H14zm16-4V30h20v16H30zm6-6h8v4h-8v-4z" fill="#ffffff" />
-    <rect x="42" y="22" width="8" height="8" fill="#1D4ED8" />
-  </g>
-  <text x="96" y="61" fill="#111418" font-family="'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="40" font-weight="700" letter-spacing="-0.8">TrueDraft CAD</text>
-</svg>

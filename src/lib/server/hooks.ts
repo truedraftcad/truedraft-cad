@@ -65,28 +65,6 @@ export async function verifyStripeSignature(
 	return id === null ? null : { id, timestamp: new Date(Number(timestamp) * 1000) };
 }
 
-export async function verifyPrintlooperSignature(
-	headers: Headers,
-	rawBody: string,
-	secret: string
-): Promise<VerifiedHook | null> {
-	const header = headers.get('printlooper-signature');
-	if (!header) return null;
-	const pairs = header.split(',').map((pair) => pair.trim().split('=', 2));
-	const timestamp = pairs.find(([key]) => key === 't')?.[1];
-	const signatures = pairs
-		.filter(([key, value]) => key === 'v1' && typeof value === 'string' && value !== '')
-		.map(([, value]) => value.toLowerCase());
-	if (!timestamp || signatures.length === 0) return null;
-	const unixSeconds = Number(timestamp);
-	if (!withinTolerance(unixSeconds)) return null;
-	const expected = await hmacSha256Hex(stripeWebhookKey(secret), `${timestamp}.${rawBody}`);
-	if (!signatures.some((signature) => constantTimeEqual(signature, expected))) return null;
-	const headerId = headers.get('printlooper-event-id')?.trim() || null;
-	const id = headerId || stripeEventId(rawBody);
-	return id === null ? null : { id, timestamp: new Date(unixSeconds * 1000) };
-}
-
 function stripeEventId(rawBody: string): string | null {
 	try {
 		const id = (JSON.parse(rawBody) as { id?: unknown }).id;

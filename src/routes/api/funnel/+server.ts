@@ -40,10 +40,6 @@ const ALLOWED_EVENTS = new Set([
 		'dxf_import',
 			'multi_level_add',
 			'partner_click',
-			'printlooper_open',
-			'printlooper_quote',
-			'printlooper_checkout',
-			'printlooper_order_paid',
 			'refund_request'
 		]);
 

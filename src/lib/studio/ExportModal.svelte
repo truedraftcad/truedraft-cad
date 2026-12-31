@@ -35,7 +35,6 @@
 				type PromoOffer
 			} from '#lib/promo.js';
 		import type { StudioStore } from './store.svelte.js';
-		import PrintModelModal from './PrintModelModal.svelte';
 
 		interface Props {
 			store: StudioStore;
@@ -70,10 +69,6 @@
 		let dualUnits = $state(false);
 		let exportScope = $state<'active' | 'all'>('active');
 		let stlScale = $state<StlScaleDenominator>(100);
-		let printModelOpen = $state(false);
-		let printlooperApproved = $state(false);
-		let printlooperPreview = $state(false);
-		let printlooperStatusLoaded = $state(false);
 		let showTitleBlockEditor = $state(false);
 			let checkoutLoadingTier = $state<'single' | 'pro' | 'studio' | null>(null);
 			let checkoutError = $state<string | null>(null);
@@ -135,24 +130,9 @@
 						if (!store.license.licensed || store.license.tier === 'free') {
 							trackEvent('paywall_view', { tier: store.license.tier, meta: { planId: store.plan.id } });
 						}
-						if (typeof window !== 'undefined') {
-							const params = new URLSearchParams(window.location.search);
-							printlooperPreview = params.get('printlooper_preview') === '1';
-						}
-						if (!printlooperStatusLoaded) {
-							void fetch('/api/printlooper/status')
-								.then((r) => (r.ok ? r.json() : null))
-								.then((d) => {
-									if (d && typeof d.approved === 'boolean') {
-										printlooperApproved = d.approved;
-										printlooperStatusLoaded = true;
-									}
-								})
-								.catch(() => {});
-						}
 					}
-				prevOpen = open;
-			});
+					prevOpen = open;
+				});
 
 	let licenseBadgeLabel = $derived.by(() => {
 		if (!store.license.licensed || store.license.tier === 'free') return 'Free Preview';
@@ -708,17 +688,6 @@
 								{/if}
 							</button>
 						{/if}
-
-							{#if printlooperApproved || printlooperPreview}
-								<button
-									type="button"
-									class="btn btn-primary stl-print-btn"
-									onclick={() => (printModelOpen = true)}
-								>
-									<span>Order 3D-Printed Scale Model</span>
-									<span class="stl-print-tag mono">US Shipping</span>
-								</button>
-							{/if}
 
 						<a href="/floor-plan-to-stl" target="_blank" rel="noopener noreferrer" class="stl-calc-link">
 							Bed Fit Calculator →
@@ -1478,32 +1447,7 @@
 	</div>
 {/if}
 
-<PrintModelModal
-	{store}
-	open={printModelOpen}
-	initialScale={stlScale}
-	initialAllLevels={useAllLevels}
-	previewMode={printlooperPreview && !printlooperApproved}
-	onClose={() => (printModelOpen = false)}
-/>
-
 <style>
-		.stl-print-btn {
-			display: inline-flex;
-			align-items: center;
-			gap: 8px;
-			padding: 7px 13px;
-			font-size: 12.5px;
-		}
-
-		.stl-print-tag {
-			font-size: 10.5px;
-			padding: 1px 6px;
-			border-radius: 2px;
-			background: rgba(255, 255, 255, 0.18);
-			color: #ffffff;
-		}
-
 		.modal-backdrop {
 			position: fixed;
 			inset: 0;
