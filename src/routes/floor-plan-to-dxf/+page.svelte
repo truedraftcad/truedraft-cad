@@ -101,9 +101,11 @@
 	];
 
 	const relatedLinks = [
+		{ href: '/image-to-dxf-floor-plan', label: 'Image to AutoCAD .DXF Converter' },
 		{ href: '/pdf-floor-plan-to-dxf', label: 'Convert PDF Floor Plan to .DXF' },
 		{ href: '/dxf-to-3d-floor-plan', label: 'DXF to 3D Floor Plan Converter' },
 		{ href: '/dxf-to-pdf-floor-plan', label: 'DXF to Scaled Blueprint PDF' },
+		{ href: '/floor-plan-to-svg', label: 'Floor Plan to Vector .SVG' },
 		{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },
 		{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },
 		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },

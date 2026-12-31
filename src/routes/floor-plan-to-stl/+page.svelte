@@ -299,6 +299,7 @@
 	];
 
 	const relatedLinks = [
+		{ href: '/floor-plan-to-obj', label: 'Floor Plan to 3D .OBJ (Blender & SketchUp)' },
 		{ href: '/dxf-to-3d-floor-plan', label: 'DXF to 3D Floor Plan Converter' },
 		{ href: '/pdf-to-3d-floor-plan', label: 'PDF Floor Plan to 3D Model' },
 		{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },

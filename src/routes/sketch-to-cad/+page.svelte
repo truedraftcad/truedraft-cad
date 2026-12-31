@@ -63,7 +63,10 @@
 	];
 
 	const relatedLinks = [
+		{ href: '/image-to-dxf-floor-plan', label: 'Image to AutoCAD .DXF Converter' },
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Export & Import' },
+		{ href: '/floor-plan-to-obj', label: 'Floor Plan to 3D .OBJ' },
+		{ href: '/floor-plan-to-svg', label: 'Floor Plan to Vector .SVG' },
 		{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D .OBJ' },
 		{ href: '/adu-floor-plan-maker', label: 'ADU & Garage Conversion Maker' },
 		{ href: '/open-source', label: 'Open-Source CAD (AGPL-3.0)' }

@@ -43,10 +43,13 @@
 						<a href="/sketch-to-cad">Sketch &amp; Photo to CAD</a>
 							<a href="/floor-plan-to-dxf">AutoCAD .DXF Export</a>
 							<a href="/pdf-floor-plan-to-dxf">PDF Floor Plan to .DXF</a>
-							<a href="/dxf-to-3d-floor-plan">DXF to 3D Floor Plan</a>
-							<a href="/pdf-to-3d-floor-plan">PDF Floor Plan to 3D</a>
-							<a href="/dxf-to-pdf-floor-plan">DXF to Scaled Blueprint PDF</a>
-							<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
+								<a href="/dxf-to-3d-floor-plan">DXF to 3D Floor Plan</a>
+								<a href="/pdf-to-3d-floor-plan">PDF Floor Plan to 3D</a>
+								<a href="/dxf-to-pdf-floor-plan">DXF to Scaled Blueprint PDF</a>
+								<a href="/image-to-dxf-floor-plan">Image to AutoCAD .DXF</a>
+								<a href="/floor-plan-to-obj">Floor Plan to 3D .OBJ</a>
+								<a href="/floor-plan-to-svg">Floor Plan to Vector .SVG</a>
+								<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
 					<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
 					<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
 					<a href="/garage-conversion-adu-floor-plan">Garage Conversion ADU</a>

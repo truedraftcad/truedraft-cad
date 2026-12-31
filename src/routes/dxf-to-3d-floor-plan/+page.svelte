@@ -169,7 +169,10 @@
 	];
 
 	const RELATED_LINKS = [
+		{ href: '/floor-plan-to-obj', label: 'Floor Plan to 3D .OBJ (Blender & SketchUp)' },
 		{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
+		{ href: '/image-to-dxf-floor-plan', label: 'Image to AutoCAD .DXF' },
+		{ href: '/floor-plan-to-svg', label: 'Floor Plan to Vector .SVG' },
 		{ href: '/free-dxf-floor-plan-editor', label: 'Free Online .DXF Editor' },
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Technical Spec' },
 		{ href: '/pdf-to-3d-floor-plan', label: 'PDF Floor Plan to 3D Model' },

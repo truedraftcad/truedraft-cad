@@ -480,9 +480,9 @@
 			void tick().then(() => canvas2dRef?.fitToPlan());
 		}
 
-		const modalParam = params.get('modal');
-		if (modalParam === 'trace' || params.get('trace') === '1') {
-			traceModalOpen = true;
+			const modalParam = params.get('modal');
+			if (modalParam === 'trace' || params.get('trace') === '1' || params.get('action') === 'trace') {
+				traceModalOpen = true;
 		} else if (modalParam === 'quickroom') {
 			quickRoomModalOpen = true;
 		} else if (modalParam === 'dxf') {
