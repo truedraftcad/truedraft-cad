@@ -260,6 +260,24 @@
 							spec: '$699/yr Elite CAD vs. $9-$79 once',
 							desc: 'Avoid Coohom Basic 3-project caps and $699/yr Elite CAD paywalls with unlimited free drafting, local .truedraft.json ownership, AutoCAD .DXF, and .STL.',
 							href: '/coohom-alternative'
+						},
+						{
+							title: 'Home Designer Alternative',
+							spec: '$79/mo or $495/yr vs. $9-$79 once',
+							desc: 'Chief Architect discontinued perpetual Home Designer Suite/Architectural/Pro licenses. Draft multi-story floor plans in any browser with AutoCAD .DXF, PDF, and .STL.',
+							href: '/home-designer-alternative'
+						},
+						{
+							title: 'DraftSight Alternative',
+							spec: '$299-$599/yr vs. $9-$79 once',
+							desc: 'Import ASCII AutoCAD .DXF files locally in the browser for free and export AIA-layered R12 .DXF, live 3D cutaways, scaled PDF, and .STL with zero annual renewals.',
+							href: '/draftsight-alternative'
+						},
+						{
+							title: 'LibreCAD Alternative',
+							spec: '2D lines vs. 2D/3D architectural CAD',
+							desc: 'Keep open-source AGPL-3.0 and native .DXF compatibility while adding parametric walls, live 3D walkthroughs, AI PDF tracing, material takeoffs, and watertight .STL.',
+							href: '/librecad-alternative'
 						}
 				];
 

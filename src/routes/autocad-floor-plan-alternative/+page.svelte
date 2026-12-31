@@ -188,6 +188,8 @@
 		{ href: '/planner-5d-alternative', label: 'Planner 5D Alternative' },
 		{ href: '/magicplan-alternative', label: 'magicplan Alternative' },
 		{ href: '/chief-architect-alternative', label: 'Chief Architect Alternative' },
+		{ href: '/draftsight-alternative', label: 'DraftSight Alternative' },
+		{ href: '/librecad-alternative', label: 'LibreCAD Alternative' },
 		{ href: '/roomsketcher-alternative', label: 'RoomSketcher Alternative' },
 		{ href: '/floor-plan-software-no-subscription', label: 'No-Subscription CAD Guide' }
 	];

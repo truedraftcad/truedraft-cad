@@ -214,6 +214,7 @@
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Import & Export' },
 		{ href: '/floor-plan-software-no-subscription', label: 'No-Subscription CAD Guide' },
 		{ href: '/roomsketcher-alternative', label: 'RoomSketcher Alternative' },
+		{ href: '/home-designer-alternative', label: 'Home Designer 2027 Alternative' },
 		{ href: '/floorplanner-alternative', label: 'Floorplanner Alternative' },
 		{ href: '/sweet-home-3d-alternative', label: 'Sweet Home 3D Alternative' },
 		{ href: '/studio', label: 'Launch CAD Studio Free' }

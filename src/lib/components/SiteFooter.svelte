@@ -34,6 +34,9 @@
 												<a href="/rayon-alternative">Rayon Alternative</a>
 												<a href="/live-home-3d-alternative">Live Home 3D Alternative</a>
 												<a href="/coohom-alternative">Coohom Alternative</a>
+												<a href="/home-designer-alternative">Home Designer Alternative</a>
+												<a href="/draftsight-alternative">DraftSight Alternative</a>
+												<a href="/librecad-alternative">LibreCAD Alternative</a>
 									</div>
 
 				<div class="td-footer-col">
