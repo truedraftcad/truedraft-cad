@@ -2,6 +2,7 @@
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import DemoVideoEmbed from '#lib/components/DemoVideoEmbed.svelte';
+	import { trackEvent } from '#lib/analytics.js';
 
 	type ScaleDenom = 50 | 100 | 150 | 200;
 	type NozzleMm = 0.2 | 0.4 | 0.6;
@@ -857,10 +858,35 @@
 					</tbody>
 				</table>
 			</div>
-		</section>
+			</section>
 
-		<section class="section">
-			<div class="pricing-strip">
+			<section class="section">
+				<div class="print-service-card">
+					<div class="print-service-copy">
+						<h2>Need a Physical Scale Model Without Owning a 3D Printer?</h2>
+						<p>
+							Export your watertight <span class="mono">.STL</span> from TrueDraft CAD, then drop it
+							onto Printlooper to compare all-in prices from US 3D print shops and order with no
+							account needed. Supports files up to 50 MB; orders ship to US addresses only.
+						</p>
+					</div>
+					<a
+						href="https://printlooper.com/print?utm_source=truedraftcad&utm_medium=referral&utm_campaign=floor_plan_to_stl"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="btn print-service-btn"
+						onclick={() =>
+							trackEvent('partner_click', {
+								meta: { partner: 'printlooper', placement: 'floor_plan_to_stl' }
+							})}
+					>
+						Compare US Print Quotes →
+					</a>
+				</div>
+			</section>
+
+			<section class="section">
+				<div class="pricing-strip">
 				<div class="pricing-head">
 					<div>
 						<h2>One-Time Export Pricing. Zero Subscription.</h2>
@@ -1412,13 +1438,50 @@
 		text-decoration: none;
 	}
 
-	.cross-link:hover {
-		border-color: var(--td-accent);
-		color: var(--td-accent);
-	}
+		.cross-link:hover {
+			border-color: var(--td-accent);
+			color: var(--td-accent);
+		}
 
-	@media (max-width: 960px) {
-		.calc-grid,
+		.print-service-card {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 20px;
+			padding: 20px 22px;
+			background: var(--td-surface);
+			border: 1px solid var(--td-line);
+			border-radius: var(--radius-sm);
+		}
+
+		.print-service-copy {
+			max-width: 680px;
+		}
+
+		.print-service-copy h2 {
+			margin: 0 0 6px;
+			font-size: 18px;
+		}
+
+		.print-service-copy p {
+			margin: 0;
+			font-size: 13.5px;
+			line-height: 1.55;
+			color: var(--td-ink-secondary);
+		}
+
+		.print-service-btn {
+			flex-shrink: 0;
+			white-space: nowrap;
+		}
+
+		@media (max-width: 960px) {
+			.print-service-card {
+				flex-direction: column;
+				align-items: flex-start;
+			}
+
+			.calc-grid,
 		.metrics-grid,
 		.spec-grid,
 		.tier-row,

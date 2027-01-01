@@ -693,6 +693,24 @@
 							Bed Fit Calculator →
 						</a>
 				</div>
+
+				<div class="stl-print-note">
+					<span>
+						No 3D printer? Upload your exported .STL (up to 50 MB, ships to US addresses only, no account needed) to compare US print shop quotes on
+					</span>
+					<a
+						href="https://printlooper.com/print?utm_source=truedraftcad&utm_medium=referral&utm_campaign=studio_stl"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="stl-print-link"
+						onclick={() =>
+							trackEvent('partner_click', {
+								meta: { partner: 'printlooper', placement: 'export_modal_stl' }
+							})}
+					>
+						Printlooper →
+					</a>
+				</div>
 			</div>
 		{/snippet}
 
@@ -2460,9 +2478,30 @@
 				text-decoration: none;
 			}
 
-				.stl-calc-link:hover {
-					text-decoration: underline;
-				}
+					.stl-calc-link:hover {
+						text-decoration: underline;
+					}
+
+					.stl-print-note {
+						margin-top: 8px;
+						padding-top: 8px;
+						border-top: 1px solid var(--td-line);
+						font-size: 11.5px;
+						line-height: 1.45;
+						color: var(--td-ink-secondary);
+					}
+
+					.stl-print-link {
+						font-weight: 600;
+						color: var(--td-accent);
+						text-decoration: none;
+						white-space: nowrap;
+						margin-left: 3px;
+					}
+
+					.stl-print-link:hover {
+						text-decoration: underline;
+					}
 
 						.partner-stack {
 							margin-top: 12px;
