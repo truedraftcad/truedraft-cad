@@ -190,6 +190,9 @@
 		{ href: '/chief-architect-alternative', label: 'Chief Architect Alternative' },
 		{ href: '/draftsight-alternative', label: 'DraftSight Alternative' },
 		{ href: '/librecad-alternative', label: 'LibreCAD Alternative' },
+		{ href: '/qcad-alternative', label: 'QCAD Alternative' },
+		{ href: '/freecad-alternative', label: 'FreeCAD Alternative' },
+		{ href: '/revit-floor-plan-alternative', label: 'Revit Floor Plan Alternative' },
 		{ href: '/roomsketcher-alternative', label: 'RoomSketcher Alternative' },
 		{ href: '/floor-plan-software-no-subscription', label: 'No-Subscription CAD Guide' }
 	];

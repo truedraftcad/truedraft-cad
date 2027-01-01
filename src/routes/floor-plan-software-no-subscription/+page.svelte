@@ -273,12 +273,30 @@
 							desc: 'Import ASCII AutoCAD .DXF files locally in the browser for free and export AIA-layered R12 .DXF, live 3D cutaways, scaled PDF, and .STL with zero annual renewals.',
 							href: '/draftsight-alternative'
 						},
-						{
-							title: 'LibreCAD Alternative',
-							spec: '2D lines vs. 2D/3D architectural CAD',
-							desc: 'Keep open-source AGPL-3.0 and native .DXF compatibility while adding parametric walls, live 3D walkthroughs, AI PDF tracing, material takeoffs, and watertight .STL.',
-							href: '/librecad-alternative'
-						}
+							{
+								title: 'LibreCAD Alternative',
+								spec: '2D lines vs. 2D/3D architectural CAD',
+								desc: 'Keep open-source AGPL-3.0 and native .DXF compatibility while adding parametric walls, live 3D walkthroughs, AI PDF tracing, material takeoffs, and watertight .STL.',
+								href: '/librecad-alternative'
+							},
+							{
+								title: 'QCAD Alternative',
+								spec: '$48 2D desktop vs. browser 2D/3D CAD',
+								desc: 'Import QCAD .DXF files free in your browser with automatic double-line wall collapse, live 3D cutaways, AI sketch tracing, drywall BOMs, and watertight .STL.',
+								href: '/qcad-alternative'
+							},
+							{
+								title: 'FreeCAD Alternative',
+								spec: 'Desktop BIM vs. instant browser studio',
+								desc: 'Skip FreeCAD multi-workbench setup for conceptual floor plans: draft walls, doors, live 3D cutaways, AI PDF traces, room BOMs, and .STL scale models in minutes.',
+								href: '/freecad-alternative'
+							},
+							{
+								title: 'Revit Floor Plan Alternative',
+								spec: '$560-$3,675/yr vs. $9-$79 once',
+								desc: 'Avoid Windows-only Revit LT ($1,680/3yr) and Full Revit ($9,020/3yr) subscriptions for conceptual floor plans on Mac, Windows, Linux, or Chromebook.',
+								href: '/revit-floor-plan-alternative'
+							}
 				];
 
 			const relatedLinks = [

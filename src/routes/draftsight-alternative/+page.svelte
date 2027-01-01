@@ -184,6 +184,8 @@
 
 	const crossLinks = [
 		{ href: '/autocad-floor-plan-alternative', label: 'AutoCAD LT Floor Plan Alternative' },
+		{ href: '/revit-floor-plan-alternative', label: 'Revit Floor Plan Alternative' },
+		{ href: '/qcad-alternative', label: 'QCAD Floor Plan Alternative' },
 		{ href: '/librecad-alternative', label: 'LibreCAD Architectural Alternative' },
 		{ href: '/free-dxf-floor-plan-editor', label: 'Free Online .DXF Floor Plan Editor' },
 		{ href: '/floor-plan-to-dxf', label: 'Floor Plan to AutoCAD .DXF' },

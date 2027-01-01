@@ -237,6 +237,8 @@
 	];
 
 	const crossLinks = [
+		{ href: '/qcad-alternative', label: 'QCAD Floor Plan Alternative' },
+		{ href: '/freecad-alternative', label: 'FreeCAD Floor Plan Alternative' },
 		{ href: '/draftsight-alternative', label: 'DraftSight Floor Plan Alternative' },
 		{ href: '/autocad-floor-plan-alternative', label: 'AutoCAD LT Floor Plan Alternative' },
 		{ href: '/free-dxf-floor-plan-editor', label: 'Free Online .DXF Floor Plan Editor' },
