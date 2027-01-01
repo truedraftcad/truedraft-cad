@@ -67,13 +67,32 @@ describe('partner promo codes', () => {
 					expect(
 						resolvePromoCodeForUtmSource('GablePlan', new Date('2026-12-16T12:00:00Z'))?.code
 					).toBe('GABLE20');
-					expect(
-						resolvePromoCodeForUtmSource('printmyplans', new Date('2026-12-29T12:00:00Z'))?.code
-					).toBe('PRINT20');
-					expect(resolvePromoCode(' print20 ', new Date('2026-12-29T12:00:00Z'))?.partner).toBe(
-						'Print My Plans'
-					);
-					expect(resolvePromoCodeForUtmSource('google', new Date('2026-12-16T12:00:00Z'))).toBeNull();
+						expect(
+							resolvePromoCodeForUtmSource('printmyplans', new Date('2026-12-29T12:00:00Z'))?.code
+						).toBe('PRINT20');
+						expect(resolvePromoCode(' print20 ', new Date('2026-12-29T12:00:00Z'))?.partner).toBe(
+							'Print My Plans'
+						);
+						expect(
+							resolvePromoCodeForUtmSource('printlooper', new Date('2026-12-31T22:00:00Z'))?.code
+						).toBe('PRINTLOOPER20');
+						const printlooperOffer = resolvePromoCode(
+							' printlooper20 ',
+							new Date('2026-12-31T22:00:00Z')
+						);
+						expect(printlooperOffer?.code).toBe('PRINTLOOPER20');
+						expect(printlooperOffer?.partner).toBe('Printlooper');
+						expect(printlooperOffer?.percentOff).toBe(20);
+						expect(applyPromoCents(900, printlooperOffer)).toBe(720);
+						expect(applyPromoCents(2900, printlooperOffer)).toBe(2320);
+						expect(applyPromoCents(7900, printlooperOffer)).toBe(6320);
+						expect(
+							resolvePromoCode('PRINTLOOPER20', new Date('2027-06-30T23:59:59Z'))?.code
+						).toBe('PRINTLOOPER20');
+						expect(
+							resolvePromoCode('PRINTLOOPER20', new Date('2027-07-01T00:00:01Z'))
+						).toBeNull();
+						expect(resolvePromoCodeForUtmSource('google', new Date('2026-12-16T12:00:00Z'))).toBeNull();
 			});
 
 		it('formats whole dollar and fractional cent USD amounts cleanly', () => {
