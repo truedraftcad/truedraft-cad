@@ -44,8 +44,9 @@ describe('AutoCAD .DXF Floor Plan Importer', () => {
 		expect(Math.abs(impBounds.width - origBounds.width) / origBounds.width).toBeLessThan(0.02);
 		expect(Math.abs(impBounds.height - origBounds.height) / origBounds.height).toBeLessThan(0.02);
 
-		// Room labels preserved
-		expect(result.stats.roomCount).toBeGreaterThanOrEqual(4);
+		// Room labels preserved and geometric rooms detected
+		expect(result.stats.roomLabelCount).toBeGreaterThanOrEqual(4);
+		expect(result.stats.roomCount).toBeGreaterThanOrEqual(2);
 		const roomNames = result.plan.rooms.map((r) => r.name.toLowerCase());
 		expect(roomNames.some((n) => n.includes('living'))).toBe(true);
 		expect(roomNames.some((n) => n.includes('bedroom'))).toBe(true);
@@ -144,6 +145,11 @@ describe('AutoCAD .DXF Floor Plan Importer', () => {
 		expect(names).toContain('Living Room');
 		expect(names).toContain('Primary Bedroom');
 		expect(names.some((n) => n.includes("20'-0"))).toBe(false);
+
+		// T-junctions close cleanly onto exterior centerlines so both rooms are detected
+		expect(result.stats.roomLabelCount).toBe(2);
+		expect(result.stats.roomCount).toBe(2);
+		expect(computePlan(result.plan).rooms.length).toBe(2);
 	});
 
 	it('throws a clear user-friendly Error on empty, garbage, or binary DXF input and handles leading blank lines', () => {
@@ -286,6 +292,223 @@ describe('AutoCAD .DXF Floor Plan Importer', () => {
 				.map((l) => l.name)
 				.sort()
 		).toEqual(['A-FURN', 'SITE-BOUNDARY']);
+	});
+
+	it('closes double-line 8-inch butt-jointed L-corners and 6-inch T-junctions into 2 closed rooms', () => {
+		const rawDxf = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$INSUNITS',
+			'70', '6', // meters
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES',
+			// Bottom 0.20m exterior wall (butt-jointed between x=0.20 and x=10.00)
+			'0', 'LINE', '8', 'A-WALL', '10', '0.20', '20', '0.00', '11', '10.00', '21', '0.00',
+			'0', 'LINE', '8', 'A-WALL', '10', '0.20', '20', '0.20', '11', '10.00', '21', '0.20',
+			// Top 0.20m exterior wall (butt-jointed between x=0.20 and x=10.00)
+			'0', 'LINE', '8', 'A-WALL', '10', '0.20', '20', '6.00', '11', '10.00', '21', '6.00',
+			'0', 'LINE', '8', 'A-WALL', '10', '0.20', '20', '6.20', '11', '10.00', '21', '6.20',
+			// Left 0.20m exterior wall (butt-jointed between y=0.20 and y=6.00)
+			'0', 'LINE', '8', 'A-WALL', '10', '0.00', '20', '0.20', '11', '0.00', '21', '6.00',
+			'0', 'LINE', '8', 'A-WALL', '10', '0.20', '20', '0.20', '11', '0.20', '21', '6.00',
+			// Right 0.20m exterior wall (butt-jointed between y=0.20 and y=6.00)
+			'0', 'LINE', '8', 'A-WALL', '10', '10.00', '20', '0.20', '11', '10.00', '21', '6.00',
+			'0', 'LINE', '8', 'A-WALL', '10', '10.20', '20', '0.20', '11', '10.20', '21', '6.00',
+			// Interior 0.15m (6") partition stopping at inner faces y=0.20..6.00 (0.10m short of centerlines)
+			'0', 'LINE', '8', 'A-WALL-INTR', '10', '5.025', '20', '0.20', '11', '5.025', '21', '6.00',
+			'0', 'LINE', '8', 'A-WALL-INTR', '10', '5.175', '20', '0.20', '11', '5.175', '21', '6.00',
+			'0', 'ENDSEC',
+			'0', 'EOF'
+		].join('\n');
+
+		const result = parseDxfToFloorPlan(rawDxf, { name: 'Butt-Jointed L+T Plan' });
+		expect(result.stats.collapsedPairs).toBe(5);
+		expect(result.stats.wallCount).toBe(5);
+		expect(result.stats.roomCount).toBe(2);
+		expect(computePlan(result.plan).rooms.length).toBe(2);
+	});
+
+	it('re-pairs leftover exterior face spans against split interior faces across multiple passes without t/2 step break', () => {
+		const rawDxf = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$INSUNITS',
+			'70', '6', // meters
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES',
+			// Continuous 10m outer wall face at y=0
+			'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '0', '11', '10', '21', '0',
+			// Two split interior faces at y=0.20 (0..4m and 4..10m)
+			'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '0.20', '11', '4', '21', '0.20',
+			'0', 'LINE', '8', 'A-WALL', '10', '4', '20', '0.20', '11', '10', '21', '0.20',
+			'0', 'ENDSEC',
+			'0', 'EOF'
+		].join('\n');
+
+		const result = parseDxfToFloorPlan(rawDxf);
+		expect(result.stats.collapsedPairs).toBe(2);
+		expect(result.stats.wallCount).toBe(1);
+		const wall = result.plan.walls[0];
+		expect(Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)).toBeCloseTo(10, 2);
+		expect(Math.abs(wall.y2 - wall.y1)).toBeLessThan(1e-4);
+		expect(wall.thickness).toBeCloseTo(0.2, 2);
+	});
+
+	it('bridges a 0.90m collinear doorway gap into a continuous wall with door_single opening while leaving a 2.40m opening unbridged', () => {
+		const buildRoomWithGap = (gapWidth: number) => {
+			const leftEnd = (6 - gapWidth) / 2;
+			const rightStart = leftEnd + gapWidth;
+			return [
+				'0', 'SECTION',
+				'2', 'HEADER',
+				'9', '$INSUNITS',
+				'70', '6',
+				'0', 'ENDSEC',
+				'0', 'SECTION',
+				'2', 'ENTITIES',
+				// Bottom wall split by gap
+				'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '0', '11', String(leftEnd), '21', '0',
+				'0', 'LINE', '8', 'A-WALL', '10', String(rightStart), '20', '0', '11', '6', '21', '0',
+				// Right, top, left walls
+				'0', 'LINE', '8', 'A-WALL', '10', '6', '20', '0', '11', '6', '21', '4',
+				'0', 'LINE', '8', 'A-WALL', '10', '6', '20', '4', '11', '0', '21', '4',
+				'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '4', '11', '0', '21', '0',
+				'0', 'ENDSEC',
+				'0', 'EOF'
+			].join('\n');
+		};
+
+		const doorRes = parseDxfToFloorPlan(buildRoomWithGap(0.9));
+		expect(doorRes.stats.bridgedDoorways).toBe(1);
+		expect(doorRes.stats.wallCount).toBe(4);
+		expect(doorRes.plan.openings).toHaveLength(1);
+		expect(doorRes.plan.openings[0]).toMatchObject({
+			kind: 'door_single',
+			height: 2.032,
+			sillHeight: 0,
+			swingDir: 1,
+			swingSide: 1
+		});
+		expect(doorRes.plan.openings[0].width).toBeCloseTo(0.9, 2);
+		expect(doorRes.plan.openings[0].t).toBeCloseTo(0.5, 2);
+		expect(doorRes.stats.roomCount).toBe(1);
+		expect(computePlan(doorRes.plan).rooms.length).toBe(1);
+
+		const wideRes = parseDxfToFloorPlan(buildRoomWithGap(2.4));
+		expect(wideRes.stats.bridgedDoorways).toBe(0);
+		expect(wideRes.plan.openings).toHaveLength(0);
+		expect(wideRes.stats.roomCount).toBe(0);
+		expect(computePlan(wideRes.plan).rooms.length).toBe(0);
+	});
+
+	it('uses alignment point (11/21) for centered TEXT and preserves Unicode room labels', () => {
+		const rawDxf = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$INSUNITS',
+			'70', '6',
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES',
+			// 8m x 8m room from (2,4) to (10,12) so (0,0) is outside the bounding box margin
+			'0', 'LWPOLYLINE', '8', 'A-WALL', '70', '1',
+			'10', '2', '20', '4',
+			'10', '10', '20', '4',
+			'10', '10', '20', '12',
+			'10', '2', '20', '12',
+			// Centered TEXT with (10,20)=(0,0) and (11,21)=(5,8)
+			'0', 'TEXT', '8', 'A-AREA',
+			'10', '0', '20', '0',
+			'72', '1', '73', '2',
+			'11', '5', '21', '8',
+			'1', 'Küche',
+			// Second Unicode label (CJK)
+			'0', 'TEXT', '8', 'A-AREA',
+			'10', '0', '20', '0',
+			'72', '1',
+			'11', '8', '21', '8',
+			'1', '客厅',
+			'0', 'ENDSEC',
+			'0', 'EOF'
+		].join('\n');
+
+		const result = parseDxfToFloorPlan(rawDxf);
+		const names = result.plan.rooms.map((r) => r.name);
+		expect(names).toContain('Küche');
+		expect(names).toContain('客厅');
+		expect(result.stats.roomLabelCount).toBe(2);
+		expect(result.stats.roomCount).toBe(1);
+
+		// Verify Küche anchor came from (5,8), which after Y-flip (-8) and shift (+1 - 2 = -1, +1 - (-12) = +13) is (4, 5)
+		const kuche = result.plan.rooms.find((r) => r.name === 'Küche')!;
+		expect(kuche.anchor.x).toBeCloseTo(4, 2);
+		expect(kuche.anchor.y).toBeCloseTo(5, 2);
+	});
+
+	it('auto-detects metric $MEASUREMENT=1 28m building without $INSUNITS as meters and resists far-off outliers', () => {
+		const rawDxf = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$MEASUREMENT',
+			'70', '1', // metric, no $INSUNITS
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES',
+			// 28m x 14m building with 11 segments (22 coordinate samples)
+			'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '0', '11', '7', '21', '0',
+			'0', 'LINE', '8', 'A-WALL', '10', '7', '20', '0', '11', '14', '21', '0',
+			'0', 'LINE', '8', 'A-WALL', '10', '14', '20', '0', '11', '21', '21', '0',
+			'0', 'LINE', '8', 'A-WALL', '10', '21', '20', '0', '11', '28', '21', '0',
+			'0', 'LINE', '8', 'A-WALL', '10', '28', '20', '0', '11', '28', '21', '14',
+			'0', 'LINE', '8', 'A-WALL', '10', '28', '20', '14', '11', '21', '21', '14',
+			'0', 'LINE', '8', 'A-WALL', '10', '21', '20', '14', '11', '14', '21', '14',
+			'0', 'LINE', '8', 'A-WALL', '10', '14', '20', '14', '11', '7', '21', '14',
+			'0', 'LINE', '8', 'A-WALL', '10', '7', '20', '14', '11', '0', '21', '14',
+			'0', 'LINE', '8', 'A-WALL', '10', '0', '20', '14', '11', '0', '21', '0',
+			'0', 'LINE', '8', 'A-WALL-INTR', '10', '14', '20', '0', '11', '14', '21', '14',
+			// Stray far-off titleblock/origin outlier at 50,000
+			'0', 'LINE', '8', 'A-WALL', '10', '50000', '20', '50000', '11', '50005', '21', '50000',
+			'0', 'ENDSEC',
+			'0', 'EOF'
+		].join('\n');
+
+		const result = parseDxfToFloorPlan(rawDxf);
+		expect(result.stats.detectedUnit).toBe('meters');
+		expect(result.plan.units).toBe('metric');
+		expect(result.stats.roomCount).toBe(2);
+	});
+
+	it('bridges 120 collinear 0.90m doorway gaps (240 wall segments) well under 500ms', () => {
+		const lines: string[] = [
+			'0', 'SECTION',
+			'2', 'HEADER',
+			'9', '$INSUNITS',
+			'70', '6', // meters
+			'0', 'ENDSEC',
+			'0', 'SECTION',
+			'2', 'ENTITIES'
+		];
+		for (let i = 0; i < 120; i++) {
+			const y = i * 3;
+			// Left wall segment (0..2.0m) + 0.90m doorway gap + right wall segment (2.9..4.9m)
+			lines.push(
+				'0', 'LINE', '8', 'A-WALL', '10', '0', '20', String(y), '11', '2', '21', String(y),
+				'0', 'LINE', '8', 'A-WALL', '10', '2.9', '20', String(y), '11', '4.9', '21', String(y)
+			);
+		}
+		lines.push('0', 'ENDSEC', '0', 'EOF');
+
+		const start = performance.now();
+		const res = parseDxfToFloorPlan(lines.join('\n'), { name: '120 Doorway Perf Test' });
+		const elapsedMs = performance.now() - start;
+
+		expect(res.stats.bridgedDoorways).toBeGreaterThanOrEqual(100);
+		expect(res.stats.bridgedDoorways).toBe(120);
+		expect(res.stats.wallCount).toBe(120);
+		expect(res.plan.openings).toHaveLength(120);
+		expect(elapsedMs).toBeLessThan(500);
 	});
 });
 

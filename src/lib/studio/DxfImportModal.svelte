@@ -237,7 +237,7 @@
 				<div>
 					<h2 id="dxf-modal-title">Import AutoCAD .DXF Floor Plan</h2>
 					<p class="modal-sub">
-						Load ASCII DXF (R12–R2018) walls and room labels directly in your browser. Files stay
+						Load ASCII DXF (R12-R2018) walls and room labels directly in your browser. Files stay
 						local on your device.
 					</p>
 				</div>
@@ -340,7 +340,13 @@
 							</div>
 							<div class="stat-cell stat-cell-wide">
 								<span class="stat-label">Wall Pairs Collapsed</span>
-								<span class="stat-val">{preview.stats.collapsedPairs}</span>
+								<span class="stat-val">
+									{#if preview.stats.bridgedDoorways > 0}
+										{preview.stats.collapsedPairs} pairs · {preview.stats.bridgedDoorways} {preview.stats.bridgedDoorways === 1 ? 'door' : 'doors'}
+									{:else}
+										{preview.stats.collapsedPairs}
+									{/if}
+								</span>
 							</div>
 						</div>
 

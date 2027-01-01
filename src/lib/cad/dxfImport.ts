@@ -2,10 +2,13 @@ import {
 	DEFAULT_LAYERS,
 	type FloorMaterial,
 	type FloorPlan,
+	type Opening,
+	type OpeningKind,
 	type Point2D,
 	type RoomOverride,
 	type Wall
 } from './types';
+import { detectRooms } from './geometry';
 
 export type DxfUnitOverride = 'auto' | 'inches' | 'feet' | 'mm' | 'cm' | 'meters';
 
@@ -29,9 +32,11 @@ export interface DxfImportResult {
 	stats: {
 		wallCount: number;
 		roomCount: number;
+		roomLabelCount: number;
 		rawSegments: number;
 		detectedUnit: DetectedDxfUnit;
 		collapsedPairs: number;
+		bridgedDoorways: number;
 		ignoredEntities: number;
 		layerSummaries: DxfLayerSummary[];
 		truncatedWallCount: number;
@@ -67,6 +72,16 @@ interface SegmentM {
 	y2: number;
 }
 
+interface DraftOpening {
+	kind: OpeningKind;
+	t: number;
+	width: number;
+	height: number;
+	sillHeight: number;
+	swingDir: 1 | -1;
+	swingSide: 1 | -1;
+}
+
 interface WallDraft {
 	x1: number;
 	y1: number;
@@ -74,6 +89,7 @@ interface WallDraft {
 	y2: number;
 	thickness: number;
 	exterior: boolean;
+	openings?: DraftOpening[];
 }
 
 const UNIT_TO_METERS: Record<DetectedDxfUnit, number> = {
@@ -192,13 +208,13 @@ function cleanMtext(raw: string): string {
 function isDimensionOrAreaString(text: string): boolean {
 	const s = text.trim();
 	if (s.length < 2 || s.length > 48) return true;
-	if (!/[a-zA-Z]{2,}/.test(s)) return true;
+	if (!/\p{L}{2,}/u.test(s)) return true;
 	// Pure area strings like "140 sq ft", "1,176 SF", "12.5 m²", "12.5 m2"
 	if (/^[\d.,\s]+(?:sq\.?\s*ft\.?|sf|sq\.?\s*m\.?|sqm|m²|m2|ft²|ft2)$/i.test(s)) {
 		return true;
 	}
 	// Pure dimension strings like "12'-0\"", "14'-6 1/2\"", "3.50 m", "4500 mm"
-	if (/^[\d.,\s'"\/\-–+±x×]+(?:ft|in|mm|cm|m)?$/i.test(s)) {
+	if (/^[\d.,\s'"\/\-+\u2013±x×]+(?:ft|in|mm|cm|m)?$/i.test(s)) {
 		return true;
 	}
 	// Single opening tag like D1, W12
@@ -317,13 +333,14 @@ function tryCollapseThinWallShell(poly: Point2D[], layer: string): WallDraft | n
 
 /**
  * Pair parallel opposing line segments (0.06m..0.36m apart, >=60% longitudinal overlap)
- * into single centerline walls, preserving unpaired long structural segments (>=0.25m).
+ * into single centerline walls across up to 3 passes so leftover exterior spans re-pair
+ * against remaining interior faces, preserving unpaired long structural segments (>=0.25m).
  */
 function collapseParallelSegments(segments: SegmentM[]): {
 	walls: WallDraft[];
 	collapsedPairs: number;
 } {
-	const n = segments.length;
+	const MAX_COLLAPSE_PASSES = 3;
 	const sin3Deg = Math.sin((3 * Math.PI) / 180);
 
 	interface PairCandidate {
@@ -333,146 +350,194 @@ function collapseParallelSegments(segments: SegmentM[]): {
 		overlap: number;
 	}
 
-	const candidates: PairCandidate[] = [];
+	const walls: WallDraft[] = [];
+	let collapsedPairs = 0;
+	let pool: SegmentM[] = segments;
 
-	for (let i = 0; i < n; i++) {
-		const a = segments[i];
-		const lenA = segLength(a);
-		if (lenA < MIN_SEG_M) continue;
-		const ux = (a.x2 - a.x1) / lenA;
-		const uy = (a.y2 - a.y1) / lenA;
-		const nx = -uy;
-		const ny = ux;
+	for (let pass = 0; pass < MAX_COLLAPSE_PASSES; pass++) {
+		if (pool.length < 2) break;
+		if (pool.length > MAX_SOLVER_SEGMENTS) {
+			pool = [...pool].sort((a, b) => segLength(b) - segLength(a)).slice(0, MAX_SOLVER_SEGMENTS);
+		}
 
-		for (let j = i + 1; j < n; j++) {
-			const b = segments[j];
-			const lenB = segLength(b);
-			if (lenB < MIN_SEG_M) continue;
-			if (angleSinDiff(a.x2 - a.x1, a.y2 - a.y1, b.x2 - b.x1, b.y2 - b.y1) > sin3Deg) {
-				continue;
+		const MAX_CANDS_PER_SEG = 4;
+		const n = pool.length;
+		const candidates: PairCandidate[] = [];
+		const isBetterCand = (c1: PairCandidate, c2: PairCandidate): boolean => {
+			if (Math.abs(c1.overlap - c2.overlap) > 0.05) return c1.overlap > c2.overlap;
+			return c1.perpDist < c2.perpDist;
+		};
+
+		for (let i = 0; i < n; i++) {
+			const a = pool[i];
+			const lenA = segLength(a);
+			if (lenA < MIN_SEG_M) continue;
+			const ux = (a.x2 - a.x1) / lenA;
+			const uy = (a.y2 - a.y1) / lenA;
+			const nx = -uy;
+			const ny = ux;
+			const segBest: PairCandidate[] = [];
+
+			for (let j = i + 1; j < n; j++) {
+				const b = pool[j];
+				const lenB = segLength(b);
+				if (lenB < MIN_SEG_M) continue;
+				if (angleSinDiff(a.x2 - a.x1, a.y2 - a.y1, b.x2 - b.x1, b.y2 - b.y1) > sin3Deg) {
+					continue;
+				}
+
+				const bMidX = (b.x1 + b.x2) / 2;
+				const bMidY = (b.y1 + b.y2) / 2;
+				const perp = Math.abs((bMidX - a.x1) * nx + (bMidY - a.y1) * ny);
+				if (perp < MIN_SHELL_WIDTH_M || perp > MAX_SHELL_WIDTH_M) continue;
+
+				const bProj1 = (b.x1 - a.x1) * ux + (b.y1 - a.y1) * uy;
+				const bProj2 = (b.x2 - a.x1) * ux + (b.y2 - a.y1) * uy;
+				const bMin = Math.min(bProj1, bProj2);
+				const bMax = Math.max(bProj1, bProj2);
+
+				const overlap = Math.min(lenA, bMax) - Math.max(0, bMin);
+				const shorter = Math.min(lenA, lenB);
+				if (overlap < shorter * 0.6 || overlap < 0.15) continue;
+
+				const cand: PairCandidate = { i, j, perpDist: perp, overlap };
+				if (segBest.length < MAX_CANDS_PER_SEG) {
+					segBest.push(cand);
+				} else {
+					let worstIdx = 0;
+					for (let k = 1; k < segBest.length; k++) {
+						if (isBetterCand(segBest[worstIdx], segBest[k])) {
+							worstIdx = k;
+						}
+					}
+					if (isBetterCand(cand, segBest[worstIdx])) {
+						segBest[worstIdx] = cand;
+					}
+				}
 			}
 
-			const bMidX = (b.x1 + b.x2) / 2;
-			const bMidY = (b.y1 + b.y2) / 2;
-			const perp = Math.abs((bMidX - a.x1) * nx + (bMidY - a.y1) * ny);
-			if (perp < MIN_SHELL_WIDTH_M || perp > MAX_SHELL_WIDTH_M) continue;
+			for (const cand of segBest) {
+				candidates.push(cand);
+			}
+		}
+
+		if (candidates.length === 0) break;
+
+		// Prefer pairs with longest overlap, then closest realistic wall thickness
+		candidates.sort((c1, c2) => {
+			if (Math.abs(c2.overlap - c1.overlap) > 0.05) return c2.overlap - c1.overlap;
+			return c1.perpDist - c2.perpDist;
+		});
+
+		const used = new Uint8Array(n);
+		const leftovers: SegmentM[] = [];
+		let passCollapsed = 0;
+
+		for (const cand of candidates) {
+			if (used[cand.i] || used[cand.j]) continue;
+			used[cand.i] = 1;
+			used[cand.j] = 1;
+
+			const a = pool[cand.i];
+			const b = pool[cand.j];
+			const lenA = segLength(a);
+			const ux = (a.x2 - a.x1) / lenA;
+			const uy = (a.y2 - a.y1) / lenA;
+			const nx = -uy;
+			const ny = ux;
 
 			const bProj1 = (b.x1 - a.x1) * ux + (b.y1 - a.y1) * uy;
 			const bProj2 = (b.x2 - a.x1) * ux + (b.y2 - a.y1) * uy;
 			const bMin = Math.min(bProj1, bProj2);
 			const bMax = Math.max(bProj1, bProj2);
 
-			const overlap = Math.min(lenA, bMax) - Math.max(0, bMin);
-			const shorter = Math.min(lenA, lenB);
-			if (overlap < shorter * 0.6 || overlap < 0.15) continue;
+			const bMidX = (b.x1 + b.x2) / 2;
+			const bMidY = (b.y1 + b.y2) / 2;
+			const signedPerp = (bMidX - a.x1) * nx + (bMidY - a.y1) * ny;
+			const halfOff = signedPerp / 2;
 
-			candidates.push({ i, j, perpDist: perp, overlap });
-		}
-	}
+			// Average mitered start/end if within ~0.45m; otherwise clip to overlap and keep leftover span
+			let sStart: number;
+			if (Math.abs(bMin) <= 0.45) {
+				sStart = bMin / 2;
+			} else {
+				sStart = Math.max(0, bMin);
+				if (bMin > MIN_UNPAIRED_LEN_M) {
+					leftovers.push({
+						layer: a.layer,
+						x1: a.x1,
+						y1: a.y1,
+						x2: a.x1 + ux * bMin,
+						y2: a.y1 + uy * bMin
+					});
+				} else if (-bMin > MIN_UNPAIRED_LEN_M) {
+					leftovers.push({
+						layer: b.layer,
+						x1: a.x1 + ux * bMin + nx * signedPerp,
+						y1: a.y1 + uy * bMin + ny * signedPerp,
+						x2: a.x1 + nx * signedPerp,
+						y2: a.y1 + ny * signedPerp
+					});
+				}
+			}
 
-	// Prefer pairs with longest overlap, then closest realistic wall thickness
-	candidates.sort((c1, c2) => {
-		if (Math.abs(c2.overlap - c1.overlap) > 0.05) return c2.overlap - c1.overlap;
-		return c1.perpDist - c2.perpDist;
-	});
+			let sEnd: number;
+			if (Math.abs(lenA - bMax) <= 0.45) {
+				sEnd = (lenA + bMax) / 2;
+			} else {
+				sEnd = Math.min(lenA, bMax);
+				if (lenA - bMax > MIN_UNPAIRED_LEN_M) {
+					leftovers.push({
+						layer: a.layer,
+						x1: a.x1 + ux * bMax,
+						y1: a.y1 + uy * bMax,
+						x2: a.x2,
+						y2: a.y2
+					});
+				} else if (bMax - lenA > MIN_UNPAIRED_LEN_M) {
+					leftovers.push({
+						layer: b.layer,
+						x1: a.x1 + ux * lenA + nx * signedPerp,
+						y1: a.y1 + uy * lenA + ny * signedPerp,
+						x2: a.x1 + ux * bMax + nx * signedPerp,
+						y2: a.y1 + uy * bMax + ny * signedPerp
+					});
+				}
+			}
 
-	const used = new Uint8Array(n);
-	const walls: WallDraft[] = [];
-	const leftovers: SegmentM[] = [];
-	let collapsedPairs = 0;
-
-	for (const cand of candidates) {
-		if (used[cand.i] || used[cand.j]) continue;
-		used[cand.i] = 1;
-		used[cand.j] = 1;
-
-		const a = segments[cand.i];
-		const b = segments[cand.j];
-		const lenA = segLength(a);
-		const ux = (a.x2 - a.x1) / lenA;
-		const uy = (a.y2 - a.y1) / lenA;
-		const nx = -uy;
-		const ny = ux;
-
-		const bProj1 = (b.x1 - a.x1) * ux + (b.y1 - a.y1) * uy;
-		const bProj2 = (b.x2 - a.x1) * ux + (b.y2 - a.y1) * uy;
-		const bMin = Math.min(bProj1, bProj2);
-		const bMax = Math.max(bProj1, bProj2);
-
-		const bMidX = (b.x1 + b.x2) / 2;
-		const bMidY = (b.y1 + b.y2) / 2;
-		const signedPerp = (bMidX - a.x1) * nx + (bMidY - a.y1) * ny;
-		const halfOff = signedPerp / 2;
-
-		// Average mitered start/end if within ~0.45m; otherwise clip to overlap and keep leftover span
-		let sStart: number;
-		if (Math.abs(bMin) <= 0.45) {
-			sStart = bMin / 2;
-		} else {
-			sStart = Math.max(0, bMin);
-			if (bMin > MIN_UNPAIRED_LEN_M) {
-				leftovers.push({
-					layer: a.layer,
-					x1: a.x1,
-					y1: a.y1,
-					x2: a.x1 + ux * bMin,
-					y2: a.y1 + uy * bMin
+			if (sEnd - sStart >= MIN_SEG_M) {
+				const thickness = clamp(cand.perpDist, 0.09, 0.3);
+				const exterior =
+					isExteriorWallLayer(a.layer) || isExteriorWallLayer(b.layer) || thickness >= 0.14;
+				walls.push({
+					x1: a.x1 + ux * sStart + nx * halfOff,
+					y1: a.y1 + uy * sStart + ny * halfOff,
+					x2: a.x1 + ux * sEnd + nx * halfOff,
+					y2: a.y1 + uy * sEnd + ny * halfOff,
+					thickness,
+					exterior
 				});
-			} else if (-bMin > MIN_UNPAIRED_LEN_M) {
-				leftovers.push({
-					layer: b.layer,
-					x1: a.x1 + ux * bMin + nx * signedPerp,
-					y1: a.y1 + uy * bMin + ny * signedPerp,
-					x2: a.x1 + nx * signedPerp,
-					y2: a.y1 + ny * signedPerp
-				});
+				collapsedPairs++;
+				passCollapsed++;
 			}
 		}
 
-		let sEnd: number;
-		if (Math.abs(lenA - bMax) <= 0.45) {
-			sEnd = (lenA + bMax) / 2;
-		} else {
-			sEnd = Math.min(lenA, bMax);
-			if (lenA - bMax > MIN_UNPAIRED_LEN_M) {
-				leftovers.push({
-					layer: a.layer,
-					x1: a.x1 + ux * bMax,
-					y1: a.y1 + uy * bMax,
-					x2: a.x2,
-					y2: a.y2
-				});
-			} else if (bMax - lenA > MIN_UNPAIRED_LEN_M) {
-				leftovers.push({
-					layer: b.layer,
-					x1: a.x1 + ux * lenA + nx * signedPerp,
-					y1: a.y1 + uy * lenA + ny * signedPerp,
-					x2: a.x1 + ux * bMax + nx * signedPerp,
-					y2: a.y1 + uy * bMax + ny * signedPerp
-				});
-			}
-		}
+		if (passCollapsed === 0) break;
 
-		if (sEnd - sStart >= MIN_SEG_M) {
-			const thickness = clamp(cand.perpDist, 0.09, 0.3);
-			const exterior =
-				isExteriorWallLayer(a.layer) || isExteriorWallLayer(b.layer) || thickness >= 0.14;
-			walls.push({
-				x1: a.x1 + ux * sStart + nx * halfOff,
-				y1: a.y1 + uy * sStart + ny * halfOff,
-				x2: a.x1 + ux * sEnd + nx * halfOff,
-				y2: a.y1 + uy * sEnd + ny * halfOff,
-				thickness,
-				exterior
-			});
-			collapsedPairs++;
+		const nextPool: SegmentM[] = [];
+		for (let i = 0; i < n; i++) {
+			if (!used[i]) nextPool.push(pool[i]);
 		}
+		for (const seg of leftovers) {
+			nextPool.push(seg);
+		}
+		pool = nextPool;
 	}
 
 	// Keep unpaired long structural segments
-	const addUnpaired = (seg: SegmentM) => {
+	for (const seg of pool) {
 		const len = segLength(seg);
-		if (len < MIN_UNPAIRED_LEN_M) return;
+		if (len < MIN_UNPAIRED_LEN_M) continue;
 		const exterior = isExteriorWallLayer(seg.layer);
 		walls.push({
 			x1: seg.x1,
@@ -482,13 +547,6 @@ function collapseParallelSegments(segments: SegmentM[]): {
 			thickness: exterior ? EXT_THICK_M : INT_THICK_M,
 			exterior
 		});
-	};
-
-	for (let i = 0; i < n; i++) {
-		if (!used[i]) addUnpaired(segments[i]);
-	}
-	for (const seg of leftovers) {
-		addUnpaired(seg);
 	}
 
 	return { walls, collapsedPairs };
@@ -552,12 +610,15 @@ function snapWallEndpoints(walls: WallDraft[], tolM: number): WallDraft[] {
 
 /** Merge touching or overlapping collinear walls with matching thickness & exterior flag. */
 function mergeCollinearWalls(input: WallDraft[]): WallDraft[] {
+	const MAX_MERGE_PASSES = 8;
 	const sin2Deg = Math.sin((2 * Math.PI) / 180);
 	let walls = [...input];
 	let changed = true;
+	let passes = 0;
 
-	while (changed) {
+	while (changed && passes < MAX_MERGE_PASSES) {
 		changed = false;
+		passes++;
 		const next: WallDraft[] = [];
 		const consumed = new Uint8Array(walls.length);
 
@@ -651,6 +712,543 @@ function deduplicateWalls(walls: WallDraft[]): WallDraft[] {
 	return kept;
 }
 
+function pointToWallSegDist(
+	p: Point2D,
+	w: { x1: number; y1: number; x2: number; y2: number }
+): number {
+	const dx = w.x2 - w.x1;
+	const dy = w.y2 - w.y1;
+	const lenSq = dx * dx + dy * dy;
+	if (lenSq < 1e-12) return Math.hypot(p.x - w.x1, p.y - w.y1);
+	const t = clamp(((p.x - w.x1) * dx + (p.y - w.y1) * dy) / lenSq, 0, 1);
+	return Math.hypot(p.x - (w.x1 + dx * t), p.y - (w.y1 + dy * t));
+}
+
+function isWallEndpointDangling(
+	walls: WallDraft[],
+	wallIdx: number,
+	end: 1 | 2,
+	tol: number
+): boolean {
+	const w = walls[wallIdx];
+	const p: Point2D = end === 1 ? { x: w.x1, y: w.y1 } : { x: w.x2, y: w.y2 };
+	for (let j = 0; j < walls.length; j++) {
+		if (j === wallIdx) continue;
+		if (pointToWallSegDist(p, walls[j]) <= tol) {
+			return false;
+		}
+	}
+	return true;
+}
+
+function wallEndpointOutwardDir(w: WallDraft, end: 1 | 2): Point2D | null {
+	const len = segLength(w);
+	if (len < 1e-9) return null;
+	if (end === 2) {
+		return { x: (w.x2 - w.x1) / len, y: (w.y2 - w.y1) / len };
+	}
+	return { x: (w.x1 - w.x2) / len, y: (w.y1 - w.y2) / len };
+}
+
+function segmentsIntersect(a1: Point2D, a2: Point2D, b1: Point2D, b2: Point2D): boolean {
+	const d1x = a2.x - a1.x;
+	const d1y = a2.y - a1.y;
+	const d2x = b2.x - b1.x;
+	const d2y = b2.y - b1.y;
+	const denom = d1x * d2y - d1y * d2x;
+	if (Math.abs(denom) < 1e-12) return false;
+	const wx = b1.x - a1.x;
+	const wy = b1.y - a1.y;
+	const t = (wx * d2y - wy * d2x) / denom;
+	const u = (wx * d1y - wy * d1x) / denom;
+	return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+}
+
+function segmentsMinDist(a1: Point2D, a2: Point2D, b1: Point2D, b2: Point2D): number {
+	if (segmentsIntersect(a1, a2, b1, b2)) return 0;
+	const segA = { x1: a1.x, y1: a1.y, x2: a2.x, y2: a2.y };
+	const segB = { x1: b1.x, y1: b1.y, x2: b2.x, y2: b2.y };
+	return Math.min(
+		pointToWallSegDist(a1, segB),
+		pointToWallSegDist(a2, segB),
+		pointToWallSegDist(b1, segA),
+		pointToWallSegDist(b2, segA)
+	);
+}
+
+/**
+ * Extend genuinely dangling wall endpoints along their outward axis to close T-junctions
+ * onto non-collinear host wall centerlines (<= 0.32m) and butt-jointed L-corners via
+ * forward ray-to-ray miter intersection (<= 0.28m, angle >= 25 deg).
+ * Never shortens walls or modifies already-connected endpoints.
+ */
+function closeDanglingWallJunctions(input: WallDraft[]): WallDraft[] {
+	const walls = input.map((w) => ({ ...w }));
+	const sin15Deg = Math.sin((15 * Math.PI) / 180);
+	const sin25Deg = Math.sin((25 * Math.PI) / 180);
+	const MAX_L_CORNER_EXT_M = 0.28;
+
+	interface DanglingEnd {
+		wallIdx: number;
+		end: 1 | 2;
+		p: Point2D;
+		dir: Point2D;
+		closed: boolean;
+	}
+
+	const dangling: DanglingEnd[] = [];
+	for (let i = 0; i < walls.length; i++) {
+		for (const end of [1, 2] as const) {
+			if (!isWallEndpointDangling(walls, i, end, SNAP_TOL_M)) continue;
+			const dir = wallEndpointOutwardDir(walls[i], end);
+			if (!dir) continue;
+			const p = end === 1 ? { x: walls[i].x1, y: walls[i].y1 } : { x: walls[i].x2, y: walls[i].y2 };
+			dangling.push({ wallIdx: i, end, p, dir, closed: false });
+		}
+	}
+
+	// Pass 1: T-junction closure onto non-collinear host wall segments
+	const tExtensions: Array<{ item: DanglingEnd; hit: Point2D }> = [];
+	for (const item of dangling) {
+		const w = walls[item.wallIdx];
+		let bestS = Infinity;
+		let bestHit: Point2D | null = null;
+
+		for (let j = 0; j < walls.length; j++) {
+			if (j === item.wallIdx) continue;
+			const host = walls[j];
+			const vx = host.x2 - host.x1;
+			const vy = host.y2 - host.y1;
+			const hostLen = Math.hypot(vx, vy);
+			if (hostLen < 1e-9) continue;
+
+			const denom = item.dir.x * vy - item.dir.y * vx;
+			if (Math.abs(denom) / hostLen < sin15Deg) continue;
+
+			const wx = host.x1 - item.p.x;
+			const wy = host.y1 - item.p.y;
+			const s = (wx * vy - wy * vx) / denom;
+			const u = (wx * item.dir.y - wy * item.dir.x) / denom;
+
+			if (u < -1e-4 || u > 1 + 1e-4) continue;
+			const cap = Math.min(0.32, Math.max(0.24, (host.thickness + w.thickness) * 0.65 + SNAP_TOL_M));
+			if (s > 0 && s <= cap && s < bestS) {
+				bestS = s;
+				bestHit = {
+					x: item.p.x + item.dir.x * s,
+					y: item.p.y + item.dir.y * s
+				};
+			}
+		}
+
+		if (bestHit) {
+			tExtensions.push({ item, hit: bestHit });
+		}
+	}
+
+	for (const { item, hit } of tExtensions) {
+		const w = walls[item.wallIdx];
+		if (item.end === 1) {
+			w.x1 = hit.x;
+			w.y1 = hit.y;
+		} else {
+			w.x2 = hit.x;
+			w.y2 = hit.y;
+		}
+		item.closed = true;
+	}
+
+	// Pass 2: Butt-jointed L-corner closure between remaining dangling forward rays
+	const remaining = dangling.filter(
+		(d) => !d.closed && isWallEndpointDangling(walls, d.wallIdx, d.end, SNAP_TOL_M)
+	);
+
+	interface RayPair {
+		aIdx: number;
+		bIdx: number;
+		score: number;
+		hit: Point2D;
+	}
+
+	const MAX_RAY_PAIRS = 20_000;
+	const maxDistSq = (MAX_L_CORNER_EXT_M * 2) * (MAX_L_CORNER_EXT_M * 2);
+	const rayPairs: RayPair[] = [];
+	for (let a = 0; a < remaining.length && rayPairs.length < MAX_RAY_PAIRS; a++) {
+		const da = remaining[a];
+		let bestForA: RayPair | null = null;
+		for (let b = a + 1; b < remaining.length; b++) {
+			const db = remaining[b];
+			if (da.wallIdx === db.wallIdx) continue;
+
+			const wx = db.p.x - da.p.x;
+			const wy = db.p.y - da.p.y;
+			if (wx * wx + wy * wy > maxDistSq) continue;
+
+			const denom = da.dir.x * db.dir.y - da.dir.y * db.dir.x;
+			if (Math.abs(denom) < sin25Deg) continue;
+
+			const s1 = (wx * db.dir.y - wy * db.dir.x) / denom;
+			const s2 = (wx * da.dir.y - wy * da.dir.x) / denom;
+
+			if (s1 > 0 && s1 <= MAX_L_CORNER_EXT_M && s2 > 0 && s2 <= MAX_L_CORNER_EXT_M) {
+				const score = Math.max(s1, s2);
+				if (!bestForA || score < bestForA.score) {
+					bestForA = {
+						aIdx: a,
+						bIdx: b,
+						score,
+						hit: {
+							x: da.p.x + da.dir.x * s1,
+							y: da.p.y + da.dir.y * s1
+						}
+					};
+				}
+			}
+		}
+		if (bestForA) {
+			rayPairs.push(bestForA);
+		}
+	}
+
+	rayPairs.sort((p1, p2) => p1.score - p2.score);
+	const matched = new Uint8Array(remaining.length);
+	for (const pair of rayPairs) {
+		if (matched[pair.aIdx] || matched[pair.bIdx]) continue;
+		matched[pair.aIdx] = 1;
+		matched[pair.bIdx] = 1;
+
+		for (const item of [remaining[pair.aIdx], remaining[pair.bIdx]]) {
+			const w = walls[item.wallIdx];
+			if (item.end === 1) {
+				w.x1 = pair.hit.x;
+				w.y1 = pair.hit.y;
+			} else {
+				w.x2 = pair.hit.x;
+				w.y2 = pair.hit.y;
+			}
+		}
+	}
+
+	return walls;
+}
+
+function pointToWallSegDistSq(
+	px: number,
+	py: number,
+	w: { x1: number; y1: number; x2: number; y2: number }
+): number {
+	const dx = w.x2 - w.x1;
+	const dy = w.y2 - w.y1;
+	const lenSq = dx * dx + dy * dy;
+	if (lenSq < 1e-12) {
+		const ex = px - w.x1;
+		const ey = py - w.y1;
+		return ex * ex + ey * ey;
+	}
+	const t = clamp(((px - w.x1) * dx + (py - w.y1) * dy) / lenSq, 0, 1);
+	const cx = px - (w.x1 + dx * t);
+	const cy = py - (w.y1 + dy * t);
+	return cx * cx + cy * cy;
+}
+
+/**
+ * Conservatively bridge collinear architectural doorway gaps ([0.60m, 1.15m]) between
+ * genuinely dangling facing wall endpoints into a continuous wall with a real door_single
+ * opening, preserving and remapping any existing openings on both halves.
+ * Uses multi-pass greedy disjoint batch merging with AABB/squared-distance rejection.
+ */
+function bridgeCollinearDoorways(input: WallDraft[]): {
+	walls: WallDraft[];
+	bridgedDoorways: number;
+} {
+	const MAX_BRIDGE_PASSES = 4;
+	const MAX_BRIDGE_CANDIDATES = 20_000;
+	const MIN_DOOR_GAP_M = 0.6;
+	const MAX_DOOR_GAP_M = 1.15;
+	const MIN_GAP_SQ = MIN_DOOR_GAP_M * MIN_DOOR_GAP_M;
+	const MAX_GAP_SQ = MAX_DOOR_GAP_M * MAX_DOOR_GAP_M;
+	const SNAP_TOL_SQ = SNAP_TOL_M * SNAP_TOL_M;
+	const MAX_CROSS_SIN = 0.035; // ~2 deg
+	const MAX_THICK_DIFF_M = 0.06;
+	const STD_DOOR_HEIGHT_M = 2.032; // 6'-8"
+
+	interface WallBox {
+		minX: number;
+		maxX: number;
+		minY: number;
+		maxY: number;
+	}
+
+	interface BridgeCandidate {
+		i: number;
+		endA: 1 | 2;
+		j: number;
+		endB: 1 | 2;
+		gapLen: number;
+		pA: Point2D;
+		pB: Point2D;
+	}
+
+	let walls: WallDraft[] = input.map((w) => ({
+		...w,
+		openings: w.openings ? w.openings.map((o) => ({ ...o })) : undefined
+	}));
+
+	let bridgedDoorways = 0;
+
+	for (let pass = 0; pass < MAX_BRIDGE_PASSES; pass++) {
+		const n = walls.length;
+		if (n < 2) break;
+
+		const boxes: WallBox[] = new Array(n);
+		for (let i = 0; i < n; i++) {
+			const w = walls[i];
+			boxes[i] = {
+				minX: w.x1 < w.x2 ? w.x1 : w.x2,
+				maxX: w.x1 > w.x2 ? w.x1 : w.x2,
+				minY: w.y1 < w.y2 ? w.y1 : w.y2,
+				maxY: w.y1 > w.y2 ? w.y1 : w.y2
+			};
+		}
+
+		// Precompute dangling flags once per pass using AABB + squared-distance rejection
+		const isDanglingFast = (idx: number, px: number, py: number): boolean => {
+			for (let k = 0; k < n; k++) {
+				if (k === idx) continue;
+				const b = boxes[k];
+				if (
+					px < b.minX - SNAP_TOL_M ||
+					px > b.maxX + SNAP_TOL_M ||
+					py < b.minY - SNAP_TOL_M ||
+					py > b.maxY + SNAP_TOL_M
+				) {
+					continue;
+				}
+				if (pointToWallSegDistSq(px, py, walls[k]) <= SNAP_TOL_SQ) {
+					return false;
+				}
+			}
+			return true;
+		};
+
+		const dangling1 = new Uint8Array(n);
+		const dangling2 = new Uint8Array(n);
+		const dir1: Array<Point2D | null> = new Array(n);
+		const dir2: Array<Point2D | null> = new Array(n);
+
+		for (let i = 0; i < n; i++) {
+			const w = walls[i];
+			if (isDanglingFast(i, w.x1, w.y1)) {
+				dangling1[i] = 1;
+				dir1[i] = wallEndpointOutwardDir(w, 1);
+			}
+			if (isDanglingFast(i, w.x2, w.y2)) {
+				dangling2[i] = 1;
+				dir2[i] = wallEndpointOutwardDir(w, 2);
+			}
+		}
+
+		const candidates: BridgeCandidate[] = [];
+
+		for (let i = 0; i < n && candidates.length < MAX_BRIDGE_CANDIDATES; i++) {
+			if (!dangling1[i] && !dangling2[i]) continue;
+			const wA = walls[i];
+			const endsA: Array<1 | 2> = [];
+			if (dangling1[i] && dir1[i]) endsA.push(1);
+			if (dangling2[i] && dir2[i]) endsA.push(2);
+			if (endsA.length === 0) continue;
+
+			const boxA = boxes[i];
+
+			for (let j = i + 1; j < n && candidates.length < MAX_BRIDGE_CANDIDATES; j++) {
+				if (!dangling1[j] && !dangling2[j]) continue;
+				const wB = walls[j];
+				if (wA.exterior !== wB.exterior) continue;
+				if (Math.abs(wA.thickness - wB.thickness) > MAX_THICK_DIFF_M) continue;
+
+				// Fast wall-to-wall AABB rejection
+				const boxB = boxes[j];
+				if (
+					boxB.maxX < boxA.minX - MAX_DOOR_GAP_M ||
+					boxB.minX > boxA.maxX + MAX_DOOR_GAP_M ||
+					boxB.maxY < boxA.minY - MAX_DOOR_GAP_M ||
+					boxB.minY > boxA.maxY + MAX_DOOR_GAP_M
+				) {
+					continue;
+				}
+
+				const endsB: Array<1 | 2> = [];
+				if (dangling1[j] && dir1[j]) endsB.push(1);
+				if (dangling2[j] && dir2[j]) endsB.push(2);
+				if (endsB.length === 0) continue;
+
+				for (const endA of endsA) {
+					const dA = endA === 1 ? dir1[i]! : dir2[i]!;
+					const pA = endA === 1 ? { x: wA.x1, y: wA.y1 } : { x: wA.x2, y: wA.y2 };
+
+					for (const endB of endsB) {
+						const pB = endB === 1 ? { x: wB.x1, y: wB.y1 } : { x: wB.x2, y: wB.y2 };
+						const gx = pB.x - pA.x;
+						const gy = pB.y - pA.y;
+						const gapSq = gx * gx + gy * gy;
+						if (gapSq < MIN_GAP_SQ || gapSq > MAX_GAP_SQ) continue;
+
+						const dB = endB === 1 ? dir1[j]! : dir2[j]!;
+						// Strictly collinear & facing each other
+						if (Math.abs(dA.x * dB.y - dA.y * dB.x) > MAX_CROSS_SIN) continue;
+						if (dA.x * dB.x + dA.y * dB.y > -0.99) continue;
+
+						// Endpoints must face forward across the gap
+						if (gx * dA.x + gy * dA.y <= 0) continue;
+						if (-gx * dB.x - gy * dB.y <= 0) continue;
+
+						// Perpendicular offset <= SNAP_TOL_M
+						const offB = perpDistToLine(pB, { x: wA.x1, y: wA.y1 }, { x: wA.x2, y: wA.y2 });
+						const offA = perpDistToLine(pA, { x: wB.x1, y: wB.y1 }, { x: wB.x2, y: wB.y2 });
+						if (offB > SNAP_TOL_M || offA > SNAP_TOL_M) continue;
+
+						// No other wall segment may intersect or touch the gap segment (with AABB pre-filter)
+						const gMinX = (pA.x < pB.x ? pA.x : pB.x) - SNAP_TOL_M;
+						const gMaxX = (pA.x > pB.x ? pA.x : pB.x) + SNAP_TOL_M;
+						const gMinY = (pA.y < pB.y ? pA.y : pB.y) - SNAP_TOL_M;
+						const gMaxY = (pA.y > pB.y ? pA.y : pB.y) + SNAP_TOL_M;
+
+						let obstructed = false;
+						for (let k = 0; k < n; k++) {
+							if (k === i || k === j) continue;
+							const bk = boxes[k];
+							if (bk.maxX < gMinX || bk.minX > gMaxX || bk.maxY < gMinY || bk.minY > gMaxY) {
+								continue;
+							}
+							const wk = walls[k];
+							if (
+								segmentsMinDist(pA, pB, { x: wk.x1, y: wk.y1 }, { x: wk.x2, y: wk.y2 }) <=
+								SNAP_TOL_M
+							) {
+								obstructed = true;
+								break;
+							}
+						}
+						if (obstructed) continue;
+
+						candidates.push({
+							i,
+							endA,
+							j,
+							endB,
+							gapLen: Math.sqrt(gapSq),
+							pA,
+							pB
+						});
+						if (candidates.length >= MAX_BRIDGE_CANDIDATES) break;
+					}
+					if (candidates.length >= MAX_BRIDGE_CANDIDATES) break;
+				}
+			}
+		}
+
+		if (candidates.length === 0) break;
+
+		candidates.sort((c1, c2) => c1.gapLen - c2.gapLen);
+
+		const used = new Uint8Array(n);
+		const nextWalls: WallDraft[] = [];
+		let passMerged = 0;
+
+		for (const cand of candidates) {
+			if (used[cand.i] || used[cand.j]) continue;
+
+			const wA = walls[cand.i];
+			const wB = walls[cand.j];
+			const farA: Point2D =
+				cand.endA === 1 ? { x: wA.x2, y: wA.y2 } : { x: wA.x1, y: wA.y1 };
+			const farB: Point2D =
+				cand.endB === 1 ? { x: wB.x2, y: wB.y2 } : { x: wB.x1, y: wB.y1 };
+
+			const mdx = farB.x - farA.x;
+			const mdy = farB.y - farA.y;
+			const mergedLenSq = mdx * mdx + mdy * mdy;
+			if (mergedLenSq < 1e-9) continue;
+
+			used[cand.i] = 1;
+			used[cand.j] = 1;
+
+			const mergedOpenings: DraftOpening[] = [];
+			const remapFrom = (orig: WallDraft) => {
+				if (!orig.openings || orig.openings.length === 0) return;
+				const odx = orig.x2 - orig.x1;
+				const ody = orig.y2 - orig.y1;
+				const flipped = odx * mdx + ody * mdy < 0;
+				for (const op of orig.openings) {
+					const ox = orig.x1 + odx * op.t;
+					const oy = orig.y1 + ody * op.t;
+					const newT = clamp(((ox - farA.x) * mdx + (oy - farA.y) * mdy) / mergedLenSq, 0.01, 0.99);
+					mergedOpenings.push({
+						...op,
+						t: newT,
+						swingDir: flipped ? ((op.swingDir * -1) as 1 | -1) : op.swingDir,
+						swingSide: flipped ? ((op.swingSide * -1) as 1 | -1) : op.swingSide
+					});
+				}
+			};
+
+			remapFrom(wA);
+			remapFrom(wB);
+
+			const gapMidX = (cand.pA.x + cand.pB.x) / 2;
+			const gapMidY = (cand.pA.y + cand.pB.y) / 2;
+			const doorT = clamp(
+				((gapMidX - farA.x) * mdx + (gapMidY - farA.y) * mdy) / mergedLenSq,
+				0.01,
+				0.99
+			);
+
+			mergedOpenings.push({
+				kind: 'door_single',
+				t: doorT,
+				width: Number(clamp(cand.gapLen, MIN_DOOR_GAP_M, MAX_DOOR_GAP_M).toFixed(4)),
+				height: STD_DOOR_HEIGHT_M,
+				sillHeight: 0,
+				swingDir: 1,
+				swingSide: 1
+			});
+
+			nextWalls.push({
+				x1: farA.x,
+				y1: farA.y,
+				x2: farB.x,
+				y2: farB.y,
+				thickness: (wA.thickness + wB.thickness) / 2,
+				exterior: wA.exterior,
+				openings: mergedOpenings
+			});
+			bridgedDoorways++;
+			passMerged++;
+		}
+
+		if (passMerged === 0) break;
+
+		for (let i = 0; i < n; i++) {
+			if (!used[i]) nextWalls.push(walls[i]);
+		}
+		walls = nextWalls;
+	}
+
+	return { walls, bridgedDoorways };
+}
+
+function trimmedSpan(values: number[]): number {
+	if (values.length < 2) return 0;
+	const sorted = [...values].sort((a, b) => a - b);
+	if (sorted.length < 10) {
+		return sorted[sorted.length - 1] - sorted[0];
+	}
+	const trim = Math.max(1, Math.ceil(sorted.length * 0.05));
+	const loIdx = Math.min(trim, sorted.length - 2);
+	const hiIdx = Math.max(loIdx + 1, sorted.length - 1 - trim);
+	return sorted[hiIdx] - sorted[loIdx];
+}
+
 const MAX_DXF_TEXT_CHARS = 12 * 1024 * 1024;
 const MAX_SOLVER_SEGMENTS = 4000;
 const MAX_PRE_CLEANUP_WALLS = 2400;
@@ -672,7 +1270,7 @@ export function parseDxfToFloorPlan(
 	}
 	if (dxfText.startsWith('AutoCAD Binary DXF')) {
 		throw new Error(
-			'Binary DXF files are not supported yet. Save or export as ASCII DXF (R12–2018) and try again.'
+			'Binary DXF files are not supported yet. Save or export as ASCII DXF (R12-2018) and try again.'
 		);
 	}
 
@@ -716,6 +1314,8 @@ export function parseDxfToFloorPlan(
 	let hasX2 = false;
 	let hasY2 = false;
 	let flags70 = 0;
+	let hAlign72 = 0;
+	let vAlign73 = 0;
 	let textParts: string[] = [];
 	let lwVertices: Point2D[] = [];
 	let pendingVx: number | null = null;
@@ -762,11 +1362,16 @@ export function parseDxfToFloorPlan(
 			activePoly = null;
 		} else if (entityType === 'TEXT' || entityType === 'MTEXT') {
 			const combined = textParts.join('');
-			if (hasX1 && hasY1 && combined.trim().length > 0) {
+			const useAlignPt =
+				entityType === 'TEXT' && (hAlign72 !== 0 || vAlign73 !== 0) && hasX2 && hasY2;
+			const tx = useAlignPt ? x2 : x1;
+			const ty = useAlignPt ? y2 : y1;
+			const hasPos = useAlignPt || (hasX1 && hasY1);
+			if (hasPos && combined.trim().length > 0) {
 				dxfTexts.push({
 					layer: entityLayer,
-					x: x1,
-					y: y1,
+					x: tx,
+					y: ty,
 					text: combined
 				});
 			}
@@ -785,6 +1390,8 @@ export function parseDxfToFloorPlan(
 		hasX2 = false;
 		hasY2 = false;
 		flags70 = 0;
+		hAlign72 = 0;
+		vAlign73 = 0;
 		textParts = [];
 		lwVertices = [];
 		pendingVx = null;
@@ -841,6 +1448,12 @@ export function parseDxfToFloorPlan(
 			} else if (code === 70) {
 				const num = parseInt(value, 10);
 				if (!Number.isNaN(num)) flags70 = num;
+			} else if (entityType === 'TEXT' && code === 72) {
+				const num = parseInt(value, 10);
+				if (!Number.isNaN(num)) hAlign72 = num;
+			} else if (entityType === 'TEXT' && code === 73) {
+				const num = parseInt(value, 10);
+				if (!Number.isNaN(num)) vAlign73 = num;
 			} else if (entityType === 'LWPOLYLINE') {
 				if (code === 10) {
 					const v = parseFloat(value);
@@ -955,16 +1568,12 @@ export function parseDxfToFloorPlan(
 	}
 
 	// ---- Determine Units ----
-	let rawMinX = Infinity;
-	let rawMaxX = -Infinity;
-	let rawMinY = Infinity;
-	let rawMaxY = -Infinity;
+	const rawXs: number[] = [];
+	const rawYs: number[] = [];
 	const trackRawPt = (x: number, y: number) => {
 		if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-		if (x < rawMinX) rawMinX = x;
-		if (x > rawMaxX) rawMaxX = x;
-		if (y < rawMinY) rawMinY = y;
-		if (y > rawMaxY) rawMaxY = y;
+		rawXs.push(x);
+		rawYs.push(y);
 	};
 	for (const l of keptLines) {
 		trackRawPt(l.x1, l.y1);
@@ -974,20 +1583,21 @@ export function parseDxfToFloorPlan(
 		for (const v of p.vertices) trackRawPt(v.x, v.y);
 	}
 
-	const maxSpan = Math.max(
-		Number.isFinite(rawMaxX - rawMinX) ? rawMaxX - rawMinX : 0,
-		Number.isFinite(rawMaxY - rawMinY) ? rawMaxY - rawMinY : 0
-	);
+	const maxSpan = Math.max(trimmedSpan(rawXs), trimmedSpan(rawYs));
 
 	let detectedUnit: DetectedDxfUnit;
 	if (options?.unitOverride && options.unitOverride !== 'auto') {
 		detectedUnit = options.unitOverride;
 	} else if (insunits !== null && INSUNITS_MAP[insunits]) {
 		detectedUnit = INSUNITS_MAP[insunits];
+	} else if (measurement === 1) {
+		if (maxSpan > 1500) detectedUnit = 'mm';
+		else if (maxSpan > 120) detectedUnit = 'cm';
+		else detectedUnit = 'meters';
 	} else if (maxSpan > 1500) {
 		detectedUnit = 'mm';
 	} else if (maxSpan > 80) {
-		detectedUnit = measurement === 1 && maxSpan <= 1500 ? 'cm' : 'inches';
+		detectedUnit = 'inches';
 	} else if (maxSpan > 20) {
 		detectedUnit = 'feet';
 	} else {
@@ -1068,8 +1678,13 @@ export function parseDxfToFloorPlan(
 
 	// ---- Geometry Cleanup Pipeline ----
 	let cleaned = snapWallEndpoints(preCleanupWalls, SNAP_TOL_M);
+	cleaned = closeDanglingWallJunctions(cleaned);
+	cleaned = snapWallEndpoints(cleaned, SNAP_TOL_M);
 	cleaned = mergeCollinearWalls(cleaned);
 	cleaned = deduplicateWalls(cleaned);
+	const bridged = bridgeCollinearDoorways(cleaned);
+	cleaned = bridged.walls;
+	const bridgedDoorways = bridged.bridgedDoorways;
 
 	if (cleaned.length > MAX_WALLS) {
 		truncatedWallCount += cleaned.length - MAX_WALLS;
@@ -1102,17 +1717,38 @@ export function parseDxfToFloorPlan(
 	const shiftX = 1.0 - minX;
 	const shiftY = 1.0 - minY;
 
-	const walls: Wall[] = cleaned.map((w, idx) => ({
-		id: `w_dxf_${idx + 1}`,
-		x1: w.x1 + shiftX,
-		y1: w.y1 + shiftY,
-		x2: w.x2 + shiftX,
-		y2: w.y2 + shiftY,
-		thickness: Number(w.thickness.toFixed(4)),
-		height: WALL_HEIGHT_M,
-		exterior: w.exterior,
-		material: 'drywall'
-	}));
+	const walls: Wall[] = [];
+	const openings: Opening[] = [];
+	for (let idx = 0; idx < cleaned.length; idx++) {
+		const w = cleaned[idx];
+		const wallId = `w_dxf_${idx + 1}`;
+		walls.push({
+			id: wallId,
+			x1: w.x1 + shiftX,
+			y1: w.y1 + shiftY,
+			x2: w.x2 + shiftX,
+			y2: w.y2 + shiftY,
+			thickness: Number(w.thickness.toFixed(4)),
+			height: WALL_HEIGHT_M,
+			exterior: w.exterior,
+			material: 'drywall'
+		});
+		if (w.openings) {
+			for (const op of w.openings) {
+				openings.push({
+					id: `op_dxf_${openings.length + 1}`,
+					wallId,
+					kind: op.kind,
+					t: op.t,
+					width: op.width,
+					height: op.height,
+					sillHeight: op.sillHeight,
+					swingDir: op.swingDir,
+					swingSide: op.swingSide
+				});
+			}
+		}
+	}
 
 	// ---- Extract Room Labels ----
 	const rooms: RoomOverride[] = [];
@@ -1146,6 +1782,7 @@ export function parseDxfToFloorPlan(
 		});
 	}
 
+	const detectedRooms = detectRooms(walls, rooms);
 	const isImperial = detectedUnit === 'inches' || detectedUnit === 'feet';
 	const today = new Date().toISOString().slice(0, 10);
 
@@ -1168,7 +1805,7 @@ export function parseDxfToFloorPlan(
 			northAngleDeg: 0
 		},
 		walls,
-		openings: [],
+		openings,
 		fixtures: [],
 		rooms,
 		dimensions: [],
@@ -1181,10 +1818,12 @@ export function parseDxfToFloorPlan(
 		plan,
 		stats: {
 			wallCount: walls.length,
-			roomCount: rooms.length,
+			roomCount: detectedRooms.length,
+			roomLabelCount: rooms.length,
 			rawSegments,
 			detectedUnit,
 			collapsedPairs,
+			bridgedDoorways,
 			ignoredEntities,
 			layerSummaries,
 			truncatedWallCount
