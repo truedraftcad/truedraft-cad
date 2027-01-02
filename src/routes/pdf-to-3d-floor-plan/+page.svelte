@@ -173,6 +173,7 @@
 	];
 
 	const RELATED_LINKS = [
+		{ href: '/pdf-floor-plan-to-stl', label: 'PDF Floor Plan to 3D Print .STL' },
 		{ href: '/blueprint-to-3d', label: '2D Blueprint to 3D CAD' },
 		{ href: '/pdf-floor-plan-to-dxf', label: 'PDF Floor Plan to .DXF' },
 		{ href: '/sketch-to-cad', label: 'Sketch & Photo to CAD' },

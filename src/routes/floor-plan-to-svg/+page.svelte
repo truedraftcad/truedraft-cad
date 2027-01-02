@@ -222,6 +222,7 @@
 	];
 
 	const RELATED_LINKS = [
+		{ href: '/dxf-to-svg-floor-plan', label: 'DXF to Layered Vector .SVG' },
 		{ href: '/free-blueprint-maker', label: 'Free Online Blueprint Maker' },
 		{ href: '/dxf-to-pdf-floor-plan', label: 'DXF to Scaled Blueprint PDF' },
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Technical Spec' },

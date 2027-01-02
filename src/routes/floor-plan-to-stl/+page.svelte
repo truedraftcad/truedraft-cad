@@ -300,6 +300,8 @@
 	];
 
 	const relatedLinks = [
+		{ href: '/dxf-to-stl-floor-plan', label: 'DXF to 3D Print .STL Converter' },
+		{ href: '/pdf-floor-plan-to-stl', label: 'PDF Floor Plan to 3D Print .STL' },
 		{ href: '/floor-plan-to-obj', label: 'Floor Plan to 3D .OBJ (Blender & SketchUp)' },
 		{ href: '/dxf-to-3d-floor-plan', label: 'DXF to 3D Floor Plan Converter' },
 		{ href: '/pdf-to-3d-floor-plan', label: 'PDF Floor Plan to 3D Model' },

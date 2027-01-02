@@ -169,6 +169,8 @@
 	];
 
 	const RELATED_LINKS = [
+		{ href: '/dxf-to-stl-floor-plan', label: 'DXF to 3D Print .STL Converter' },
+		{ href: '/dxf-to-svg-floor-plan', label: 'DXF to Layered Vector .SVG' },
 		{ href: '/floor-plan-to-obj', label: 'Floor Plan to 3D .OBJ (Blender & SketchUp)' },
 		{ href: '/floor-plan-to-stl', label: 'Floor Plan to 3D Print .STL' },
 		{ href: '/image-to-dxf-floor-plan', label: 'Image to AutoCAD .DXF' },

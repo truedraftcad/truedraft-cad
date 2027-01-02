@@ -54,8 +54,11 @@
 								<a href="/dxf-to-pdf-floor-plan">DXF to Scaled Blueprint PDF</a>
 								<a href="/image-to-dxf-floor-plan">Image to AutoCAD .DXF</a>
 								<a href="/floor-plan-to-obj">Floor Plan to 3D .OBJ</a>
-								<a href="/floor-plan-to-svg">Floor Plan to Vector .SVG</a>
-								<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
+									<a href="/floor-plan-to-svg">Floor Plan to Vector .SVG</a>
+									<a href="/dxf-to-stl-floor-plan">DXF to 3D Print .STL</a>
+									<a href="/pdf-floor-plan-to-stl">PDF Floor Plan to .STL</a>
+									<a href="/dxf-to-svg-floor-plan">DXF to Layered .SVG</a>
+									<a href="/free-dxf-floor-plan-editor">Free Online .DXF Editor</a>
 					<a href="/two-story-house-plan-maker">2-Story House Plan Maker</a>
 					<a href="/adu-floor-plan-maker">ADU Floor Plan Maker</a>
 					<a href="/garage-conversion-adu-floor-plan">Garage Conversion ADU</a>
@@ -101,7 +104,7 @@
 				permit submissions in your jurisdiction may require review and a stamp from a licensed
 				architect or structural engineer.
 			</p>
-			<div class="td-copyright mono">© 2026 TrueDraft CAD · AGPL-3.0 Open Source</div>
+				<div class="td-copyright mono">© 2026-2027 TrueDraft CAD · AGPL-3.0 Open Source</div>
 		</div>
 	</div>
 </footer>

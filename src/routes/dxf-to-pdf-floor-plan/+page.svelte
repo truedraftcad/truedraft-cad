@@ -191,6 +191,8 @@
 	];
 
 	const RELATED_LINKS = [
+		{ href: '/dxf-to-stl-floor-plan', label: 'DXF to 3D Print .STL Converter' },
+		{ href: '/dxf-to-svg-floor-plan', label: 'DXF to Layered Vector .SVG' },
 		{ href: '/pdf-floor-plan-to-dxf', label: 'PDF Floor Plan to .DXF' },
 		{ href: '/free-dxf-floor-plan-editor', label: 'Free Online .DXF Editor' },
 		{ href: '/floor-plan-to-dxf', label: 'AutoCAD .DXF Technical Spec' },
